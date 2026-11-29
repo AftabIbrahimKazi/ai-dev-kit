@@ -104,6 +104,6 @@ export function hintForNames(names: string[], manifest: Manifest | null, seen: S
   const active = pick.filter((n) => !archived.includes(n))
   const parts: string[] = []
   if (active.length) parts.push(`this prompt may need ${active.join(', ')}; load ${active.length > 1 ? 'them' : 'it'} if the task fits`)
-  if (archived.length) parts.push(`${archived.join(', ')} ${archived.length > 1 ? 'are' : 'is'} archived: tell the user to run /unarchive ${archived[0]} if they want ${archived.length > 1 ? 'them' : 'it'}`)
+  if (archived.length) parts.push(`${archived.join(', ')} ${archived.length > 1 ? 'are' : 'is'} archived: tell the user to run /archive restore ${archived[0]} if they want ${archived.length > 1 ? 'them' : 'it'}`)
   return `skill-hint (${source}, a suggestion only): ${parts.join('; ')}.`
 }

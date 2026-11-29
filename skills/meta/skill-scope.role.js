@@ -125,7 +125,7 @@ function line(res, rf, installed, archived = []) {
     if (active.length)
         parts.push('skills: ' + active.join(', '));
     if (arch.length)
-        parts.push('archived, run /unarchive <name> if needed: ' + arch.join(', '));
+        parts.push('archived, run /archive restore <name> if needed: ' + arch.join(', '));
     if (l.standards.length)
         parts.push('read standards: ' + l.standards.map((s) => stdPath() + s).join(', '));
     if (l.commands.length)

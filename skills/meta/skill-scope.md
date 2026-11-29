@@ -53,7 +53,7 @@ Each fires on a task-agnostic event or is the mechanism doing the classifying it
 
 Re-scan trigger: only if the project's actual stack changes — never per-task or per-session.
 
-### Per-session archivable (user-triggered only: `/next`, `/archive`, `/unarchive`)
+### Per-session archivable (user-triggered only: `/next`, `/archive`)
 The set and each skill's trigger words live in `skill-scope.triggers.json` (single source). `skill-scope.auto.js` archives them all at session start, restores one when a message contains its trigger word, and `/next <task>` does both by hand. The user's explicit word still wins: `--keep a,b` forces skills on. `/next` writes files, so run it outside plan mode: in plan mode its shell step failed once with "classifier gave no verdict" and nothing was queued (cause unconfirmed, plan mode was the only difference seen).
 
 The full set is the keys of `skill-scope.triggers.json`; list it with `node <skill-root>/skill-scope/auto.js status` (no copy is kept here, so it cannot drift).
@@ -86,7 +86,7 @@ A role is a named job (frontend, backend, fullstack, qa, seo, devops, security, 
 ## Mechanism split (who actually moves files, and where the override hook lives)
 
 - **install-kit**, at install or explicit re-detect: installs all universal Permanent-pinned skills unconditionally; scans for conditional-pinned signals and installs matches, citing the signal found; asks once for anything not file-observable. Before finalizing, asks the user for any explicit overrides ("also always pin X" / "never pin Y even though the scan matched") and records them.
-- **skill-scope.auto**, typed only (`/next <task>`, `/archive`, `/unarchive`; any tool, never a hook, because automating it costs more than it saves): archives per-session-archivable skills the task doesn't name to `<tool-dir>/archived-skills/` and restores the ones it does. **handover** records the archived list + paths in `handover.md`. If the user explicitly states an override for that session ("keep `perf-audit` pinned this time even though it's not a perf task"), handover honors it and notes the override was explicit, not inferred.
+- **skill-scope.auto**, typed only (`/next <task>`, `/archive`; any tool, never a hook, because automating it costs more than it saves): archives per-session-archivable skills the task doesn't name to `<tool-dir>/archived-skills/` and restores the ones it does. **handover** records the archived list + paths in `handover.md`. If the user explicitly states an override for that session ("keep `perf-audit` pinned this time even though it's not a perf task"), handover honors it and notes the override was explicit, not inferred.
 - **Opt-in addons** own their own setup — install-kit and handover never ask an addon's configuration questions on its behalf; they only route the request to that addon's own Setup section.
 
 Neither mechanism silently second-guesses the other, and neither silently second-guesses a user's explicit statement.

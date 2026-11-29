@@ -86,7 +86,7 @@ export function line(res: Resolved, rf: RoleFile, installed?: string[], archived
   const arch = skills.filter((s) => archived.includes(s));
   const parts = [`role ${l.label} (${res.how === 'named' ? 'named by you' : 'inferred from: ' + res.hits.slice(0, 4).join(', ')})`];
   if (active.length) parts.push('skills: ' + active.join(', '));
-  if (arch.length) parts.push('archived, run /unarchive <name> if needed: ' + arch.join(', '));
+  if (arch.length) parts.push('archived, run /archive restore <name> if needed: ' + arch.join(', '));
   if (l.standards.length) parts.push('read standards: ' + l.standards.map((s) => stdPath() + s).join(', '));
   if (l.commands.length) parts.push('commands: ' + l.commands.join(' '));
   return 'role-loadout (a suggestion, load only what the task needs): ' + parts.join('; ') + '.';

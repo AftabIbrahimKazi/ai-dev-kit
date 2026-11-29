@@ -20,7 +20,7 @@ Apply `learnings.md` if the `learnings-inject` mod supplied it (never search). A
 3. If it doesn't exist, offer to create one after the first meaningful unit of work.
 
 ## On session end (or when asked to wrap up)
-Never ask for the next task. Archiving never happens on its own: it runs only when the user types `/next <task>`, `/archive` or `/unarchive`. If the user volunteers the next task here, run `/next <task>` logic in "Skill scope for next session" below.
+Never ask for the next task. Archiving never happens on its own: it runs only when the user types `/next <task>` or `/archive`. If the user volunteers the next task here, run `/next <task>` logic in "Skill scope for next session" below.
 
 Update `handover.md` in place — never append an ever-growing log. First fold in any agent-handover files from this session (see `extras.md`). Structure:
 

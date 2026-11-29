@@ -35,7 +35,7 @@ export const ROWS: Row[] = [
   { situation: 'Check or install git hooks', use: '`/githooks`', keys: ['git hooks', 'githooks', 'pre-commit hook', 'install hooks'] },
   { situation: 'Merge or rebase stopped with conflicts', use: '`/resolve-conflicts` (optional: `ours`, `theirs`, `step`, `--role backend`)', keys: ['conflict', 'conflicts', 'merge stopped', 'rebase stopped', 'cherry-pick', 'rebase', 'merge'] },
   { situation: 'Does this page work at every screen size', use: '`/responsive-check` (optional: `--range 600-900`, `--width 375`, `--detect`)', keys: ['responsive', 'screen size', 'breakpoint', 'viewport', 'mobile layout', 'every width', 'phone layout'] },
-  { situation: 'A skill seems missing, or one is not needed', use: '`/unarchive <name>`, `/archive <name>` (no name lists what is archived)', keys: ['skill missing', 'archived', 'unarchive', 'archive a skill', 'skill not loaded', 'restore a skill'] },
+  { situation: 'A skill seems missing, or one is not needed', use: '`/archive restore <name>`, `/archive <name>` (no name lists what is archived)', keys: ['skill missing', 'archived', 'unarchive', 'archive a skill', 'skill not loaded', 'restore a skill'] },
   { situation: 'Queue the next task and load only its skills, without starting', use: '`/next tsk-note <task>`', keys: ['queue', 'next task', 'note the task', 'tsk-note', 'later task'] },
   { situation: 'Same, and start it now', use: '`/next tsk-start <task>`', keys: ['start it now', 'tsk-start', 'begin the task', 'start the next task'] },
   { situation: 'Find hidden state (many boolean flags, scattered open/closed toggles) in UI code', use: '`/audit state [file|folder]` (default: the changed files)', keys: ['state', 'boolean', 'flags', 'isloading', 'state machine', 'impossible state'] },

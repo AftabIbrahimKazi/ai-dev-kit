@@ -22,7 +22,7 @@ export const KNOWN: Known[] = [
   {
     id: 'script-missing',
     test: (m) => /is not installed in this project|ENOENT.*\.js|Cannot find module/.test(m),
-    say: (_m, c) => `The script ${c.script ? q(c.script) + ' ' : ''}is not installed in this project. Run install-kit again (or /unarchive <skill> if the skill was archived).`,
+    say: (_m, c) => `The script ${c.script ? q(c.script) + ' ' : ''}is not installed in this project. Run install-kit again (or /archive restore <skill> if the skill was archived).`,
   },
   {
     id: 'no-manifest',

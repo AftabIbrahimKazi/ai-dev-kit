@@ -223,7 +223,18 @@ function runSkillScript(argv) {
 //   drop <names...>          archive skills now (archivable set only, so a pinned skill is never moved)
 //   wrap <next task words>   what /wrap-up runs: applies the task if one was given, otherwise moves nothing
 //   report [--mark]          moves since the last wrap-up; --mark starts the next window (run by /wrap-up)
-function manualCmd(cmd, rest) {
+function manualCmd(cmd0, rest0) {
+    // /archive is the one command: `/archive [names]` parks, `/archive restore [names]` brings back, `/archive list` shows.
+    // The first word picks the variant; `drop` and `add` stay as the script-level names.
+    let cmd = cmd0;
+    let rest = rest0;
+    if (cmd0 === 'archive') {
+        const v = (rest0[0] || '').toLowerCase();
+        const VERB = { restore: 'add', add: 'add', back: 'add', unarchive: 'add', list: 'list', status: 'list', park: 'drop', drop: 'drop' };
+        cmd = VERB[v] ?? 'drop';
+        if (VERB[v])
+            rest = rest0.slice(1);
+    }
     const ri = rest.indexOf('--root');
     const root = ri >= 0 ? rest[ri + 1] : findRoot(process.cwd()) ?? path.dirname(path.dirname(path.dirname(__dirname)));
     const names = rest.filter((x, i) => !x.startsWith('--') && rest[i - 1] !== '--root');
@@ -257,11 +268,11 @@ function manualCmd(cmd, rest) {
             };
             console.log('active, archivable (' + act.length + '): ' + (act.join(', ') || 'none'));
             console.log('archived (' + arch.length + '): ' + (arch.map((n) => n + words(n)).join(', ') || 'none'));
-            console.log('bring one back with /unarchive <name>, or all with /unarchive; the other skills are pinned and always active.');
+            console.log('bring one back with /archive restore <name>, or all with /archive restore; the other skills are pinned and always active.');
             return;
         }
         if (cmd === 'add' || cmd === 'drop') {
-            // No names means all: /archive moves every archivable skill that is active, /unarchive restores every archived one.
+            // No names means all: /archive moves every archivable skill that is active, /archive restore restores every archived one.
             if (!names.length)
                 names.push(...(cmd === 'drop' ? set.filter((n) => manifest.skills[n]) : Object.keys(manifest.archived)));
             const unknown = names.filter((n) => !manifest.skills[n] && !manifest.archived[n]);
@@ -314,7 +325,7 @@ function manualCmd(cmd, rest) {
                 const task = m ? m[1].replace(/^(?:tsk-note|tsk-start)\s*:\s*/i, '') : '';
                 const need = task ? matchSkills(task, loadTriggers(), root).filter((n) => manifest.archived[n]) : [];
                 if (need.length)
-                    lines.push('next task needs archived: ' + need.join(', ') + ' -- run /unarchive ' + need.join(' '));
+                    lines.push('next task needs archived: ' + need.join(', ') + ' -- run /archive restore ' + need.join(' '));
             }
             catch { /* no handover file: nothing to match */ }
         }
@@ -329,7 +340,7 @@ function manualCmd(cmd, rest) {
     }
 }
 function main() {
-    if (['list', 'add', 'drop', 'report', 'wrap', 'pickup'].includes(process.argv[2])) {
+    if (['list', 'add', 'drop', 'archive', 'report', 'wrap', 'pickup'].includes(process.argv[2])) {
         manualCmd(process.argv[2], process.argv.slice(3));
         return;
     }

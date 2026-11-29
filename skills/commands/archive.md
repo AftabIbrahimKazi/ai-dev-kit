@@ -1,13 +1,13 @@
 ---
-description: Archive skills you do not need this session (with no names, every archivable skill)
-argument-hint: '[skill names...]  (none = every archivable skill)'
+description: Park skills you do not need, bring them back, or list them (archive | archive restore | archive list)
+argument-hint: '[restore|list] [skill names...]  (none = every archivable skill)'
 disable-model-invocation: true
 allowed-tools: Bash(node:*)
 ---
 Result:
 
-!`node {{skill-root}}/skill-scope/auto.js drop $ARGUMENTS`
+!`node {{skill-root}}/skill-scope/auto.js archive $ARGUMENTS`
 
 Arguments: $ARGUMENTS
 
-Relay the script's lines unchanged. Only skills in the archivable set move; a pinned skill is reported as "pinned, not moved" and stays. With no names the script archived every archivable skill that was active. Do nothing else. Reply in at most 4 lines.
+Relay the script's lines unchanged. Variants: no verb parks (a pinned skill is reported as "pinned, not moved" and stays); `restore` brings skills back; `list` shows the state. If the script says "restored" and prints SKILL.md paths, read each path and say in one line which skills are now active. A name reported as "not installed" is passed on as is; never move anything by hand. Reply in at most 4 lines.

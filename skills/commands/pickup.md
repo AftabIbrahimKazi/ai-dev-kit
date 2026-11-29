@@ -3,7 +3,7 @@ description: Resume from handover.md without re-explaining
 disable-model-invocation: true
 allowed-tools: Bash(node:*)
 ---
-Handover, queued task and archived skills (to bring one back: `/unarchive <name>`):
+Handover, queued task and archived skills (to bring one back: `/archive restore <name>`):
 
 !`node {{skill-root}}/skill-scope/auto.js pickup`
 

@@ -55,7 +55,7 @@ const l = line(resolveRole('role: seo', rf), rf, ['perf-audit'], ['optimize-asse
 try {
   assert.strictEqual(bad.length, 0, 'role rows failed');
   assert.strictEqual(missing.length, 0, 'dangling names in roles file');
-  assert.ok(/skills: perf-audit/.test(l) && /archived, run \/unarchive <name> if needed: optimize-assets/.test(l), 'installed/archived split: ' + l);
+  assert.ok(/skills: perf-audit/.test(l) && /archived, run \/archive restore <name> if needed: optimize-assets/.test(l), 'installed/archived split: ' + l);
   console.log('ok   skill-scope roles');
 } catch (e) { console.log('FAIL ' + e.message); process.exitCode = 1; }
 

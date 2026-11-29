@@ -213,7 +213,7 @@ t('/next --require-task: tsk-note and tsk-start with a task still apply it', () 
     assert.deepStrictEqual(active(root), ['responsive-check']);
   }
 });
-t('/archive with no names archives every archivable skill; /unarchive with no names restores them all', () => {
+t('/archive with no names archives every archivable skill; /archive restore with no names restores them all', () => {
   const root = makeProject(['perf-audit', 'responsive-check', 'handover']);
   const d = run('drop', '--root', root);
   assert.ok(/archived perf-audit, responsive-check/.test(d.stdout), d.stdout);
@@ -227,7 +227,7 @@ t('report names archived skills the queued next task needs, names only', () => {
   run('apply', '--root', root);
   fs.writeFileSync(path.join(root, 'handover.md'), '# H\n\n## Next task\ntsk-note: check responsive layout on mobile\n');
   const r = run('report', '--root', root);
-  assert.ok(/next task needs archived: responsive-check -- run \/unarchive responsive-check/.test(r.stdout), r.stdout);
+  assert.ok(/next task needs archived: responsive-check -- run \/archive restore responsive-check/.test(r.stdout), r.stdout);
   assert.ok(!/perf-audit --/.test(r.stdout));
   assert.ok(!/next task needs/.test(run('report', '--root', root, '--mark').stdout));
 });
@@ -314,7 +314,7 @@ t('list names active and archived skills with their trigger words', () => {
   const out = run('list', '--root', root).stdout;
   assert.match(out, /^active, archivable \(\d+\): /m);
   assert.match(out, /^archived \(\d+\): /m);
-  assert.match(out, /bring one back with \/unarchive <name>/);
+  assert.match(out, /bring one back with \/archive restore <name>/);
 });
 
 t('writeNext puts a blank line before a new section and none at the top of the file', () => {
@@ -328,4 +328,15 @@ t('writeNext puts a blank line before a new section and none at the top of the f
   fs.writeFileSync(path.join(e, 'handover.md'), '');
   writeNext(e, 'apply', 't', [], []);
   assert.ok(fs.readFileSync(path.join(e, 'handover.md'), 'utf8').trimStart().startsWith('## Next task') || /^\n*## Next task/.test(fs.readFileSync(path.join(e, 'handover.md'), 'utf8')));
+});
+
+t('one /archive command: no verb parks, restore brings back, list shows, unarchive still maps to restore', () => {
+  const root = makeProject(['perf-audit', 'responsive-check', 'handover']);
+  assert.ok(/archived perf-audit, responsive-check/.test(run('archive', '--root', root).stdout));
+  assert.deepStrictEqual(active(root), ['handover']);
+  assert.ok(/archived \(2\)/.test(run('archive', 'list', '--root', root).stdout));
+  assert.ok(/restored perf-audit/.test(run('archive', 'restore', 'perf-audit', '--root', root).stdout));
+  assert.deepStrictEqual(active(root), ['handover', 'perf-audit']);
+  assert.ok(/restored responsive-check/.test(run('archive', 'unarchive', '--root', root).stdout));
+  assert.ok(/archived perf-audit/.test(run('archive', 'perf-audit', '--root', root).stdout));
 });

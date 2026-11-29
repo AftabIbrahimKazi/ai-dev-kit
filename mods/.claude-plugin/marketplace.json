@@ -78,7 +78,7 @@
     {
       "name": "skill-hint",
       "source": "./skill-hint",
-      "description": "Attaches one keyword-matched line naming skills that may apply to the prompt, once per skill per session; names /unarchive for an archived one. Hint only, never loads or moves a skill."
+      "description": "Attaches one keyword-matched line naming skills that may apply to the prompt, once per skill per session; names /archive restore for an archived one. Hint only, never loads or moves a skill."
     },
     {
       "name": "session-journal",

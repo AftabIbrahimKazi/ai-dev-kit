@@ -19,13 +19,13 @@ test('one line, once per skill per session, at most two skills', () => {
   expect(hintFor('what about tokens', DEFAULT_RULES, null, seen)).toContain('session-budget')
 })
 
-test('an archived skill is named with the /unarchive command and is not claimed as active', () => {
+test('an archived skill is named with the /archive restore command and is not claimed as active', () => {
   const rules = mergeRules(DEFAULT_RULES, { skills: { 'perf-audit': ['slow', 'perf*'], 'ui-design': { triggers: ['theme'] } } })
   const manifest = { skills: { 'debug-protocol': {} }, archived: { 'perf-audit': {} } }
   const line = hintFor('the page is slow and the build failed', rules, manifest, new Set())
   expect(line).toContain('may need debug-protocol')
   expect(line).toContain('perf-audit is archived')
-  expect(line).toContain('/unarchive perf-audit')
+  expect(line).toContain('/archive restore perf-audit')
 })
 
 test('a skill that is not installed in a project with a manifest gets no hint', () => {

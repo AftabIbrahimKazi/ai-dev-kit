@@ -456,7 +456,7 @@ function extractCoreHooks(libraryRoot) {
     return configs;
 }
 // Hooks an older kit installed and this one deliberately dropped. They are removed on merge so a project is not left running them.
-// Skill archiving is user-triggered only now (/next, /archive, /unarchive), so the session-start and per-prompt skill-scope hooks go.
+// Skill archiving is user-triggered only now (/next, /archive), so the session-start and per-prompt skill-scope hooks go.
 const RETIRED_HOOK_RE = /skill-scope\/auto\.js apply\b/;
 // Merges one or more { hooks: { <Event>: [entry, ...] } } configs into <root>/.claude/settings.json,
 // adding only entries not already present (by deep equality) and never touching anything else in the file.
@@ -1475,7 +1475,7 @@ function doInstall(args) {
     if (args.ai)
         writeAiBackends(args.root, args.ai, Object.keys(manifest.skills), args.force);
     // Nobody knows the first task yet, so a fresh install starts lean: the per-session archivable skills are archived now, the pinned ones stay.
-    // /next <task>, /role, /unarchive <name> or a command that needs one brings it back. A skill the project already had (active or archived) keeps its state.
+    // /next <task>, /role, /archive restore <name> or a command that needs one brings it back. A skill the project already had (active or archived) keeps its state.
     let archivedNow;
     if (!args.keepActive) {
         const fresh = results.filter((r) => !r.error && exports.ARCHIVABLE_SKILLS.includes(r.name) && !knownBefore.has(r.name)).map((r) => r.name);
