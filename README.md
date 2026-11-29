@@ -4,9 +4,7 @@
 
 **Agent skills, optional MCP tools, and layered coding standards for AI-assisted development — Claude Code, OpenCode, Codex, and any coding agent that reads markdown.**
 
-**AI Dev Kit** is a free, MIT-licensed toolkit that makes AI coding agents behave consistently and spend fewer tokens. It ships 65 reusable `SKILL.md` agent skills (the OpenCode router also carries 10 per-model files), layered coding standards for CSS, HTML, JavaScript, TypeScript, accessibility, SEO, performance, Git and QA, 26 opt-in slash commands, 20 Claude Code mods that enforce the rules in code, and opt-in local MCP servers. Measured always-on context for a Claude Code install with the standards: about 2,200 tokens for the 13 pinned skills, about 2,800 for the default install and about 4,400 with every skill kept active (estimates, see [what an install costs](#what-an-install-costs)).
-
-Portable `SKILL.md` agent skills, framework-agnostic coding standards, opt-in slash commands, git hooks and Claude Code mods that enforce the rules in code, opt-in free/local MCP servers (UI prototyping, image reading, image generation, file pre-filtering), an opt-in offline text-to-speech add-on that reads Claude's replies aloud, and opt-in reply personas, for teams building with AI pair programmers. One clone. Drop two folders into any project. Every session works your way — and gets better at it with use.
+**AI Dev Kit** is a free, MIT-licensed toolkit that makes AI coding agents behave the same way every session and spend fewer tokens. It has 65 portable skill files (the OpenCode router carries 10 more per-model files), layered coding standards for CSS, HTML, JavaScript, TypeScript, accessibility, SEO, performance, Git and QA, 25 opt-in slash commands, 20 Claude Code mods that enforce the rules in code, and opt-in local MCP servers, text-to-speech and reply personas. Install it by cloning it into your project and saying one sentence; the clone can be deleted afterwards. Measured always-on context for a Claude Code install with the standards: about 2,200 tokens for the 13 pinned skills, about 2,800 for the default install and about 4,400 with every skill kept active (one install of each profile on one Windows machine, chars/4 x 1.5, see [what an install costs](#what-an-install-costs)).
 
 [![License: MIT](https://img.shields.io/github/license/AftabIbrahimKazi/ai-dev-kit?style=flat-square)](LICENSE) [![GitHub stars](https://img.shields.io/github/stars/AftabIbrahimKazi/ai-dev-kit?style=flat-square)](https://github.com/AftabIbrahimKazi/ai-dev-kit/stargazers) [![GitHub forks](https://img.shields.io/github/forks/AftabIbrahimKazi/ai-dev-kit?style=flat-square)](https://github.com/AftabIbrahimKazi/ai-dev-kit/forks) [![Last commit](https://img.shields.io/github/last-commit/AftabIbrahimKazi/ai-dev-kit?style=flat-square)](https://github.com/AftabIbrahimKazi/ai-dev-kit/commits/main)
 
@@ -100,79 +98,18 @@ There is no project-level `coding-standards/` folder: the standards live inside 
 
 None of these change *what* gets installed — only how you're asked. If you're not sure, let whichever tool you're already in drive it; it'll default to the right mode for where it's running.
 
-### Installing from a terminal (PowerShell, Command Prompt, Mac/Linux shell) — a complete walkthrough
+### Installing from a terminal, with no AI chat
 
-If you've never used a terminal before, this is every single thing to type, in order. It's the same on Windows, Mac, or Linux except step 1.
+Never used a terminal? [docs/install-terminal.md](docs/install-terminal.md) lists every keystroke: opening a terminal, checking Node.js, cloning, the one install command (with and without `--root`), and what each numbered question means. In short, from inside the cloned `ai-dev-kit` folder:
 
-1. **Open a terminal.** Windows: click Start, type `PowerShell`, press Enter. Mac: open Terminal from Spotlight. Linux: open your usual terminal app.
+```shell
+node skills/meta/install-kit.cli.js install
+```
 
-2. **Check that Node.js is installed.** Type this and press Enter:
+It uses the folder above the clone as your project, prints that assumption, and asks the rest as numbered questions (`<` goes back one step).
 
-   ```shell
-   node --version
-   ```
-
-   If you see something like `v22.11.0`, you're set — skip to step 3. If you see an error instead, Node.js isn't installed: go to [nodejs.org](https://nodejs.org), download the button labeled **LTS**, run the installer with its defaults, then close and reopen your terminal and try step 2 again.
-
-3. **Download a copy of this kit.** Type these three lines one at a time, pressing Enter after each:
-
-   ```shell
-   cd Documents
-   git clone https://github.com/AftabIbrahimKazi/ai-dev-kit
-   cd ai-dev-kit
-   ```
-
-   (If you don't have `git`, download the ZIP from the green "Code" button on [this repo's GitHub page](https://github.com/AftabIbrahimKazi/ai-dev-kit), unzip it, and `cd` into the unzipped folder instead.)
-
-4. **Run the installer against your actual project.** Which command to type depends on where the `ai-dev-kit` folder ended up.
-
-   **If the `ai-dev-kit` folder is sitting inside your project folder** — for example `your-project\ai-dev-kit`, because you opened a terminal inside your project and ran `git clone` right there instead of following step 3 above — that's actually the single most common setup, and you don't need to point at a project path at all. While your terminal is still inside the `ai-dev-kit` folder, just run:
-
-   ```shell
-   node skills/meta/install-kit.cli.js install
-   ```
-
-   The installer notices it's running from inside its own folder, uses the folder one level up (your project) automatically, and prints what it assumed — so it's never a silent guess. It only stops to ask for a path if there's no safe folder to assume. If it ever guesses wrong, add `--root "C:\full\path\to\your-project"` to say so explicitly.
-
-   **Otherwise** — the `ai-dev-kit` folder sits somewhere else, separate from your project (like `Documents`, if you followed step 3 above exactly) — you have to tell the installer which project folder to use with `--root`. There are two ways to type that command. They do the exact same thing — which one works depends only on whether you closed your terminal since step 3.
-
-   **Option A — you never closed the terminal window from step 3.** You're still sitting inside the `ai-dev-kit` folder you just downloaded, so the installer script is right where your terminal is already looking. Type:
-
-   ```shell
-   node skills/meta/install-kit.cli.js install --root "C:\full\path\to\your-project"
-   ```
-
-   Replace `C:\full\path\to\your-project` with the folder of the project you want the kit installed into. Don't type that path by hand — open the folder in File Explorer (or Finder/your file manager) and drag it into the terminal window; the full path gets pasted in for you automatically.
-
-   **Option B — any other time** (you closed that terminal and opened a new one, restarted your computer, or opened a terminal inside your *project* folder instead of the kit folder). The command from Option A will fail here with an error like `Cannot find module '...\skills\meta\install-kit.cli.js'` — that happens because it only looks for the installer relative to whatever folder your terminal happens to be sitting in right now, and that folder is no longer `ai-dev-kit`. Instead, give the command the full path to *both* folders, so it doesn't matter where your terminal is sitting:
-
-   ```shell
-   node "C:\full\path\to\ai-dev-kit\skills\meta\install-kit.cli.js" install --root "C:\full\path\to\your-project"
-   ```
-
-   Same trick for both paths: drag the `ai-dev-kit` folder into the terminal window to paste its path where the first one goes, then drag your project folder in for the second one.
-
-   **Not sure which option applies to you?** Use Option B — it always works, no matter where your terminal is currently sitting.
-
-   You don't need to know any other flags. The script asks you the rest, one question at a time, printed like this:
-
-   ```text
-   Target tool:
-     1) claude
-     2) opencode
-     3) codex
-   Type a number [1]:
-   ```
-
-   Type the number of your answer and press Enter (or just press Enter to accept whatever's shown in `[brackets]`). For a question that lets you pick several things, it says so and lets you type numbers separated by commas (`1,3,4`), or the word `all`. For a yes/no question, type `y` or `n`. Picked the wrong thing? Type `<` (or `b`) at any question to go back one step and answer it again; your earlier answers are kept. On the very first question there is nothing to go back to.
-
-   For the skills question specifically, you won't have to pick through the whole catalog by hand: the installer scans your project first and offers **Auto-detect** (a standard skill set plus anything it recognized — a three.js or Astro dependency, an existing Shopify theme, and so on — with the matches named so it's never a silent guess) as the pre-selected option. Pressing Enter there takes it, and it asks afterward whether to add anything else on top. Choosing **Pick individually** instead — or saying yes to adding more after Auto-detect — doesn't dump the whole catalog as one list either: you pick which categories you want (workflow, standards, stack, and so on), then only skills from those categories, each line carrying a short description of what it does.
-
-5. When it's done, it prints a summary of exactly what was installed and where. That's the whole process — there's nothing else to run afterward, and nothing extra to install first (no `npm install`, no other software).
-
-**Already comfortable with command-line flags?** Skip the walkthrough and call every flag directly — see the full reference below. **Working inside Claude Code chat instead of a terminal?** Skip all of this too — just say *"read skills/README.md and install"* and answer the same questions as clickable buttons instead.
-
-### Every `install-kit.cli.js` command and flag
+<details>
+<summary><strong>Every <code>install-kit.cli.js</code> command and flag</strong></summary>
 
 Run as `node <path-to-ai-dev-kit>/skills/meta/install-kit.cli.js <command> [flags]` — use its full path (safest, works from any folder) or a relative one if your terminal is already sitting inside the kit folder. **Leave any flag below out on a real terminal and the script asks for it as a plain numbered question instead of erroring** — exactly like the walkthrough above, just for whichever piece you didn't already specify.
 
@@ -210,7 +147,7 @@ Run as `node <path-to-ai-dev-kit>/skills/meta/install-kit.cli.js <command> [flag
 | `--force` | Overwrites the installed standards wholesale instead of only merging the files that changed, and overwrites a slash command the kit wrote but you edited. |
 | `--no-commands` | Skip copying slash commands. By default `install` copies the command templates whose skill is installed (Claude Code and OpenCode; Codex has no command folder) and records each file with a hash. A file the kit did not write is never overwritten. Commands for the opt-in add-ons (`ctx`, `figma`, `diagram`, `kaggle`) are copied only when that add-on is installed. |
 | `--keep-active` | Keep every installed skill loaded. By default `install` archives the freshly installed per-session skills, since the first task is not known yet; `/next tsk-start <task>`, `/role` or `/archive restore <name>` brings one back. |
-| `--json` | Prints the result (including the verify check) as JSON instead of plain text. |
+| `--json` | Prints the result (including the verify check) as JSON instead of plain text. It also turns every question off, so pass `--skills` too; with `--json --yes` and no `--skills` only the shield and the standards are installed. |
 
 **`update`** — re-syncs already-installed skills with whatever the library currently has, and offers any pending skill-rename migrations. It also refreshes **archived** skills in place (they stay archived), refreshes slash commands you have not edited and adds newly eligible ones, and adds any hook block a newer kit ships to `.claude/settings.json` when the project already holds a kit hook (a project that never opted in to kit hooks is left alone).
 
@@ -258,22 +195,24 @@ Run as `node <path-to-ai-dev-kit>/skills/meta/install-kit.cli.js <command> [flag
 
 Details, including per-skill manual installs: [skills/README.md → Installing into a new project](skills/README.md#installing-into-a-new-project).
 
+</details>
+
 ### What an install costs
 
-Measured 2026-11-30 by installing each profile into an empty folder (`install --yes --standards`, then `verify`). Tokens are an estimate: characters of the always-loaded text (names and descriptions of the skills the model can invoke, command descriptions, and the `CLAUDE.md` file) divided by 4, times 1.5; no tokenizer was run. Command descriptions are counted although the kit's commands are manual-only and are probably not charged, so the figures lean high. Time is one run on one Windows machine, so read it as a rough order. "Published" is `origin/main` before this update (commit 057e33b); "Current" is this tree.
+Measured 2026-11-30 by installing each profile into an empty folder (`install --yes --standards`, then `verify`). Tokens are an estimate: characters of the always-loaded text (names and descriptions of the skills the model can invoke, command descriptions, and the `CLAUDE.md` file) divided by 4, times 1.5; no tokenizer was run. Command descriptions are counted although the kit's commands are manual-only and are probably not charged, so the figures lean high. Time is one run on one Windows machine, so read it as a rough order. Commands, files, size and time of the Current rows were measured again after the last commit (`/archive restore` replaced `/unarchive`); the token column was not recounted with the original method, and a simpler recount (names and descriptions only) gave 1,800, 2,074 and 3,833, the same order and gaps. "Published" is `origin/main` before this update (commit 057e33b); "Current" is this tree.
 
 | Profile | Version | Skills active / archived | Commands | Files | Size | Always-on tokens | Install time | `verify` |
 |---|---|---|---|---|---|---|---|---|
 | Lean: the 13 pinned skills only | Published | 13 / 0 | 16 | 166 | 740 KB | 3,470 | 0.55 s | pass |
-| Lean: the 13 pinned skills only | Current | 13 / 0 | 14 | 164 | 720 KB | 2,182 | 0.65 s | pass |
+| Lean: the 13 pinned skills only | Current | 13 / 0 | 13 | 164 | 746 KB | 2,182 | 0.47 s | pass |
 | Default: every skill, fresh-install archiving | Published | 13 / 30 | 26 | 246 | 1,292 KB | 4,282 | 0.74 s | pass |
-| Default: every skill, fresh-install archiving | Current | 13 / 28 | 20 | 239 | 1,251 KB | 2,795 | 0.84 s | pass |
+| Default: every skill, fresh-install archiving | Current | 13 / 28 | 19 | 239 | 1,277 KB | 2,795 | 0.60 s | pass |
 | Full: every skill, `--keep-active` | Published | 43 / 0 | 26 | 246 | 1,291 KB | 5,958 | 0.66 s | pass |
-| Full: every skill, `--keep-active` | Current | 41 / 0 | 20 | 239 | 1,251 KB | 4,377 | 0.68 s | pass |
+| Full: every skill, `--keep-active` | Current | 41 / 0 | 19 | 239 | 1,276 KB | 4,377 | 0.56 s | pass |
 
 What the numbers say: the always-on cost fell 37% for the lean profile, 35% for the default and 27% for the full install. Most of it is the session-protocol file: `CLAUDE.md` went from about 5,400 characters to under 2,000 (the generated file leaves out rows still holding template placeholders, and states each rule once), and the kit's own budget note in `coding-standards/CLAUDE.example.md` keeps it there. The rest is fewer, shorter commands and the removal of skills the kit no longer ships. Archiving the optional set at install is worth about 1,600 tokens against the full install. The standards documents (about 410,000 characters) are not in these figures: they sit inside the `coding-standards` skill folder and load only for the file being edited, where a median file is about 1,350 tokens and no standards file is longer than before.
 
-Correctness: <<TESTS>>
+Correctness: all 85 test files in `tests/` pass on this tree (run 2026-11-30, Windows, Node; `AI_DEV_KIT_NO_OPEN=1 node tests/<name>.test.js` for one file). Verified: install, update, uninstall and `verify` into empty scratch folders; the `/kit` table and the help hook headlessly. Not verified: how the help hook's block message and `file://` link render in VS Code and in a terminal (only headless output was read), and the `[CX]` marker with the help hook and the AI-01 reminder hook running together (tested on haiku with a minimal `CLAUDE.md`, 2 to 6 runs per case).
 
 ## Everything the kit does, at a glance
 
@@ -535,7 +474,9 @@ Slash commands are shortcuts **you** type; the agent never runs them on its own.
 | `/kit` | You forget which command to use | `/kit` writes a table (command, variants, what each variant does, purpose, examples) to an HTML page and prints one link to it; `/kit my build keeps failing` names the best command; `/kit role frontend` cuts the table down to one job role. `/kit --text` prints the same table as columns in the terminal. |
 | `/format` | You want answers as a table, bullets, one-liners or yes/no | `/format bullets`; `/format reset` returns to the default (a table where the data has structure). |
 
-### All commands
+<details>
+<summary><strong>All commands, with arguments and what each needs</strong></summary>
+
 
 **Kit commands** (templates in [`skills/commands/`](skills/commands/); installed on request by `install-kit` into `.claude/commands/` or `.opencode/commands/`; each runs a kit script and hands the output to the agent, so no skill has to be matched first):
 
@@ -585,6 +526,8 @@ Slash commands are shortcuts **you** type; the agent never runs them on its own.
 
 **Claude Code built-ins** (not part of the kit): `/help`, `/clear`, `/compact`, `/context`, `/model`, `/mcp`, `/plugin`, `/resume`, `/config`, and bundled skills such as `/code-review`, `/simplify`, `/security-review`, `/init`, `/loop` and `/schedule`. `/help` lists what your version has.
 
+</details>
+
 **Good to know**
 - **What is reliable and what is not.** Mechanical layers (the git hooks, the mods, the scripts) always run; skills load by the model's judgment. In live runs on haiku and Sonnet the new skills triggered reliably, but `debug-protocol` did not always (it loaded in roughly 1 of 3 runs on a failing build; the `debug-nudge` mod raises that). `pre-commit` loaded in 30 of 30 haiku runs whenever there was something to commit. Treat the contract and the mods as the guarantee, and skills as the judgment layer.
 - **New add-ons:** the `narrate` skill loaded on 6 of 6 prompts asking for spoken replies or dictation and the `personality` skill on 5 of 6 prompts asking to set up a persona (haiku), with no false trigger across 10 control runs.
@@ -615,63 +558,7 @@ One setup interview (`mcp-manager`) wires any of these into Claude Code, OpenCod
 
 ## Voice, narration and personas
 
-Two opt-in add-ons, never installed by default. Neither costs tokens while it runs: narration is a local script, and a persona changes only the spoken text unless you opt a project in to the in-chat persona.
-
-### Narration: Claude's replies read aloud (`narrate`)
-
-A Stop hook keeps each reply, and pressing Play reads it aloud with [Piper](https://github.com/OHF-Voice/piper1-gpl), an offline neural text-to-speech engine, on your machine (like the play button on claude.ai). Switch the mode to `auto` and every reply is spoken as it arrives. No cloud service, no tokens. Code, tables and links are not read; they are announced ("Code and tables are on screen"). A reply is spoken once on its own, and long replies are read in full, in sentence-sized pieces, up to a time limit. Replies from parallel sessions queue and play in order instead of cutting each other off. Playback uses your current default output device, so headphones and Bluetooth are followed.
-
-**Install it** by telling your agent *"set up text to speech for Claude's replies"*, or run the steps yourself (paths are `<skill-root>/narrate/` in a project, `skills/addons/narrate.*` in this repo):
-
-| Step | Command |
-|---|---|
-| 1. Voices and Piper (about 125 MB download, asks first) | `node setup.js --voices` |
-| 2. Add the Stop hook to `~/.claude/settings.json` | shown in [narrate.md](skills/addons/narrate.md) |
-| Optional: use your own Piper voice for a slot | `node setup.js --add-voice male\|female <file.onnx or URL>` |
-
-**All settings** (the VS Code controls, or `node speak.js --<setting>`; every change is saved and applies to the next reply):
-
-| Setting | Values | Default | What it does |
-|---|---|---|---|
-| `mute` / `unmute` | none | on | silence or restore narration; mute also stops speech in progress |
-| `stop` | none | none | cut off what is playing now and clear the queue |
-| `play` / `replay` | none | none | read the latest reply (the play button); a reply is otherwise spoken exactly once |
-| `mode` | `manual`, `auto` | manual | `manual`: like the play button on claude.ai, a reply is kept until you play it; `auto`: every reply is spoken as it arrives |
-| `voice` | `male`, `female` | female | which voice (British by default: female is Jenny (Dioco), male is Northern English Male) |
-| `volume` | 0 to 100 | 100 | loudness |
-| `speed` | 0.5 to 2 | 1 | pace; pitch is unaffected |
-| `pitch` | -12 to 12 | 0 | semitones up or down; pace is unaffected (Piper voices only) |
-| `maxSeconds` | 30 to 1800 | 1110 | longest reading, in seconds of speech, converted to characters at your current speed and capped at 12000 characters (about 12 minutes at speed 1); past it the voice says "the rest is on screen" |
-| `status` | none | none | shows mute state, engine, voice, volume, speed, pitch and the character limit |
-
-**On-screen controls (VS Code):** `node extensions/narrate-buttons/install.js`, then reload the window. It adds one footer button that opens a popup tray with every control (volume, speed, pitch and reading time have inline -/+ buttons and the tray stays open while you adjust), plus an **AI Dev Kit** sidebar with the same controls. Set `narrateButtons.footer` to `tray+play` for a separate Play button next to the tray. The controls: narration (play, when to speak, mute, voice, volume, speed, pitch, reading time with +/- buttons), persona picker. A waiting reply turns the Play button yellow. Narration plays on the Play button by default (like claude.ai); switch it to speak every reply with *When to speak*. Every click runs the same scripts the slash commands use. `--remove` uninstalls.
-
-**Spoken persona (no tokens, never touches the chat):** if a persona is chosen with the `personality` add-on, each reply is rewritten in that voice by a local model (Ollama, default `http://127.0.0.1:11434`) right before it is spoken. The chat text stays exactly as written. A rewrite is used only if it keeps every number, path and identifier and stays within 40% to 140% of the original size; otherwise that piece is spoken as written, and after two misses in a row the rest of the reply is. Settings in `~/.claude/narrate.json`: `personaModel`, `personaUrl`, `personaTimeout`. Rewrites are cached.
-
-### Voices, files and platforms
-
-| Item | Detail |
-|---|---|
-| Default voices | British: `en_GB-jenny_dioco-medium` (female, Jenny (Dioco), attribution required, commercial use permitted) and `en_GB-northern_english_male-medium` (male, CC-BY-SA 4.0), downloaded at install, never shipped in this repo. Installs that only have the older American voices (`en_US-ljspeech-medium`, `en_US-joe-medium`) keep using them until `setup.js --voices` is run |
-| Your own voice | `--add-voice` registers any Piper `.onnx` file with its `.onnx.json`; a cloned or character voice can plug in through `"engine":"command"` (any program that reads text and writes a wav). Check the licence yourself and never commit a cloned voice or its audio. |
-| Settings file | `~/.claude/narrate.json`: `engine`, `gender`, `volume`, `speed`, `pitch`, `maxSeconds`, `max` (fixed character limit), `voices`, `piper`, `command` |
-| Other files | `~/.claude/voices/` (voices), `narrate.off` (mute switch), `narrate-last.json` (last reply) |
-| Windows | tested, including headphones; falls back to the built-in Windows voice without Piper |
-| macOS, Linux, Android (Termux) | player choice (`afplay`, `paplay`/`pw-play`/`aplay`, `termux-media-player`) is unit-tested only, not heard on a real device |
-
-### Reply personas (`personality`)
-
-Six original personas change how replies are worded for your skill level. They change wording only: facts, code, paths and verification never change. By default a persona changes only what is spoken and adds no tokens; in a project that opted in to the in-chat persona (`--project on`) it adds about 150 to 190 tokens per session. It does not make the model less accurate: on 20 questions with objective answer checks (JavaScript and Python behavior, SQL, git recovery, security, and multi-part explanations such as race conditions, CORS and N+1 queries), answers with a persona were as correct as with none on both Haiku and Sonnet, and every miss was a correct answer in plain words that a keyword check did not recognize. A shared rule makes completeness win over the word limits, so no step, fix or warning is dropped. Replies came out 2 to 36% shorter on Haiku (one run per question, Haiku and Sonnet, plus a 16-question repeat).
-
-| Level | Language | Female | Male |
-|---|---|---|---|
-| `novice` (new to coding, junior) | plain words, terms explained once, reason before step, numbered steps, under 150 words | **Maya**, gentle guide | **Leo**, calm steady mentor |
-| `mid` (working developer) | everyday dev terms unexplained, advanced ideas in one clause, reason and fix together, under 100 words | **Nora**, upbeat peer | **Jonas**, casual and dry-humored |
-| `pro` (professional) | full jargon, result first, exact names, no preamble or recap, under 60 words | **Vera**, precise and neutral | **Victor**, blunt and minimal |
-
-The install offers eight choices: the six personas, `none`, or `custom` (your own file or a starter to edit), and copies only the one you pick. Change it any time with `node inject.js --set female|male novice|mid|pro` or `node inject.js --off`; `--project on` opts one project in to the in-chat persona. A project can override your choice with `<project>/.claude/personality.json`. To replace a persona, put your own `<gender>-<level>.md` in `~/.claude/personas/`, or choose `custom` and edit `~/.claude/personas/custom.md`. Add the SessionStart hook shown in [personality.md](skills/addons/personality.md) once.
-
-Licences and credits for Piper and the voices: [CREDITS.md](CREDITS.md).
+Two opt-in add-ons, never installed by default. `narrate` reads Claude's replies aloud with an offline voice (Piper, or the optional KittenTTS 2) and costs no tokens; `personality` changes only the spoken wording unless a project opts in to the in-chat persona. Setup, voices, platforms and the VS Code buttons: [docs/voice-and-personas.md](docs/voice-and-personas.md).
 
 ## Claude Code mods (all twenty)
 
@@ -702,148 +589,17 @@ Mods are small, optional Claude Code plug-ins in [`mods/`](mods/). They run in c
 
 ## Scripts and git hooks
 
-Scripts are plain Node (no packages) that do the mechanical work so the agent does not spend tokens on it. Skills and commands call them; you can also run them yourself with `node <skill-root>/<skill>/<script>.js`.
-
-| Script | What it does | Command |
-|---|---|---|
-| `code-audit/audit.js` | Counts violations of 47 script-checkable standards rules across a whole project and lists `file:line`; `--list` shows every rule | `/audit` |
-| `pre-commit/check.js` | Staged-diff checks: secrets, secret files, stray files, debug leftovers, message format, `project-context/` files | `/commit-check` |
-| `pre-commit/install-hook.js` | Installs `check.js` as real `pre-commit` and `commit-msg` git hooks, so human commits and tools without mods are checked too (`install`, `uninstall`, `status`) | `/githooks` |
-| `untrack/hide.js` | Local-only hide and show: `skip-worktree` for tracked files, a marked block in `.git/info/exclude` for untracked ones; manual, never commits | `/untrack` |
-| `pre-merge-gate/edit-check.js` | Per-file checks (syntax, lint, standards); also used by the `edit-check` mod | by the mod |
-| `pre-merge-gate/scope.js` | The areas a change reaches (css, markup, script, plus security by path), the audit findings on the changed lines, and whether a reviewer is needed. No model call | `pre-merge-gate` |
-| `session-budget/compact.js` | Shortens long command output without dropping a failure line | the `output-compact` mod, or by hand |
-| `plan-first/delegate.js` | Runs a written plan on a cheaper Claude model in one headless call and prints a compact result | by the skill |
-| `resolve-conflicts/scope.js` | Lists the conflict set with a side legend and checks role scope | `/resolve-conflicts` |
-| `responsive-check/probes.js` and `measure.js` | Plans viewports from your breakpoints, then measures layout problems in a browser (Playwright) | `/responsive-check` |
-| `optimize-assets/convert.js` | Finds heavy assets, converts (webp, avif, jpg, mp4, woff2, and more), compresses and pre-compresses them; originals are never touched | `/optimize-assets` |
-| `readme-writer/audit.js` | Checks a README's links, "N skills, mods, commands" claims, flags, measured claims and size against the repository; never edits it | the `readme-writer` skill |
-| `implicit-state-audit/scan.js` | Deterministic hidden-state scan with a file-hash cache; also used by the `state-audit` mod and `/audit state` | `/audit state`, the mod |
-| `plan-first/reviewer.js` | Asks the models the project allows (Ollama, Kaggle, Unified API), in a fixed order, to review one file; fails open; only when `.claude/ai-backends.json` lists one | the `state-audit` mod |
-| `modern-web/cli.js` | Runs Chrome's modern-web-guidance `legacy-scan` (pinned 1.0.0, via npx), filters vendor files, caches 24 hours and prints a short table; needs Node 22 | `/audit modern` |
-| `web-digest/cli.js` | Fetches one public page with Obscura (text), trims it, asks the router one question, prints a JSON line with a short answer; exit 2 and a `skip:` line on any failure | the `web-digest` mod, or by hand |
-| `web-search/cli.js` | Sends one query to the router's `/v1/search`, drops tracking parameters and duplicates, cuts each hit to a short snippet, prints a JSON line; exit 2 and a `skip:` line on any failure | the `web-search` mod, or by hand |
-| `kaggle/cli.js`, `kaggle/worker.py` | Plan lint, prompt assembly, push/poll/fetch of a Kaggle GPU job (or, with `coding` allowing it, the same prompts on the Unified API from this machine), staging and local gates, GPU-hours ledger; the worker runs the tasks on qwen3-coder | `/kaggle` |
-| `plan-first/goldfish.js` | Builds the plan bundle and the five goldfish stage prompts (outside the project), prints the subagent dispatch, or runs the stages on the allowed outside models | `/audit plan` |
-| `plan-first/dupe.js` | Copies a marked block into other files with per-file literal slot values (plain Node, edits only the targets) | `/dupe` |
-| `version-bump/bump.js` | Bumps a `package.json` version and inserts the matching `CHANGELOG.md` entry, scoped to the whole project, one group, or one package | `/version-bump` |
-| `perf-audit/weigh.js` | Static payload weigh-in of a build: JS/CSS totals with gzip, chunks over 150 KB, images over 200 KB, PNG/JPEG without a modern sibling, fonts and `font-display`, blocking scripts, lazy and LCP attributes, unhashed names | by the skill |
-| `test-run/cli.js` | Runs the test command, digests the log (a green 70-test run: 96,993 chars to about 40), groups failures by cause, optional condense chain local, then `LOCAL_LLM_URL`, then the Unified API (only if the project lists it under `tests` in `.claude/ai-backends.json`), then one Claude subagent (haiku or sonnet low; anything higher asks first; opus and fable never unprompted), and a `gate` mode for a Stop hook | by the skill and `/test` |
-| `e2e-scaffold/init.js` | Detects the stack (framework, port, package manager, Playwright), writes the config, fixtures and smoke test from the templates, wires `package.json` and `.gitignore`; refuses to re-scaffold | by the skill |
-| `security-audit/recon.js` | Recon inventory with `file:line`: routes, auth markers, data stores, env reads, outbound calls, dangerous sinks, masked secret-looking strings, obvious things | by the skill |
-| `memory-bank/index.js` | `check` finds unindexed entries, dead index lines and over-long entries in `memory-bank/`; `rebuild` rewrites `INDEX.md` keeping every hook; `init` creates the folder | by the skill |
-| `shopify-toolkit-install/get.js` | Shallow-clones Shopify's toolkit to scratch, copies chosen skills into the routed skill root, writes the snapshot note, prints the telemetry notice (never applies the opt-out) | by the skill |
-| `skill-ablation/archive.js` | Moves the session file, skill roots, commands and the hooks block into `.ablation-archive/<date>/` with a manifest; `restore` brings all or named skills back | by the skill |
-| `handover/size.js` | Reports a `handover.md` over 120 lines or with stacked session sections, and a `learnings.md` over 30 bullets; silent when within limits | `/wrap-up`, and a Claude Code session-start hook |
-| `skill-scope/auto.js` | Archives the per-session-archivable skills and restores the ones a task names (trigger words in `triggers.json`; a finished theme locks `ux-theory` to expansion phrases) | `/next`, `/archive`, `/wrap-up` (archiving is user-triggered only; no hook moves a skill) |
-| `skill-scope/auto.js pickup` | Prints the queued task with what its mode means, the handover verbatim and the archived-skills report; `apply --require-task` also writes the `## Next task` and `## Skills` lines | `/pickup`, `/next` |
-| `skill-scope/role.js` | Lists the twelve job roles, shows a role's loadout or applies it; also resolves a role from prompt words for the `skill-hint` mod | `/role` |
-| `skill-scope/semantic.js` | Asks a local model whether `debug-protocol` or `plan-first` fits a prompt when the keywords miss | `skill-hint` mod |
-| `role-session/claim.js` | Session ids, role claims, atomic file claims and the git token for parallel sessions | `role-session` |
-| `mcp-manager/config.js` | Adds an MCP server to a tool's config, merging only that entry, and pins its MCP-first line into `CLAUDE.md` or `AGENTS.md` | `mcp-manager` |
-| `invariants/cli.js` | `run`, `probe`, `stale` and `stamp` for rules that must be able to fail | `/audit invariants` |
-| `handover/draft.js` | The mechanical half of a handover: header line, commits since the last one, uncommitted files, existing next task, size check, optional session-journal facts | `/wrap-up` |
-| `session-budget/usage.js` | Feature-usage switch and report: `on`, `off`, `notify on\|off`, `status`, `report [--days N] [--all-projects]`, `reset --yes`; reads the log the `feature-usage` mod writes and lists installed features never used | `/kit-usage` |
-| `skill-scope/device.js` | Read-only machine scan: RAM, disk, GPU, Python, ffmpeg, Laya, local-vision, Ollama, Kaggle (presence only, never reads credentials); Have / Missing / Next table and a preset with download sizes | `node <skill-root>/skill-scope/device.js`, `install-kit` last step |
-| `skill-scope/backends.js` | Read-only check of what answers on loopback right now: Ollama, LM Studio, llama.cpp, Laya and the free router (model names, counts, web-search readiness) plus API key NAMES only; also shown as rows in `node <skill-root>/skill-scope/device.js` | `node <skill-root>/skill-scope/device.js`, by hand |
-| `skill-scope/kit.js` | Keyword scorer: prints the single best command for a situation. With no words it writes the detailed command table (only the commands installed here) to an HTML file and prints one link; `--text` prints it as columns, `--open` opens the page, `--list` the short markdown table | `/kit` |
-| `skill-scope/auto.js run` | Restores an archived skill, then runs its script; the six commands for archivable skills call it | `/audit`, `/audit stale`, `/version-bump` and three more |
-| `memory-gardener/stale.js` | Lists memory and handover bullets that name deleted files (report only) | `/audit stale` |
-| `misfire-log/append.js` and `report.js` | Logs a skill or mod that should have fired but did not; ranks repeat offenders | by the skill |
-| `meta/usage-mine.js` | Zero-token retry miner: reads your Claude Code transcripts (and the `feature-usage` log when present) and ranks skills by loads, sessions with a retry after the load, and median session tokens; prints counts only, never prompt text | by you: `node skills/meta/usage-mine.js [--days N] [--out file]` |
-| `meta/ab-gate.js` | Per-task A/B gate: accepts a candidate only if its mean beats the baseline and no single task got worse; pure arithmetic over two score files | by you, before shipping a skill or script change |
-| `project-context/scan.js` and `layout.js` | Tracks which project docs changed; creates and checks the `project-context/` and `findings/` folders | `/ctx` |
-| `figma-code/run.js` | Converts exported Figma SVG files to code (the script variant needs no model) | `/figma` |
-| `diagram/cli.js` | Detects a stack or structure and builds or checks a diagram from a spec | `/diagram` |
-| `skill-scope/api-mode.js` | Switches Claude Code between the free router and the subscription | `/api-mode` |
-| `install-kit/cli.js` | Installs, updates, uninstalls, archives/unarchives skills and merges git hooks — the mechanical half of the installer; asks a plain numbered-menu question for any flag left out outside Claude Code (no package install needed) | by the installer |
-| `install-kit/verify.js` | Re-checks an install on disk before it is reported done | by the installer |
-| `narrate/speak.js`, `setup.js` | Narration and installer ([reference](#voice-narration-and-personas)) | the VS Code controls |
-| `personality/inject.js`, `setup.js` | Persona injector and installer | `node inject.js` |
-| `system1-prefilter` scripts and the MCP servers | Local decision model, image reading, image generation ([MCP tools](#optional-ai-tools-free-and-local-mcp-servers-for-any-coding-agent)) | by tool |
-
-**Git hooks.** `/githooks` (or `node pre-commit/install-hook.js install`) writes two hooks into your repository: `pre-commit` runs `check.js --staged` and fails before the editor opens on secrets or secret files, and `commit-msg` adds the message-format check. Only BLOCK findings fail a commit; warnings print and pass. A missing `node` never blocks a commit. `git commit --no-verify` skips hooks, which the `pre-commit` skill forbids. An existing hook of yours is never overwritten without `--force`, and `--force` keeps a copy.
+Scripts are plain Node with no packages. They do the mechanical work (audits, commit checks, asset conversion, handover size, conflict scope) so the agent spends no tokens on it. Skills and commands call them, and you can run them yourself. The full table, and how `/githooks` installs git hooks for human commits: [docs/scripts-and-hooks.md](docs/scripts-and-hooks.md).
 
 ## Maintaining the kit
 
-- **This repo is the canonical home.** Improve skills here, then re-run the install into projects; the installer diffs before overwriting so locally-evolved copies are never silently clobbered.
-- New skills follow the quality bar in [skills/meta/skill-writer.md](skills/meta/skill-writer.md).
-- Standards edits follow the repo's own principles ([index.md → Principles](coding-standards/index.md)): testable, declarative, wrong/right examples mandatory. Machine-checkable rule changes update [`coding-standards/tooling/`](coding-standards/tooling/) in the same commit.
-- `learnings.md` files are gitignored — they belong to the project that earned them. Lessons worth keeping forever get promoted into skill bodies (see `memory-gardener`).
-
-### Project signature: your own watermark
-
-A signature is a short alias you choose when you install, or choose not to have. It watermarks the code written to your standards, so anyone can see it follows them and a script can check it. The kit never picks one for you.
-
-**Walkthrough.** Pick 2 to 6 letters, for example `acme`. Install with it, or answer the prompt when the installer asks:
-
-```shell
-node skills/meta/install-kit.cli.js install --library . --root "C:\work\my-app" --tool claude --skills handover --standards --signature acme
-```
-
-Press Enter at the prompt (or pass `--signature none`) for no alias; nothing is then written or checked. Change it later with `signature set <alias>`, drop it with `signature remove`, see it with `signature show`. Add `--dry-run` to see what would change.
-
-What one alias does, in exactly three places: `acme-name` for classes and ids, `data-acme-name` for data attributes (`css-standards.md` RULE 11), `AcmeName` for shared UI components. It fills the project table's "Selector signature" row (the original row comes back when you remove it), and joins the Company Standards block and `INDEX.md` if you use company standards.
-
-**It covers your own code only.** The rule text tells the AI never to rename, prefix or restyle a class, attribute or component that comes from a package, framework or library (`btn`, `col-6`, `swiper-slide`, `data-bs-toggle`). The check (`code-audit` rule `css-11`, review level) skips `node_modules`, `vendor`, third-party, minified and generated files, the names that your `package.json` dependencies bring (Bootstrap, Bulma, Swiper, Font Awesome and others), and anything you list in `.claude/code-audit.json` under `signatureIgnore` (file globs) or `signatureExempt` (name prefixes).
-
-| Command or flag | What it does |
-|---|---|
-| `install --signature <alias or none>` | Sets the alias (or none) during install. The interactive installer asks. |
-| `signature set <alias>` | Sets or changes it on an installed project. |
-| `signature remove` | Removes it and restores the table row exactly. |
-| `signature show` | Prints the current alias or null. |
-| `--dry-run` | With `signature set` or `remove`: report, write nothing. |
-
-**Choosing how hard it is enforced.** By default the checks are advice (review level). A project, or a company that wants hard enforcement, can tighten them in `.claude/code-audit.json`:
-
-| Setting | Effect |
-|---|---|
-| `"signatureMode": "strict"` | The signature rules become hard rules: `edit-check` tells the AI to fix them, and the pre-commit check blocks a commit that adds one. Only lines you changed count, so old code never blocks. |
-| `"bannedImports": ["jquery", {"pattern": "@mui/*", "message": "use the shared component"}]` | An import of a banned library (a name, a sub-path or a glob) is a hard rule. A company that forbids libraries lists them here, which keeps framework names out of the rules altogether. Off unless you list some. |
-| learned exemptions | You rarely write `signatureExempt` by hand. The check already exempts the names your `package.json` dependencies bring, from a built-in table and from the CSS each installed package ships (`node_modules/<dep>/**/*.css`, capped, cached in `.claude/code-audit.pkg.json` until `package.json` changes). The gap is a library loaded from a CDN: run `node skills/standards/code-audit.audit.js --suggest-exempt` and it groups what was flagged by first word and prints the `signatureExempt` line to paste. |
-| `"signatureComponentDirs": ["components", "widgets"]` | Where shared components live. Default: `components`, `ui`, `shared`. Pages, views, screens, tests and stories are never treated as shared components. |
-
-Component names are checked too (rule `css-11-component`): an exported component, a `.vue` or `.svelte` file, or a Dart widget in those folders should start with the capitalised alias (`AcmeButton`). It sees `export function`, `export class`, `export const X = () =>`, `memo` and `forwardRef`, export lists (`export { X }`, `export { X as Y }` checks the public name `Y`), `export default X`, and wrapped exports such as `export default connect(a)(X)`. Under the kit's naming rule functions are camelCase, so a Pascal-case function in those folders is a component. It reads patterns, not a full syntax tree, so an exotic export (`export * from`, a component built by a factory) can still be missed. A deliberate exception is a `DEVIATION: css-11 <reason>` comment, as with any rule.
-
-`uninstall --all` restores the row too. If your company's docs already use a prefix, `company sync` prints it as a hint; the choice stays yours.
-
-### Company standards: your own rules, kept separate from the kit's
-
-If your company already has its own standards (a design system, a style guide, a standards repo of markdown docs), the kit gives them a place of their own instead of mixing them into the kit's files: `company/` inside the standards (`.claude/skills/coding-standards/company/`). You drop the docs in; the kit never edits them.
-
-**Walkthrough.** From the `ai-dev-kit` folder, with your project at `C:\work\my-app` and your company docs in `C:\docs\company-rules`:
-
-```shell
-node skills/meta/install-kit.cli.js company sync --library . --root "C:\work\my-app" --company-from "C:\docs\company-rules"
-```
-
-The first time, it asks one question: what should happen to the kit's own default standards?
-
-1. **Install the default standards too.** Company rules win where they disagree; the defaults still apply where the company docs are silent. Nothing is removed.
-2. **Don't install the default standards.** Your company rules are the only standards. No default files are installed.
-3. **Auto-detect.** The kit reads your files' names, titles and headings and removes only the defaults your company clearly replaces (for example the kit's design standard, when you bring a full design system). Everything else stays. It prints what it decided and why.
-
-Then it builds four things, all small: `company/INDEX.md` in that folder (a routing table, so the AI reads only the file a task needs and not the whole folder), a `company-standards` skill, a marked block in `CLAUDE.md`/`AGENTS.md`, and a record in `.ai-dev-kit.json`. If your docs already contain a "when you build X, read Y" table, it is imported as the routes. The `standards-chain` mod then makes the AI read `INDEX.md` before it edits UI or code files.
-
-Add or change docs later? Run `company sync` again. Check where things stand with `company status`. To take it all out: `company remove` deletes the generated files and puts back any default it had removed, and leaves your docs alone. Add `--purge` to delete your docs too.
-
-**Read this before choosing auto-detect.** It is a guess from file names, titles and headings; it does not read your rule text. It removes a default only when your company has a file named for that subject plus at least one more related file. It never removes the accessibility, QA, git or versioning defaults. Partial overlap keeps the default (a design system that mentions CSS tokens does not replace the kit's CSS standard). A wrong guess is reversible: `company sync --company-defaults keep` puts everything back.
-
-| Flag | What it does |
-|---|---|
-| `company sync` | Scans the `company/` folder, rebuilds `INDEX.md`, the skill and the `CLAUDE.md` block, and applies the defaults choice. Safe to repeat. |
-| `company status` | Shows the mode, how many files are indexed, and whether the folder changed since (`stale`). |
-| `company remove` | Removes everything the kit generated and restores removed defaults (give it `--library`). Your docs stay. |
-| `--company-from <folder>` | Copies that folder into `company/` (skips `.git` and `node_modules`). Also accepted by `install`. |
-| `--company-defaults keep\|drop\|auto` | The three choices above. Also accepted by `install` (`install --company` alone asks). |
-| `--dry-run` | With `company sync` or `company remove`: print what would change and write nothing. Refused by every other command. |
-| `--force` | With `--company-from`: overwrite company files that already exist and differ. Without it they are left alone and listed. |
-| `--purge` | With `company remove`: also deletes your docs in `company/`. |
-
-`update` regenerates `INDEX.md` and never re-installs a default that was removed. `uninstall --all` removes the generated parts; `--remove-standards` deletes the kit's defaults but never `company/`; `--purge-company` removes your docs too.
+To update an install, clone the kit again and run `install-kit.cli.js update --library <path> --root <project>`. Your own edits to commands are never overwritten. The project signature, the company-standards folder and the rules for keeping this repository in sync: [docs/maintaining.md](docs/maintaining.md).
 
 ## Where things live, and how to turn things off
+
+<details>
+<summary><strong>Where things live, and how to turn things off: every file the kit writes</strong></summary>
+
 
 | Thing | Where it lives | Scope | Turn it off |
 |---|---|---|---|
@@ -861,6 +617,8 @@ Add or change docs later? Run `company sync` again. Check where things stand wit
 | MCP tools, models, keys | `~/.ai-dev-kit/` | this device, never per project | remove the MCP entry from your tool's config |
 | Per-project lessons | `learnings.md` next to each skill | one project, git-ignored | delete the file |
 | Project docs | `<project>/project-context/` | one project, git-ignored | delete the folder |
+
+</details>
 
 ## Key ideas
 
@@ -884,6 +642,10 @@ Add or change docs later? Run `company sync` again. Check where things stand wit
 Drawn by the `diagram` add-on from [`docs/diagram/kit.spec.json`](docs/diagram/kit.spec.json): edit the spec, then run `node skills/addons/diagram.cli.js build docs/diagram/kit.spec.json`.
 
 ## Repository layout
+
+<details>
+<summary><strong>The folder tree, annotated</strong></summary>
+
 
 ```
 skills/
@@ -915,28 +677,17 @@ coding-standards/
 
 The documentation website is not in this tree. It lives on the separate `site` branch (see below), so a normal clone of this repo does not check it out.
 
+</details>
+
 ## The documentation website
 
-The kit has a docs site at [https://ai-dev-kit-docs.vercel.app](https://ai-dev-kit-docs.vercel.app) (Next.js, deployed on Vercel). Its source lives on a separate git branch called `site`, not on `main`. That keeps the site's files out of the folder you get when you clone the kit.
-
-**What you get when you clone.** `git clone` checks out `main` only, so there is no `site/` folder in your working copy. Git still downloads the `site` branch's history in the background. To skip that too, clone with `git clone --single-branch`.
-
-**To work on the site**, from the root of your kit checkout:
-
-```bash
-git worktree add site/ai-dev-kit-doc-site site
-cd site/ai-dev-kit-doc-site
-npm install
-npm run dev
-```
-
-`site/` is ignored by `main`, so the worktree never shows up in `git status` here. Keeping the site at that exact path matters: the scripts that rebuild the site's kit map (`scripts/build-kit-graph.ts`, `scripts/build-map-links.ts`) read the kit's files three folders up.
-
-**To change the kit's content and refresh the site**, commit the kit change on `main`, then re-run those two scripts inside the site worktree and commit the result on the `site` branch. The site's own README, on that branch, has the full steps and the Vercel setup.
-
-**Featured on Three.js Resources.** The docs site is listed on [Three.js Resources](https://threejsresources.com/showcase/ai-dev-kit-docs-site). The site's footer carries their badge as a backlink; it exists only on the `site` branch, so nothing about it ships in a clone of the kit.
+The docs site is at [ai-dev-kit-docs.vercel.app](https://ai-dev-kit-docs.vercel.app). Its source is on the separate `site` branch, so a clone of `main` has no site files. How to work on it: [docs/doc-site.md](docs/doc-site.md).
 
 ## Recent additions
+
+<details>
+<summary><strong>Latest changes, newest first (older ones are in CHANGELOG.md)</strong></summary>
+
 
 The latest changes, newest first. Every older change is in [CHANGELOG.md](CHANGELOG.md).
 
@@ -949,6 +700,8 @@ The latest changes, newest first. Every older change is in [CHANGELOG.md](CHANGE
 - **Spoken persona.** With a persona chosen, a local model (Ollama) rewrites each reply only for speech; the chat text and the token count are unchanged. The in-chat persona is opt-in per project.
 - **Smaller kit.** Removed: the `budget-ledger` mod and its report script (the numbers it logged are already in Claude Code's own transcripts, which `meta/usage-mine.js` reads), the `media-harness` and teardown add-ons, and the `astro-page` and `threejs-scene` skills. `session-budget` keeps `compact.js` (used by the `output-compact` mod) and `usage.js` (the feature-usage report).
 - **Smaller additions.** `/untrack undo` and `show --all`; `version-bump` stamps `?v=` on local script and link tags (`bump.js link|script|all`, the value comes from `versioning-standards.md`, existing tags or `package.json`); `/ctx init|analyze`; `mcp-scope` keeps the list of MCP servers in `~/.ai-dev-kit/mcp/servers.json` and registers them per project.
+
+</details>
 
 ## Frequently asked questions
 
