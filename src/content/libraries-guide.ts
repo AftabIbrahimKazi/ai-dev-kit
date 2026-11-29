@@ -35,17 +35,13 @@ export const LIBRARIES_GUIDE: ModuleGuide = {
       hl: "group:skills-stack",
       line: "Technology-specific discipline, loaded before the work.",
       rows: [
-        { label: "astro-page", hl: "name:astro-page", act: "does", text: "Convention-driven Astro scaffolding for a page, component, overlay or entry script: discover the conventions, mirror sibling files, verify. New surface should look like existing surface." },
         { label: "shopify-toolkit-install", hl: "name:shopify-toolkit-install", act: "does", text: "Live-pulls Shopify's own AI toolkit skills into a project from github.com/Shopify/Shopify-AI-Toolkit. The kit never stores a copy, so the content stays Shopify's." },
-        { label: "threejs-scene", hl: "name:threejs-scene", act: "does", text: "Three.js discipline: shaders, disposal, scroll-bound cameras and render hygiene. If a rule contradicts the installed three version, trust that version's notes and log the correction." },
       ],
     },
   ],
   finder: [
     { situation: "You are using or debugging Strata classes", item: "strata-css", hl: "name:strata-css" },
     { situation: "You are working on an @triforge package", item: "triforge", hl: "name:triforge" },
-    { situation: "You are adding an Astro page or component", item: "astro-page", hl: "name:astro-page" },
     { situation: "You want Shopify's own skills in a project", item: "shopify-toolkit-install", hl: "name:shopify-toolkit-install" },
-    { situation: "A Three.js scene shows a visual glitch", item: "threejs-scene", hl: "name:threejs-scene" },
   ],
 };

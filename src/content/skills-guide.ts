@@ -490,22 +490,6 @@ export const GUIDE_TYPES: readonly GuideType[] = [
     source: "skills/README.md, stack section",
     skills: [
       {
-        name: "threejs-scene",
-        does: "Three.js discipline: shaders, disposal, scroll cameras and render hygiene.",
-        when: "Three.js scenes, meshes, shaders, materials, cameras or visual glitches.",
-        mode: "auto",
-        you: "Nothing.",
-        ai: "Loads before it edits scene code.",
-      },
-      {
-        name: "astro-page",
-        does: "Convention-driven Astro scaffolding: discover the project, mirror siblings, verify.",
-        when: "Adding an Astro page, component, overlay or entry script, or wiring CSS or TS into Astro.",
-        mode: "auto",
-        you: "Name what to add.",
-        ai: "Copies the project's own pattern instead of inventing one.",
-      },
-      {
         name: "shopify-toolkit-install",
         does: "Pulls Shopify's own AI toolkit skills into a project live. They are never forked into this kit.",
         when: "You say setup for shopify, install shopify skills or shopify ai toolkit.",
@@ -606,14 +590,14 @@ export const GUIDE_FINDER: readonly GuideFinderRow[] = [
 ];
 
 export const INSTALL_COST_PROFILES: readonly InstallCostProfile[] = [
-  { id: "lean", name: "Lean", line: "The 13 pinned skills only.", tokensBefore: 3197, tokensNow: 3227, skills: "13 active, 0 archived", commands: "15 to 16", files: "161 to 164", size: "706 to 723 KB", seconds: "0.32 to 0.33 s" },
-  { id: "default", name: "Default", line: "Every skill, with fresh-install archiving.", tokensBefore: 6319, tokensNow: 5542, skills: "40 active, 30 archived (was 51 and 19)", commands: "38 to 39", files: "331 to 337", size: "1,983 to 2,026 KB", seconds: "1.99 to 1.85 s" },
-  { id: "full", name: "Full", line: "Every skill, all kept active with --keep-active.", tokensBefore: 7532, tokensNow: 7372, skills: "70 active, 0 archived", commands: "38 to 39", files: "331 to 337", size: "1,982 to 2,025 KB", seconds: "0.56 to 0.66 s" },
+  { id: "lean", name: "Lean", line: "The 13 pinned skills only.", tokensBefore: 3470, tokensNow: 2182, skills: "13 active, 0 archived", commands: "16 to 13", files: "166 to 164", size: "740 to 746 KB", seconds: "0.55 to 0.47 s" },
+  { id: "default", name: "Default", line: "Every skill, with fresh-install archiving.", tokensBefore: 4282, tokensNow: 2795, skills: "13 active, 28 archived (was 13 and 30)", commands: "26 to 19", files: "246 to 239", size: "1,292 to 1,277 KB", seconds: "0.74 to 0.60 s" },
+  { id: "full", name: "Full", line: "Every skill, all kept active with --keep-active.", tokensBefore: 5958, tokensNow: 4377, skills: "41 active, 0 archived (was 43)", commands: "26 to 19", files: "246 to 239", size: "1,291 to 1,276 KB", seconds: "0.66 to 0.56 s" },
 ];
 
 export const INSTALL_COST_NOTES: readonly string[] = [
-  "How it was measured (2026-11-27): each profile was installed into an empty folder with install --yes --standards, then verified. Every profile passed verify, before and now.",
+  "How it was measured (2026-11-30): the published main branch and the current tree were each installed into an empty folder with install --yes --standards, then verified. Every profile passed verify, before and now. Commands, files, size and time of the current rows were measured again after the last commit; the token column is the first measurement.",
   "Tokens are an estimate: the characters of the text a session always loads (skill names and descriptions, command descriptions, the CLAUDE.md index) divided by 4, times 1.5. No tokenizer was run. Time is one run on one Windows machine, so read it as a rough order.",
-  "The default install archives more skills at install time, which is why it takes a second or two longer than the full one. The standards documents, about 410,000 characters, are not counted: they load only for the file being edited, and a median file is about 1,350 tokens.",
-  "Tests, run over each tree's own tests folder: 72 of 74 files passed before (1,247 checks) and 76 of 79 now (1,341 checks). The scratch-copy failures were environment, not code, and pass in the real repository; one real stale test (feature-usage notices default) was fixed.",
+  "The default install archives more skills at install time, which is why it can take slightly longer than the full one. The standards documents, about 410,000 characters, are not counted: they load only for the file being edited, and a median file is about 1,350 tokens.",
+  "Tests: all 85 test files in the current tree pass (2026-11-30). Most of the drop is the CLAUDE.md file, which went from about 5,400 characters to under 2,000, plus fewer and shorter commands and the removal of skills the kit no longer ships.",
 ];

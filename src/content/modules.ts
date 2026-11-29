@@ -29,9 +29,8 @@ export const KIT_MODULES: readonly KitModule[] = [
     metaDescription: "Slash commands you type to run an AI Dev Kit action, such as archiving skills or picking up a handover. Each command is listed with what it does.",
     source: "kit repository skills/commands/ folder",
     parts: [
-      "api-mode", "archive", "audit", "commit-check", "ctx", "diagram", "device", "dupe", "e2e", "eta", "figma", "figma-code", "format", "githooks", "goldfish", "kaggle", "kit", "modern-web", "narration", "next",
-      "optimize-assets", "perf", "persona", "pickup", "quiet", "recon", "resolve-conflicts", "responsive-check", "role", "stale", "state-audit", "teardown", "teardown-film",
-      "teardown-sound", "test", "unarchive", "untrack", "version-bump", "wrap-up",
+      "api-mode", "archive", "audit", "commit-check", "ctx", "diagram", "dupe", "e2e", "eta", "figma", "format", "githooks", "kaggle",
+      "kit", "next", "optimize-assets", "perf", "pickup", "resolve-conflicts", "responsive-check", "role", "test", "untrack", "version-bump", "wrap-up",
     ],
   },
   {
@@ -41,8 +40,8 @@ export const KIT_MODULES: readonly KitModule[] = [
     metaDescription: "Hook-based plugins in the AI Dev Kit that run in code on tool calls and can block an action. See what each mod does and how to enable it.",
     source: "kit repository mods/ folder",
     parts: [
-      "aiignore-guard", "batch", "budget-ledger", "debug-nudge", "design-audit-offer", "edit-check", "eta-nudge", "feature-usage", "guard",
-      "gap-log", "learnings-inject", "marker-guard", "output-compact", "precommit-gate", "prefilter-rank", "session-journal", "skill-hint", "standards-chain", "state-audit",
+      "aiignore-guard", "batch", "debug-nudge", "design-audit-offer", "edit-check", "eta-nudge", "feature-usage", "guard",
+      "gap-log", "learnings-inject", "marker-guard", "output-compact", "precommit-gate", "prefilter-rank", "session-journal", "skill-hint", "standards-chain", "state-audit", "web-digest", "web-search",
     ],
   },
   {
@@ -69,9 +68,9 @@ export const KIT_MODULES: readonly KitModule[] = [
     slug: "add-ons",
     name: "Add-ons",
     summary: "Opt-in extras: reply personas, read-aloud, project docs, the prefilter, diagrams, a legacy-web scan, a Kaggle GPU executor, a media job planner, 3D simulators and rules proven able to fail.",
-    metaDescription: "Opt-in AI Dev Kit extras: reply personas, read-aloud, project docs, the prefilter, diagrams and 3D simulators. Install only the ones you need.",
+    metaDescription: "Opt-in AI Dev Kit extras: reply personas, read-aloud, project docs, the prefilter, diagrams and web lookups. Install only the ones you need.",
     source: "kit repository skills/addons/ and extensions/ folders",
-    parts: ["personality", "narrate", "project-context", "system1-prefilter", "diagram", "figma-code", "modern-web", "kaggle", "media-harness", "invariants", "teardown", "teardown-film", "teardown-sound", "narrate-buttons"],
+    parts: ["personality", "narrate", "project-context", "system1-prefilter", "diagram", "figma-code", "modern-web", "kaggle", "invariants", "web-digest", "web-search", "narrate-buttons"],
   },
   {
     slug: "libraries",
@@ -80,7 +79,7 @@ export const KIT_MODULES: readonly KitModule[] = [
     summary: "Guides for the Strata CSS and Triforge libraries and for stack-specific work.",
     metaDescription: "Guides for the Strata CSS and Triforge libraries and for stack-specific work in the AI Dev Kit, so agents build with the right tools.",
     source: "kit repository skills/libraries/ and skills/stack/ folders",
-    parts: ["strata-css", "triforge", "astro-page", "shopify-toolkit-install", "threejs-scene"],
+    parts: ["strata-css", "triforge", "shopify-toolkit-install"],
   },
 ];
 
