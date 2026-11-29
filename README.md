@@ -518,7 +518,7 @@ Free and local tools for any MCP-capable agent (Claude Code, OpenCode, others): 
 
 ## Slash commands
 
-Slash commands are shortcuts **you** type; the agent never runs them on its own. Anything typed after the name is passed to the command (`/audit src/components`). Most of the kit needs no command: the mods and git hooks fire by themselves, and skills load when the agent recognises their trigger. Reach for a command at the moments below. Type `/kit` in a session for this table. New machine? [`docs/first-run.md`](docs/first-run.md) shows what to install, if anything.
+Slash commands are shortcuts **you** type; the agent never runs them on its own. Anything typed after the name is passed to the command (`/audit src/components`). Most of the kit needs no command: the mods and git hooks fire by themselves, and skills load when the agent recognises their trigger. Reach for a command at the moments below. Type `/kit` in a session for a linked table of every installed command with its variants, what each does and an example. New machine? [`docs/first-run.md`](docs/first-run.md) shows what to install, if anything.
 
 ### Most useful commands
 
@@ -532,7 +532,7 @@ Slash commands are shortcuts **you** type; the agent never runs them on its own.
 | `/pickup` | Starting a session | `/pickup`. Loads `handover.md` (current state, in-flight work, next step) so nothing has to be re-explained. Reads only; edits nothing. |
 | `/wrap-up` | Ending a session | `/wrap-up` or `/wrap-up next task is the pricing section`. Rewrites `handover.md` in place (no ever-growing log); the task you name goes first under Next steps. Does not commit. |
 | `/eta` | A task is taking a while, or is backgrounded, and you want its time estimate without asking in prose | `/eta`. Restates the current task's (and checkpoint's) time estimate — a judgment call, not a measurement; `plan-first` states it unprompted past 5 min or for background/parallel work. |
-| `/kit` | You forget which command to use | `/kit` prints this table; `/kit my build keeps failing` names the best command. |
+| `/kit` | You forget which command to use | `/kit` writes a table (command, variants, what each variant does, purpose, examples) to an HTML page and prints one link to it; `/kit my build keeps failing` names the best command; `/kit role frontend` cuts the table down to one job role. `/kit --text` prints the same table as columns in the terminal. |
 | `/format` | You want answers as a table, bullets, one-liners or yes/no | `/format bullets`; `/format reset` returns to the default (a table where the data has structure). |
 
 ### All commands
@@ -747,7 +747,7 @@ Scripts are plain Node (no packages) that do the mechanical work so the agent do
 | `session-budget/usage.js` | Feature-usage switch and report: `on`, `off`, `notify on\|off`, `status`, `report [--days N] [--all-projects]`, `reset --yes`; reads the log the `feature-usage` mod writes and lists installed features never used | `/kit-usage` |
 | `skill-scope/device.js` | Read-only machine scan: RAM, disk, GPU, Python, ffmpeg, Laya, local-vision, Ollama, Kaggle (presence only, never reads credentials); Have / Missing / Next table and a preset with download sizes | `node <skill-root>/skill-scope/device.js`, `install-kit` last step |
 | `skill-scope/backends.js` | Read-only check of what answers on loopback right now: Ollama, LM Studio, llama.cpp, Laya and the free router (model names, counts, web-search readiness) plus API key NAMES only; also shown as rows in `node <skill-root>/skill-scope/device.js` | `node <skill-root>/skill-scope/device.js`, by hand |
-| `skill-scope/kit.js` | Keyword scorer over the command table: prints the single best command for a situation, or the whole table | `/kit` |
+| `skill-scope/kit.js` | Keyword scorer: prints the single best command for a situation. With no words it writes the detailed command table (only the commands installed here) to an HTML file and prints one link; `--text` prints it as columns, `--open` opens the page, `--list` the short markdown table | `/kit` |
 | `skill-scope/auto.js run` | Restores an archived skill, then runs its script; the six commands for archivable skills call it | `/audit`, `/audit stale`, `/version-bump` and three more |
 | `memory-gardener/stale.js` | Lists memory and handover bullets that name deleted files (report only) | `/audit stale` |
 | `misfire-log/append.js` and `report.js` | Logs a skill or mod that should have fired but did not; ranks repeat offenders | by the skill |

@@ -1,11 +1,10 @@
 ---
-description: Cheat sheet: which kit command fits your situation
-argument-hint: '[describe your situation]  (none = the full table)'
+description: Cheat sheet: which kit command fits your situation (opens the full table, names the best match, or filters it to a job role)
+argument-hint: '[describe your situation | role <name>]  (none = open the full table)'
 disable-model-invocation: true
 allowed-tools: Bash(node:*)
 ---
-Kit command lookup:
+!`node {{skill-root}}/skill-scope/kit.js --open --quiet $ARGUMENTS`
 
-!`node {{skill-root}}/skill-scope/kit.js $ARGUMENTS`
-
-Paste the full result above verbatim in a code block (the user cannot see tool output, only your reply), then add one line. If it printed the table because nothing matched, name the closest row to the user's situation in one line.
+Arguments: $ARGUMENTS
+If no arguments were given, ignore the output above and reply with the single word: done. Otherwise paste the full result above verbatim in a code block and add nothing.

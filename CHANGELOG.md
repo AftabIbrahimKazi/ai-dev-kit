@@ -6,6 +6,7 @@
 - Install profiles measured 2026-11-30 (published origin/main against this tree, empty folder, `install --yes --standards`): lean 13 pinned skills 3,470 to 2,182 always-on tokens (-37%); default 4,282 to 2,795 (-35%); full 5,958 to 4,377 (-27%). Method as before: characters of the always-loaded text divided by 4, times 1.5. The installed `CLAUDE.md` went from 5,366 to 1,963 characters on a default install.
 
 ### Changed
+- `/kit role <name>` now cuts the command table down to one job role: its own commands, the commands that work with its skills, the roles it includes, and the session commands (`/kit`, `/role`, `/archive`, `/next`, `/pickup`, `/wrap-up`, `/eta`, `/format`). It used to load that role's skills and archive the others, which `/role <name>` (or `role.js apply <role> --only`) still does. `/kit role` with no name still lists the roles. It is a read-only form, so the help hook answers it without a model call.
 - The standards install inside the `coding-standards` skill folder (`<skill-root>/coding-standards/`) instead of a project-level `coding-standards/` folder. Installed markdown names them by short paths (relative inside the standards, full from the project root elsewhere), and every installed file is no longer than before. Scripts and the `standards-chain` mod look in the skill folder first and fall back to the old location, so existing installs keep working.
 - Install is clone-into-the-project, install, delete the clone. The README, `skills/README.md` and `install-kit.md` say so; nothing in an installed project points back at the clone.
 - The generated `CLAUDE.md` stays under 2,000 characters: rows still holding template placeholders are left out (the Context code row stays so `verify` can still flag a missing code), rules are stated once, and `CLAUDE.example.md` carries a budget note. The signature command adds its row when the table has none and removes it again.
@@ -17,6 +18,7 @@
 - `/audit` takes a kind (`code`, `security`, `state`, `stale`, `invariants`, `modern`, `plan`) and `/figma` a variant (`code`, `code|kit`, `kit`); the installer writes each merged command with only the kinds that are installed.
 
 ### Added
+- `/kit` writes a detailed table (command | variants | what each variant does | purpose, with examples) for the commands installed in the project to an HTML page. With no words the slash command opens the page and the reply is just `done` (plus the standing `[CX]` marker), so nothing from the table enters the session; with words it prints the best-fit command. `kit.js --text` prints the table as aligned columns, `--list` the short markdown table, `--quiet` suppresses the link line, and `AI_DEV_KIT_NO_OPEN=1` stops `--open` from opening anything. Measured: printing the table into the session added about 2.5k tokens to every later turn and about 1.8k output tokens on the reply.
 - `install-kit.cli.js probe`: a read-only report (JSON) of a project's tools, stack signals, script standard and context-code candidates, with pairing hints for `--skills`.
 - The installer creates an empty `handover.md` when `handover` is installed, the `project-context/` and `findings/` folders when the `project-context` add-on is, and the empty `archived-skills/` folder.
 - A spoken persona: with a persona chosen, a local Ollama model rewrites each reply for speech only; the chat and the token count are unchanged. The in-chat persona is opt-in per project.
@@ -26,6 +28,7 @@
 - The `budget-ledger` mod, `session-budget/report.js` and its test (the per-turn numbers are in Claude Code's own transcripts, which `meta/usage-mine.js` reads), the `media-harness` and teardown add-ons, the `astro-page` and `threejs-scene` skills, and the single-purpose commands that `/audit` and `/figma` now cover.
 
 ### Fixed
+- `install-kit.extras.md` listed five commands the kit no longer has (`/quiet`, `/stale`, `/recon`, `/invariants`, `/figma-code`) and missed several it has; it now points to `/kit`. `mod-writer.md` no longer cites the removed `budget-ledger` mod as its example.
 - `verify` no longer rejects the standards folder when the `coding-standards` skill is not installed beside it.
 - A type error in `untrack.hide.ts` that stopped `tsc` from reporting clean.
 
