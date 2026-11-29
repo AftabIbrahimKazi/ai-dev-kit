@@ -19,7 +19,7 @@ This site lives on the `site` branch of the kit repository. Its pages are TypeSc
    Files use CRLF line endings; keep them.
 4. **Regenerate the map links:** `node --experimental-strip-types scripts/build-map-links.ts`. Do not run `build-kit-graph.ts` casually; it re-lays-out every node.
 5. **Check:** `npm run build` first (it generates the types), then `npx tsc --noEmit` and `npm run lint`. All three must pass. Do not build while `npm run dev` runs.
-6. **Commit on `site`** with a `docs:` message, then **push it: `git push origin site`**. The user has standing permission for this push; do not ask. If the harness blocks it, say exactly that and give the one command.
+6. **Safety scan, then commit and push.** Run `node .claude/skills/doc-site-sync/scan.js` (whole tracked tree of the site). It must print `clean`. Any `FOUND` line stops the push: remove the item, or, if it is clearly a harmless fixture, say why in one line and teach the scan about it. Only then commit on `site` with a `docs:` message and **push it: `git push origin site`**. The user has standing permission for this push; do not ask. If the harness blocks it, say exactly that and give the one command.
 7. Run `check.js` again. It must print `site matches the kit`.
 8. **Confirm the deploy.** Vercel builds on every push to `site`. After the push, fetch https://ai-dev-kit-docs.vercel.app/docs/commands (allow a minute or two) and check that a fresh fact is on the page, such as the command count or a newly added item. Report live or not live; never say "deployed" from the push alone.
 
@@ -30,8 +30,19 @@ This site lives on the `site` branch of the kit repository. Its pages are TypeSc
 - The kit's own docs (README, CHANGELOG, `docs/`) are on `main`; when kit docs and site disagree, the kit's files and README table win.
 - Never `npm run build` while `npm run dev` runs. Use `localhost`, not `127.0.0.1`, for the dev server.
 
+## Nothing sensitive goes live
+
+Both branches are public on GitHub, and `site` is also served by Vercel. Before ANY push of `site`, and before any push of the kit's `main` that this work leads to, the scan must be clean:
+
+- `node .claude/skills/doc-site-sync/scan.js` scans the site tree; `node .claude/skills/doc-site-sync/scan.js --dir <kit checkout>` scans `main`; add `--staged` to scan only what is about to be pushed.
+- It fails on: private keys, key-shaped strings (`sk-`, `ghp_`, `AKIA`, `AIza`, `xox`, `hf_`), secret assignments, email addresses, local user paths (`C:\Users\...`, `/home/...`), the maintainer's account names, and private files (`.env`, a root `handover.md`, `settings.local.json`, key files, `project-context/`, `memory/MEMORY.md`, `.npmrc`).
+- Never put into site copy: the maintainer's name, email, machine paths, memory notes, handover text, measurements that name a private project, or any key, even a revoked one. Counts, command names and public measurements from the README are fine.
+- The kit's root `handover.md` is local-only and gitignored; never stage it. Never commit `.env`, `.claude/settings.local.json` or `~/.ai-dev-kit/` data.
+- If a secret was already pushed, stop and tell the user at once: it must be rotated, because deleting the commit does not unpublish it.
+
 ## Don't
 
 - Don't copy a count or a name from the old site text. Count the kit.
 - Don't put site files on `main`, or kit files on `site`.
+- Don't chain `git add`, `git commit` and `git push` in one command: the kit's precommit-gate rejects that. Run them as three separate commands (a warning-only gate result is cleared by running the same command again). Use `git add -f` for this skill's folder, because a local exclude may hide `.claude/`.
 - Don't stop to ask what to do next: run steps 1 to 8 and report the result.
