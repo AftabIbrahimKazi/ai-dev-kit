@@ -14,6 +14,15 @@ import childProcess = require('node:child_process');
 import fs = require('node:fs');
 import path = require('node:path');
 
+// Where the project's standards are: inside the coding-standards skill (<skill-root>/coding-standards/), or the older project-level folder.
+function stdDir(cwd: string): string {
+  for (const r of ['.claude/skills', '.opencode/skills', '.agents/skills']) {
+    const d = r + '/coding-standards';
+    if (fs.existsSync(path.join(cwd, d, 'index.md')) || fs.existsSync(path.join(cwd, d, 'company', 'INDEX.md'))) return d;
+  }
+  return 'coding-standards';
+}
+
 const { spawnSync } = childProcess;
 
 const MAX_LINES = 15;
@@ -181,11 +190,11 @@ export function checkFile(file: string, cwd: string, cfg: EditCheckConfig): Find
     if (cfg.tsc === true) out.push(...tsc(rel, cwd));
   }
   const std = cfg.standards || 'auto';
-  if (std === 'on' || (std === 'auto' && fs.existsSync(path.join(cwd, 'coding-standards')))) {
+  if (std === 'on' || (std === 'auto' && fs.existsSync(path.join(cwd, stdDir(cwd))))) {
     const eng = engine();
     // The engine's project config adds the stored signature, the names the dependencies bring, banned imports and strict mode.
     const pc = eng && eng.projectConfig ? eng.projectConfig(cwd, {}) : {};
-    const withUi = { ...pc, ...cfg, ui: cfg.ui ?? (pc as { ui?: boolean }).ui ?? fs.existsSync(path.join(cwd, 'coding-standards', 'ui-standards.md')) };
+    const withUi = { ...pc, ...cfg, ui: cfg.ui ?? (pc as { ui?: boolean }).ui ?? fs.existsSync(path.join(cwd, stdDir(cwd), 'ui-standards.md')) };
     let found = eng ? eng.checkText(rel, text, withUi, 'edit') : standards(rel, text);
     if (cfg.scope === 'changed' && eng && eng.changedLines) {
       const lines = eng.changedLines(cwd, rel);

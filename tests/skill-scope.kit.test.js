@@ -12,7 +12,7 @@ const COMMANDS = path.join(__dirname, '..', 'skills', 'commands');
 const SKILLS = new Set(fs.readdirSync(path.join(__dirname, '..', 'skills'), { withFileTypes: true }).filter((d) => d.isDirectory()).flatMap((d) => fs.readdirSync(path.join(__dirname, '..', 'skills', d.name)).filter((f) => /^[a-z0-9-]+\.md$/.test(f)).map((f) => f.slice(0, -3))));
 
 t('every command named in the table exists as a command file, or is a mod command', () => {
-  const MOD_COMMANDS = new Set(['budget']); // shipped by a mod, not a command file
+  const MOD_COMMANDS = new Set(['usage', 'context']); // Claude Code's own command, not a kit command file
   for (const r of ROWS) {
     for (const m of r.use.matchAll(/`\/([a-z][a-z0-9-]*)/g)) {
       if (MOD_COMMANDS.has(m[1])) continue;
@@ -36,7 +36,7 @@ t('plain situations pick the right command', () => {
     ['start a new session and resume', '/pickup'],
     ['wrap up and hand over', '/wrap-up'],
     ['we hit merge conflicts after the rebase', '/resolve-conflicts'],
-    ['map the attack surface for a security audit', '/recon'],
+    ['map the attack surface for a security audit', '/audit security'],
     ['set up playwright tests', '/e2e'],
     ['turn the figma export into design docs', '/figma'],
     ['is this page responsive on a phone', '/responsive-check'],

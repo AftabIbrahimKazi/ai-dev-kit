@@ -98,28 +98,11 @@ t('shape leaves a non-wav buffer alone', () => {
 });
 
 const SETUP = path.join(__dirname, '../skills/addons/narrate.setup.js');
-const { addVoice, parseArgs, installCommand, voiceUrls } = require(SETUP);
-t('setup accepts commands and refuses anything else, including the removed hotkeys', () => {
-  assert.strictEqual(parseArgs(['--controls', 'commands']).controls, 'commands');
-  for (const c of ['hotkeys', 'both']) assert.throws(() => parseArgs(['--controls', c]), /hotkeys were removed/);
-  assert.throws(() => parseArgs(['--controls', 'voice']));
+const { addVoice, parseArgs, voiceUrls } = require(SETUP);
+t('setup refuses the removed --controls option and needs a task', () => {
+  for (const c of ['commands', 'hotkeys', 'both', 'voice']) assert.throws(() => parseArgs(['--controls', c]), /removed/);
   assert.throws(() => parseArgs([]));
-});
-t('setup installs the command with the skill root filled in and never overwrites', () => {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'nar-'));
-  assert.ok(installCommand(d, 'skills').startsWith('commands: installed'));
-  const f = path.join(d, '.claude', 'commands', 'narration.md');
-  const body = fs.readFileSync(f, 'utf8');
-  assert.ok(body.includes('/skills/narrate/speak.js"') && body.includes('git rev-parse --show-toplevel') && !body.includes('{{skill-root}}'));
-  fs.writeFileSync(f, 'mine');
-  assert.ok(installCommand(d, 'skills').includes('already exists'));
-  assert.strictEqual(fs.readFileSync(f, 'utf8'), 'mine');
-});
-t('setup commands-only run touches no python and exits 0', () => {
-  const d = fs.mkdtempSync(path.join(os.tmpdir(), 'nar-'));
-  const r = spawnSync(process.execPath, [SETUP, '--controls', 'commands', '--project', d], { encoding: 'utf8' });
-  assert.strictEqual(r.status, 0); assert.ok(r.stdout.startsWith('commands: installed'));
-  assert.strictEqual(spawnSync(process.execPath, [SETUP, '--controls', 'x'], { encoding: 'utf8' }).status, 1);
+  assert.strictEqual(spawnSync(process.execPath, [SETUP, '--controls', 'commands'], { encoding: 'utf8' }).status, 1);
 });
 t('setup --voices stands alone and builds the model and config urls', () => {
   assert.strictEqual(parseArgs(['--voices']).voices, true);

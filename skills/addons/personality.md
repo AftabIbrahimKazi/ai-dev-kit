@@ -19,7 +19,10 @@ description: Opt-in add-on. Use when the user asks to set up, pick, change or re
 | male | Leo | Jonas | Victor |
 
 ## How it works
-`inject.js` runs as a SessionStart hook and adds the chosen persona (about 150 to 190 tokens) to the session. A hook is used because a skill may not be matched, and a tone must hold in every session. Nothing is added until a persona is chosen. The text is written to read well aloud, so it pairs with the `narrate` add-on: pick the same gender for the voice.
+Two places the persona can apply. Pick by what you want to pay:
+- **Spoken, no tokens (default with `narrate`).** The chat text stays exactly as Claude wrote it. When a reply is read aloud, a **local model** (Ollama) rewrites it in the persona's voice first; with no persona chosen it is read verbatim. Nothing is added to the session and no Claude tokens are spent. See the narrate add-on, "Spoken persona".
+- **In the chat, opt-in (about 150 to 190 tokens per session).** `inject.js` runs as a SessionStart hook and adds the persona to the session so Claude itself words its replies that way. It stays **silent in every project** until that project opts in: `node inject.js --project on` writes `<project>/.claude/personality.json` (`--project off` removes it); `--everywhere on` injects in every project, `--everywhere off` goes silent again. A global choice therefore costs nothing in a project that did not ask for it.
+The text is written to read well aloud, so pick the same gender for the voice.
 
 ## Install: one persona only
 The kit holds all six, but an install copies **one**, because a session needs one. Ask the user to pick from eight options:

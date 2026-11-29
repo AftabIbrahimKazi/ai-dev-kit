@@ -12,10 +12,17 @@ description: Opt-in add-on. Use when the user wants Claude's replies read aloud 
 1. **Voices (Piper, free, offline) — tell the user it downloads about 125 MB, then run** `node setup.js --voices`. It pip-installs `piper-tts`, downloads a British female (`en_GB-jenny_dioco-medium`, Jenny (Dioco), attribution required) and a British male (`en_GB-northern_english_male-medium`, CC-BY-SA 4.0) voice into `~/.claude/voices/`, skips files already there, and writes the config in step 2 if it is missing. Without Piper the script falls back to the built-in Windows voice, which sounds dated.
 2. **Config** `~/.claude/narrate.json`: `{"engine":"piper","piper":{"exe":"<full path to python>","args":["-m","piper"]}}`. Written by step 1.
 3. **Stop hook:** run `node setup.js --hook`. It copies `speak.js` to `~/.claude/skills/narrate/` and points the Stop hook in `~/.claude/settings.json` at that copy, adding the hook or repairing one that names another copy. The file is user-wide, so a hook pointing into one project's folder goes stale when the kit updates (an old script has no `mode` and speaks every reply). Re-run it after a kit update; `node speak.js --status` must list `mode`.
-4. **Controls:** the `/narration` slash command (`mute|voice|volume|speed|pitch|play|mode`): run `node setup.js --controls commands [--project <dir>]`. The kit has no keyboard hotkeys or dictation; for on-screen buttons in VS Code, install `extensions/narrate-buttons` (see the README).
+4. **Controls:** the VS Code extension `extensions/narrate-buttons` (see the README) or `node speak.js --<setting>`. The kit has no keyboard hotkeys or dictation, and no slash command for this.
+
+## Spoken persona (no tokens, never touches the chat)
+If the personality add-on has a persona chosen (`~/.claude/personality.json`), each reply is rewritten in that voice by a **local model** (Ollama, default `http://127.0.0.1:11434`) right before it is spoken. The chat text stays exactly as Claude wrote it, nothing is added to the session, and no Claude tokens are spent: it runs in the detached speech worker. With no persona chosen the reply is read verbatim.
+- Safe by construction: a rewrite is used only if it keeps every number, path and identifier and stays within 40% to 140% of the original size; otherwise that piece is spoken as written. No model answering means verbatim too, and after two misses in a row the rest of the reply is spoken as written.
+- Config keys in `~/.claude/narrate.json`: `personaModel` (default: the first suitable model Ollama lists), `personaUrl`, `personaTimeout` (ms, default 20000). Rewrites are cached, so a replay does not run the model again.
+- Quality follows the model. A 1.5B model keeps facts but styles lightly and sometimes drops a clause (the guard then falls back to the original); a 3B to 7B instruct model does better and runs slower on CPU. `--status` shows `persona <name> (spoken only, local model)` when it is active.
+- Turning the persona off (`personality.inject.js --off`) turns this off: replies are read verbatim.
 
 ## Controls
-The same settings are reachable as `/narration <setting>` (commands), from the VS Code controls, or as `node speak.js --<setting>`:
+The settings are reachable from the VS Code controls or as `node speak.js --<setting>`:
 
 | Setting | Effect |
 |---|---|
@@ -38,7 +45,7 @@ The same settings are reachable as `/narration <setting>` (commands), from the V
 ## Spoken alerts
 For long sessions you leave running: when Claude ends a reply on a question to you, a second voice says so, so you do not sit at a prompt that is waiting for you.
 
-1. Turn it on: `/narration alerts on` (or the "Spoken alerts" row in the VS Code tray). It says "Alerts are on." in the alert voice so you know which voice it is.
+1. Turn it on: `node speak.js --alerts on` (or the "Spoken alerts" row in the VS Code tray). It says "Alerts are on." in the alert voice so you know which voice it is.
 2. Walk away from the keyboard. When Claude replies "…Should I commit this?", after the reply you hear, in the other voice: "Your input is needed. Should I commit this?"
 3. Come back and answer. If you were at the keyboard (input within the last 30 seconds) nothing is spoken: the alert is for when you are away.
 

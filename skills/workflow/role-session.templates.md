@@ -56,7 +56,7 @@ stays in git, only current state lives here. One `## Last session` block,
 overwritten; never stacked dated sections.
 
 ## AGENTS.md (project root — OpenCode/Codex, or the shared canonical file)
-Copy to the project root when OpenCode/Codex work the repo. On an OpenCode-only project this *is* the session-protocol file: install `coding-standards/CLAUDE.example.md` into it first (install-kit Step 3), then add the coordination section below. Replace `{{project-name}}`.
+Copy to the project root when OpenCode/Codex work the repo. On an OpenCode-only project this *is* the session-protocol file (install the standards first), then add the coordination section below. Replace `{{project-name}}`.
 ```markdown
 # AGENTS.md — {{project-name}}
 

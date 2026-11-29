@@ -48,6 +48,15 @@ const os = require("node:os");
 const path = require("node:path");
 const crypto = require("node:crypto");
 const node_child_process_1 = require("node:child_process");
+// Where the project's standards are: inside the coding-standards skill (<skill-root>/coding-standards/), or the older project-level folder.
+function stdDir(cwd) {
+    for (const r of ['.claude/skills', '.opencode/skills', '.agents/skills']) {
+        const d = r + '/coding-standards';
+        if (fs.existsSync(path.join(cwd, d, 'index.md')) || fs.existsSync(path.join(cwd, d, 'company', 'INDEX.md')))
+            return d;
+    }
+    return 'coding-standards';
+}
 function sibling(installed, library) {
     return require(path.join(__dirname, fs.existsSync(path.join(__dirname, installed)) ? installed : library));
 }
@@ -434,7 +443,7 @@ function report(rows, stage, results, coder = 'kaggle') {
             lines.push(`  note ${t.id}: answer hit the output cap (${exports.CAPS.num_predict} tokens); split the task`);
     const web = fs.existsSync(stage) && fs.readdirSync(stage, { recursive: true }).some((x) => /\.(html?|css)$/i.test(String(x)));
     if (web)
-        lines.push(`web files staged: run /modern-web ${stage} (report only) before copy-in`);
+        lines.push(`web files staged: run /audit modern ${stage} (report only) before copy-in`);
     lines.push(bad.length ? 'Next: "retry" re-asks the failed tasks with these findings (2 rounds at most), then Claude fixes what is left. Copy staged files into the repo only after review.' : 'Next: review the diff, copy the staged files into the repo, run the project tests and the pre-commit check.');
     return lines.join('\n');
 }
@@ -518,7 +527,7 @@ async function main() {
         process.exitCode = sub === 'plan' || sub === 'run' ? 2 : 1;
         return;
     }
-    const defaultStandards = path.join(root, 'coding-standards');
+    const defaultStandards = path.join(root, stdDir(root));
     const standardsDir = standards ? path.resolve(standards) : fs.existsSync(defaultStandards) && fs.statSync(defaultStandards).isDirectory() ? defaultStandards : undefined;
     const pj = planJobs(planPath, root, standardsDir);
     if (sub === 'plan') {

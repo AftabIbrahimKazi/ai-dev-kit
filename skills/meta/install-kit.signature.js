@@ -32,16 +32,30 @@ const sigRow = (alias) => {
     const f = (0, exports.sigForms)(alias);
     return `| Selector signature | \`${f.selector}\` (set at install: data attributes \`${f.data}\`, shared components \`${f.component}\`) |`;
 };
+// The standards file leaves unfilled rows out to keep it short, so the row may not exist yet: it is added to the project table and
+// remembered as absent, and restoring removes it again.
+const ABSENT = '<absent>';
 function applySignatureRow(body, alias, original) {
     const m = SIG_ROW.exec(body);
-    if (!m)
-        return { body, original };
+    if (!m) {
+        const sec = /## Project-Specific Context[\s\S]*?(?=\n## |\s*$)/.exec(body);
+        if (!sec || !/^\|/m.test(sec[0]))
+            return { body, original };
+        const rows = sec[0].split('\n');
+        let last = -1;
+        rows.forEach((l, i) => { if (l.startsWith('|'))
+            last = i; });
+        rows.splice(last + 1, 0, sigRow(alias));
+        return { body: body.slice(0, sec.index) + rows.join('\n') + body.slice(sec.index + sec[0].length), original: original ?? ABSENT };
+    }
     const mine = sigRow(alias);
     if (m[0] === mine)
         return { body, original };
     return { body: body.replace(SIG_ROW, () => mine), original: original ?? m[0] };
 }
 function restoreSignatureRow(body, original) {
+    if (original === ABSENT)
+        return body.replace(/^\|[ \t]*Selector signature[ \t]*\|[^\n]*\n?/m, '');
     return SIG_ROW.test(body) ? body.replace(SIG_ROW, () => original) : body;
 }
 function signatureLine(alias) {

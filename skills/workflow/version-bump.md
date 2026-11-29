@@ -1,11 +1,15 @@
 ---
 name: version-bump
-description: A push is about to happen in a project following versioning-standards.md, or "bump the version" / "cut a release". Load BEFORE git push.
+description: A push is about to happen in a project following versioning-standards.md, "bump the version" / "cut a release", or link and script tag assets need a new ?v= version. Load BEFORE git push.
 ---
 
 # Version Bump — Mechanical [major].[feature].[patch] + Changelog
 
 Version bumps happen at push time only, as the last step before a push (RULE V-04), and every bump needs a changelog entry (RULE V-08). This skill does both in one mechanical step so neither is ever missed or hand-typed inconsistently.
+
+## Asset tags (`?v=`)
+`node <skill-root>/version-bump/bump.js <link|script|link|script|all> [name] [--mode package|hash] [--dry-run]` sets `?v=<value>` on local `<link href>` and `<script src>` URLs in html, php, astro, vue, svelte, njk, liquid, twig, ejs and hbs files, so browsers fetch the new file after a release. `name` limits it to URLs containing that text. `all` bumps the packages (`bump.js all <bump> ...`) and then stamps both tag kinds; `packages` is the plain bump. Remote, `data:` and templated URLs are never touched; other query parameters and `#hash` survive.
+The value is decided by the project: 1) a line `asset-version: package` or `asset-version: hash` in `coding-standards/versioning-standards.md` (only there); 2) else the style of the tags already there (hash-like `?v=` values mean hash, version-like mean package); 3) else the nearest package.json version, else a hash of the file. `--mode` overrides all three. Run `--dry-run` first and report which source decided.
 
 ## Learnings
 Apply `learnings.md` if the `learnings-inject` mod supplied it (never search). At end, add one dated bullet only for a new, non-obvious lesson (a scope or changelog edge case that surprised you); merge, don't duplicate.

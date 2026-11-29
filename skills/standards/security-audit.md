@@ -5,7 +5,7 @@ description: Security audit or review, "is this safe", vulnerability hunt in a c
 
 # Security Audit — Boundary, Evidence, Fix
 
-A finding is a crossed trust boundary with a result, not a checklist gap. The rules live in `coding-standards/qa/security-checks.md` (QA-SEC-01–20); this skill is the procedure for hunting violations of them and for anything the rules do not cover. Method adapted from Cloudflare's MIT-licensed `security-audit-skill` (see CREDITS.md).
+A finding is a crossed trust boundary with a result, not a checklist gap. The rules live in `coding-standards/qa/security-checks.md` (QA-SEC-01–20); this skill hunts violations and anything the rules miss. Method adapted from Cloudflare's MIT-licensed `security-audit-skill` (see CREDITS.md).
 
 ## Learnings
 Apply `learnings.md` if the `learnings-inject` mod supplied it (never search). At end, add one dated bullet only for a new, non-obvious lesson (a false positive that looked real, a class that paid off, a validation shortcut that worked); merge, don't duplicate.

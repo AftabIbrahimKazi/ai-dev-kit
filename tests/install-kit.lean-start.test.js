@@ -16,7 +16,7 @@ const install = (root, skills, extra = []) => {
   return JSON.parse(r.stdout);
 };
 const active = (root) => fs.readdirSync(path.join(root, '.claude', 'skills'));
-const archived = (root) => { try { return fs.readdirSync(path.join(root, '.claude', 'skills-archive')); } catch { return []; } };
+const archived = (root) => { try { return fs.readdirSync(path.join(root, '.claude', 'archived-skills')); } catch { return []; } };
 
 t('archivable skills are archived at install, pinned ones stay active', () => {
   const root = tmp();

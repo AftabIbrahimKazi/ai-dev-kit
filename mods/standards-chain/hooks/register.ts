@@ -17,6 +17,14 @@ async function load($: any): Promise<Project> {
   } catch {
     cfg = {} // a broken config file leaves the defaults
   }
+  // The standards sit inside the coding-standards skill; an older install kept a project-level folder.
+  if (cfg.dir === undefined) {
+    for (const r of ['.claude/skills', '.opencode/skills', '.agents/skills']) {
+      try {
+        if ((await $.fs.exists(`${r}/coding-standards/index.md`)) || (await $.fs.exists(`${r}/coding-standards/company/INDEX.md`))) { cfg.dir = `${r}/coding-standards`; break }
+      } catch { /* try the next root */ }
+    }
+  }
   const dir = norm(cfg.dir ?? 'coding-standards')
   let declared: Std | undefined
   if (cfg.script === undefined) {

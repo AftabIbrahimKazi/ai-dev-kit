@@ -41,7 +41,7 @@ Call `list_projects` (read-only, authenticated). `tools/list` is unauthenticated
 - 3D requests yield a standalone Three.js widget (~512×512, loaded from a CDN at r125), not a full page. Output can be broken — a photoreal prompt emitted `THREE.CapsuleGeometry` (r139+) against r125 and rendered blank. Check the console/render before showing it.
 
 ## Never
-- Use it for realistic 3D: it writes procedural primitives, no GLTF/HDRI/textures. Use real models + the project's own Three.js (`threejs-scene`); Stitch is for 3D mood/layout only.
+- Use it for realistic 3D: it writes procedural primitives, no GLTF/HDRI/textures. Use real models + the project's own Three.js; Stitch is for 3D mood/layout only.
 - Use it for implementation, logic, refactors, or anything that isn't visual exploration.
 - Send proprietary client data or secrets in briefs — use placeholder copy.
 - Loop on rate-limit/quota errors — fall back to the normal prototype flow at once.

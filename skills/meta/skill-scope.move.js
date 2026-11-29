@@ -1,7 +1,7 @@
 "use strict";
 // Manifest and archive/unarchive mechanics shared by install-kit.cli and skill-scope.auto. Lives with
 // skill-scope so a project that never gets install-kit still has everything archiving needs.
-// Moves a skill folder between the skill root and <tool-dir>/skills-archive/ and keeps .ai-dev-kit.json in step.
+// Moves a skill folder between the skill root and <tool-dir>/archived-skills/ and keeps .ai-dev-kit.json in step.
 // No network, no dependencies.
 var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
     if (k2 === undefined) k2 = k;
@@ -47,6 +47,12 @@ exports.doArchive = doArchive;
 exports.doUnarchive = doUnarchive;
 const fs = __importStar(require("node:fs"));
 const path = __importStar(require("node:path"));
+// <tool-dir>/archived-skills/; an install made before the rename keeps its skills-archive/ folder.
+function archiveRootFor(root, skillRoot) {
+    const toolDir = path.join(root, path.dirname(skillRoot));
+    const legacy = !fs.existsSync(path.join(toolDir, 'archived-skills')) && fs.existsSync(path.join(toolDir, 'skills-archive'));
+    return path.join(toolDir, legacy ? 'skills-archive' : 'archived-skills');
+}
 exports.MANIFEST_NAME = '.ai-dev-kit.json';
 function logScope(manifest, a, n, by) {
     const names = n.filter((x) => !x.startsWith('('));
@@ -112,14 +118,14 @@ function removeShieldIfUnneeded(absSkillRoot) {
     fs.rmSync(pkg);
     return true;
 }
-// Moves a skill out of the active skill root into <tool-dir>/skills-archive/, keeping it on disk but
+// Moves a skill out of the active skill root into <tool-dir>/archived-skills/, keeping it on disk but
 // invisible to the tool -- the mechanical half of handover's per-session archive decision.
 function doArchive(args) {
     const manifest = readManifest(args.root);
     if (!manifest.tool)
         throw new Error('no install manifest found at ' + path.join(args.root, exports.MANIFEST_NAME) + ' -- run install first');
     const absSkillRoot = path.join(args.root, manifest.skillRoot);
-    const archiveRoot = path.join(args.root, path.dirname(manifest.skillRoot), 'skills-archive');
+    const archiveRoot = archiveRootFor(args.root, manifest.skillRoot);
     const names = args.all ? Object.keys(manifest.skills) : (args.skills || []);
     const archived = [];
     const kept = [];
@@ -145,13 +151,13 @@ function doArchive(args) {
     writeManifest(args.root, manifest);
     return { archived, kept };
 }
-// Reverses doArchive: moves a skill back from skills-archive/ into the active skill root.
+// Reverses doArchive: moves a skill back from archived-skills/ into the active skill root.
 function doUnarchive(args) {
     const manifest = readManifest(args.root);
     if (!manifest.tool)
         throw new Error('no install manifest found at ' + path.join(args.root, exports.MANIFEST_NAME) + ' -- run install first');
     const absSkillRoot = path.join(args.root, manifest.skillRoot);
-    const archiveRoot = path.join(args.root, path.dirname(manifest.skillRoot), 'skills-archive');
+    const archiveRoot = archiveRootFor(args.root, manifest.skillRoot);
     const names = args.all ? Object.keys(manifest.archived) : (args.skills || []);
     const restored = [];
     const kept = [];

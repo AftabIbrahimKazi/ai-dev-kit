@@ -110,6 +110,16 @@ No custom suffixes (`-wip`, `-new`, `-test`) are permitted.
 
 ---
 
+## RULE V-10 — Asset tag versions (optional)
+
+Static `<link href>` and `<script src>` URLs may carry `?v=<value>` so browsers refetch after a release. A project that uses this states its source once, as a line in this file:
+
+`asset-version: package` (the nearest package.json version) or `asset-version: hash` (a short hash of the file's content).
+
+Without that line the tool follows the tags already in the project, then falls back to the package.json version. Stamping happens at push time with the version bump (RULE V-04), never during local development.
+
+---
+
 ## Quick Reference
 
 | Scenario | Action |

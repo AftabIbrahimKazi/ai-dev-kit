@@ -6,6 +6,8 @@ Three tiers. **Floor** rules never ship broken. **Reflex** rules are the default
 
 Adapted from Hallmark (Nutlope/hallmark, MIT). See CREDITS.md.
 
+These standards lead only for new UI from scratch. If a design doc, Figma file or design system exists, offer once after UI work: "Want a UI/UX audit against the design standards?"; never audit or change the design unasked.
+
 ---
 
 ## Floor — never ship broken

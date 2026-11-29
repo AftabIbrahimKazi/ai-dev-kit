@@ -83,12 +83,12 @@
     {
       "item": "Kaggle CLI",
       "status": "info",
-      "note": "not found (needed only for the media harness)"
+      "note": "not found (needed only for /kaggle runs)"
     },
     {
       "item": "Kaggle credentials",
       "status": "info",
-      "note": "not found (needed only for the media harness)"
+      "note": "not found (needed only for /kaggle runs)"
     },
     {
       "item": "Hugging Face cache",
@@ -107,7 +107,7 @@
     "standard": {
       "fits": true,
       "downloadGB": 3.8,
-      "lose": "the media harness (images and video on Kaggle)",
+      "lose": "/kaggle runs on a GPU",
       "missing": []
     },
     "full": {
@@ -141,13 +141,13 @@ Device check
   MISSING  local-vision (describe_image)  not installed
            Ollama                         not found (optional)
            llama.cpp server               not found (local-vision installs its own)
-           Kaggle CLI                     not found (needed only for the media harness)
-           Kaggle credentials             not found (needed only for the media harness)
+           Kaggle CLI                     not found (needed only for /kaggle runs)
+           Kaggle credentials             not found (needed only for /kaggle runs)
            Hugging Face cache             none
 
 Presets
     lite     fits, download 0 GB. Skip it and you lose: prefilter ranking and describe_image; script routes, hooks and standards all still work.
-  > standard fits, download 3.8 GB. Skip it and you lose: the media harness (images and video on Kaggle).
+  > standard fits, download 3.8 GB. Skip it and you lose: /kaggle runs on a GPU.
     full     not ready, download 3.8 GB. Skip it and you lose: nothing; the Kaggle part still needs a phone-verified account and a one-time model upload. Missing: Kaggle CLI, Kaggle credentials.
 
 Recommended: standard
@@ -241,12 +241,12 @@ Next
     {
       "item": "Kaggle CLI",
       "status": "info",
-      "note": "not found (needed only for the media harness)"
+      "note": "not found (needed only for /kaggle runs)"
     },
     {
       "item": "Kaggle credentials",
       "status": "info",
-      "note": "not found (needed only for the media harness)"
+      "note": "not found (needed only for /kaggle runs)"
     },
     {
       "item": "Hugging Face cache",
@@ -265,7 +265,7 @@ Next
     "standard": {
       "fits": false,
       "downloadGB": 3.8,
-      "lose": "the media harness (images and video on Kaggle)",
+      "lose": "/kaggle runs on a GPU",
       "missing": [
         "4.6 GB free disk"
       ]
@@ -300,13 +300,13 @@ Device check
   MISSING  local-vision (describe_image)  not installed
            Ollama                         not found (optional)
            llama.cpp server               not found (local-vision installs its own)
-           Kaggle CLI                     not found (needed only for the media harness)
-           Kaggle credentials             not found (needed only for the media harness)
+           Kaggle CLI                     not found (needed only for /kaggle runs)
+           Kaggle credentials             not found (needed only for /kaggle runs)
            Hugging Face cache             none
 
 Presets
   > lite     fits, download 0 GB. Skip it and you lose: prefilter ranking and describe_image; script routes, hooks and standards all still work.
-    standard not ready, download 3.8 GB. Skip it and you lose: the media harness (images and video on Kaggle). Missing: 4.6 GB free disk.
+    standard not ready, download 3.8 GB. Skip it and you lose: /kaggle runs on a GPU. Missing: 4.6 GB free disk.
     full     not ready, download 3.8 GB. Skip it and you lose: nothing; the Kaggle part still needs a phone-verified account and a one-time model upload. Missing: 4.6 GB free disk, Kaggle CLI, Kaggle credentials.
 
 Recommended: lite
@@ -368,7 +368,7 @@ Next
     {
       "item": "ffmpeg",
       "status": "info",
-      "note": "not found (needed only for the media harness)"
+      "note": "not found (needed only for /kaggle runs)"
     },
     {
       "item": "cloudflared",
@@ -398,12 +398,12 @@ Next
     {
       "item": "Kaggle CLI",
       "status": "info",
-      "note": "not found (needed only for the media harness)"
+      "note": "not found (needed only for /kaggle runs)"
     },
     {
       "item": "Kaggle credentials",
       "status": "info",
-      "note": "not found (needed only for the media harness)"
+      "note": "not found (needed only for /kaggle runs)"
     },
     {
       "item": "Hugging Face cache",
@@ -422,7 +422,7 @@ Next
     "standard": {
       "fits": false,
       "downloadGB": 3.8,
-      "lose": "the media harness (images and video on Kaggle)",
+      "lose": "/kaggle runs on a GPU",
       "missing": [
         "Python 3.10+ (for Laya)"
       ]
@@ -452,19 +452,19 @@ Device check
   MISSING  Node                           Node 18 or newer needed for every kit script
            Python 3.10+                   not found (needed only for Laya; Kaggle runs its own)
   MISSING  git                            not found
-           ffmpeg                         not found (needed only for the media harness)
+           ffmpeg                         not found (needed only for /kaggle runs)
            cloudflared                    not found (optional, live-tunnel experiment only)
   MISSING  Laya (prefilter ranking)       not installed
   MISSING  local-vision (describe_image)  not installed
            Ollama                         not found (optional)
            llama.cpp server               not found (local-vision installs its own)
-           Kaggle CLI                     not found (needed only for the media harness)
-           Kaggle credentials             not found (needed only for the media harness)
+           Kaggle CLI                     not found (needed only for /kaggle runs)
+           Kaggle credentials             not found (needed only for /kaggle runs)
            Hugging Face cache             none
 
 Presets
   > lite     fits, download 0 GB. Skip it and you lose: prefilter ranking and describe_image; script routes, hooks and standards all still work.
-    standard not ready, download 3.8 GB. Skip it and you lose: the media harness (images and video on Kaggle). Missing: Python 3.10+ (for Laya).
+    standard not ready, download 3.8 GB. Skip it and you lose: /kaggle runs on a GPU. Missing: Python 3.10+ (for Laya).
     full     not ready, download 3.8 GB. Skip it and you lose: nothing; the Kaggle part still needs a phone-verified account and a one-time model upload. Missing: Python 3.10+ (for Laya), ffmpeg, Kaggle CLI, Kaggle credentials.
 
 Recommended: lite
@@ -556,12 +556,12 @@ Next
     {
       "item": "Kaggle CLI",
       "status": "info",
-      "note": "not found (needed only for the media harness)"
+      "note": "not found (needed only for /kaggle runs)"
     },
     {
       "item": "Kaggle credentials",
       "status": "info",
-      "note": "not found (needed only for the media harness)"
+      "note": "not found (needed only for /kaggle runs)"
     },
     {
       "item": "Hugging Face cache",
@@ -580,7 +580,7 @@ Next
     "standard": {
       "fits": true,
       "downloadGB": 3.8,
-      "lose": "the media harness (images and video on Kaggle)",
+      "lose": "/kaggle runs on a GPU",
       "missing": []
     },
     "full": {
@@ -614,13 +614,13 @@ Device check
   MISSING  local-vision (describe_image)  not installed
            Ollama                         not found (optional)
            llama.cpp server               not found (local-vision installs its own)
-           Kaggle CLI                     not found (needed only for the media harness)
-           Kaggle credentials             not found (needed only for the media harness)
+           Kaggle CLI                     not found (needed only for /kaggle runs)
+           Kaggle credentials             not found (needed only for /kaggle runs)
            Hugging Face cache             none
 
 Presets
     lite     fits, download 0 GB. Skip it and you lose: prefilter ranking and describe_image; script routes, hooks and standards all still work.
-  > standard fits, download 3.8 GB. Skip it and you lose: the media harness (images and video on Kaggle).
+  > standard fits, download 3.8 GB. Skip it and you lose: /kaggle runs on a GPU.
     full     not ready, download 3.8 GB. Skip it and you lose: nothing; the Kaggle part still needs a phone-verified account and a one-time model upload. Missing: Kaggle CLI, Kaggle credentials.
 
 Recommended: standard
@@ -721,12 +721,12 @@ Next
     {
       "item": "Kaggle CLI",
       "status": "info",
-      "note": "not found (needed only for the media harness)"
+      "note": "not found (needed only for /kaggle runs)"
     },
     {
       "item": "Kaggle credentials",
       "status": "info",
-      "note": "not found (needed only for the media harness)"
+      "note": "not found (needed only for /kaggle runs)"
     },
     {
       "item": "Hugging Face cache",
@@ -745,7 +745,7 @@ Next
     "standard": {
       "fits": true,
       "downloadGB": 8.7,
-      "lose": "the media harness (images and video on Kaggle)",
+      "lose": "/kaggle runs on a GPU",
       "missing": []
     },
     "full": {
@@ -779,13 +779,13 @@ Device check
   MISSING  local-vision (describe_image)  not installed
            Ollama                         not found (optional)
            llama.cpp server               not found (local-vision installs its own)
-           Kaggle CLI                     not found (needed only for the media harness)
-           Kaggle credentials             not found (needed only for the media harness)
+           Kaggle CLI                     not found (needed only for /kaggle runs)
+           Kaggle credentials             not found (needed only for /kaggle runs)
            Hugging Face cache             none
 
 Presets
     lite     fits, download 0 GB. Skip it and you lose: prefilter ranking and describe_image; script routes, hooks and standards all still work.
-  > standard fits, download 8.7 GB. Skip it and you lose: the media harness (images and video on Kaggle).
+  > standard fits, download 8.7 GB. Skip it and you lose: /kaggle runs on a GPU.
     full     not ready, download 8.7 GB. Skip it and you lose: nothing; the Kaggle part still needs a phone-verified account and a one-time model upload. Missing: Kaggle CLI, Kaggle credentials.
 
 Recommended: standard
@@ -886,12 +886,12 @@ Next
     {
       "item": "Kaggle CLI",
       "status": "info",
-      "note": "not found (needed only for the media harness)"
+      "note": "not found (needed only for /kaggle runs)"
     },
     {
       "item": "Kaggle credentials",
       "status": "info",
-      "note": "not found (needed only for the media harness)"
+      "note": "not found (needed only for /kaggle runs)"
     },
     {
       "item": "Hugging Face cache",
@@ -910,7 +910,7 @@ Next
     "standard": {
       "fits": true,
       "downloadGB": 3.2,
-      "lose": "the media harness (images and video on Kaggle)",
+      "lose": "/kaggle runs on a GPU",
       "missing": []
     },
     "full": {
@@ -943,13 +943,13 @@ Device check
   MISSING  local-vision (describe_image)  not installed
            Ollama                         not found (optional)
            llama.cpp server               not found (local-vision installs its own)
-           Kaggle CLI                     not found (needed only for the media harness)
-           Kaggle credentials             not found (needed only for the media harness)
+           Kaggle CLI                     not found (needed only for /kaggle runs)
+           Kaggle credentials             not found (needed only for /kaggle runs)
            Hugging Face cache             none
 
 Presets
     lite     fits, download 0 GB. Skip it and you lose: prefilter ranking and describe_image; script routes, hooks and standards all still work.
-  > standard fits, download 3.2 GB. Skip it and you lose: the media harness (images and video on Kaggle).
+  > standard fits, download 3.2 GB. Skip it and you lose: /kaggle runs on a GPU.
     full     not ready, download 3.2 GB. Skip it and you lose: nothing; the Kaggle part still needs a phone-verified account and a one-time model upload. Missing: Kaggle CLI, Kaggle credentials.
 
 Recommended: standard
@@ -1049,12 +1049,12 @@ Next
     {
       "item": "Kaggle CLI",
       "status": "info",
-      "note": "not found (needed only for the media harness)"
+      "note": "not found (needed only for /kaggle runs)"
     },
     {
       "item": "Kaggle credentials",
       "status": "info",
-      "note": "not found (needed only for the media harness)"
+      "note": "not found (needed only for /kaggle runs)"
     },
     {
       "item": "Hugging Face cache",
@@ -1073,7 +1073,7 @@ Next
     "standard": {
       "fits": true,
       "downloadGB": 3.8,
-      "lose": "the media harness (images and video on Kaggle)",
+      "lose": "/kaggle runs on a GPU",
       "missing": []
     },
     "full": {
@@ -1107,13 +1107,13 @@ Device check
   MISSING  local-vision (describe_image)  not installed
            Ollama                         not found (optional)
            llama.cpp server               not found (local-vision installs its own)
-           Kaggle CLI                     not found (needed only for the media harness)
-           Kaggle credentials             not found (needed only for the media harness)
+           Kaggle CLI                     not found (needed only for /kaggle runs)
+           Kaggle credentials             not found (needed only for /kaggle runs)
            Hugging Face cache             none
 
 Presets
     lite     fits, download 0 GB. Skip it and you lose: prefilter ranking and describe_image; script routes, hooks and standards all still work.
-  > standard fits, download 3.8 GB. Skip it and you lose: the media harness (images and video on Kaggle).
+  > standard fits, download 3.8 GB. Skip it and you lose: /kaggle runs on a GPU.
     full     not ready, download 3.8 GB. Skip it and you lose: nothing; the Kaggle part still needs a phone-verified account and a one-time model upload. Missing: Kaggle CLI, Kaggle credentials.
 
 Recommended: standard
@@ -1214,12 +1214,12 @@ Next
     {
       "item": "Kaggle CLI",
       "status": "info",
-      "note": "not found (needed only for the media harness)"
+      "note": "not found (needed only for /kaggle runs)"
     },
     {
       "item": "Kaggle credentials",
       "status": "info",
-      "note": "not found (needed only for the media harness)"
+      "note": "not found (needed only for /kaggle runs)"
     },
     {
       "item": "Hugging Face cache",
@@ -1238,7 +1238,7 @@ Next
     "standard": {
       "fits": true,
       "downloadGB": 3.8,
-      "lose": "the media harness (images and video on Kaggle)",
+      "lose": "/kaggle runs on a GPU",
       "missing": []
     },
     "full": {
@@ -1272,13 +1272,13 @@ Device check
   MISSING  local-vision (describe_image)  not installed
            Ollama                         not found (optional)
            llama.cpp server               not found (local-vision installs its own)
-           Kaggle CLI                     not found (needed only for the media harness)
-           Kaggle credentials             not found (needed only for the media harness)
+           Kaggle CLI                     not found (needed only for /kaggle runs)
+           Kaggle credentials             not found (needed only for /kaggle runs)
            Hugging Face cache             none
 
 Presets
     lite     fits, download 0 GB. Skip it and you lose: prefilter ranking and describe_image; script routes, hooks and standards all still work.
-  > standard fits, download 3.8 GB. Skip it and you lose: the media harness (images and video on Kaggle).
+  > standard fits, download 3.8 GB. Skip it and you lose: /kaggle runs on a GPU.
     full     not ready, download 3.8 GB. Skip it and you lose: nothing; the Kaggle part still needs a phone-verified account and a one-time model upload. Missing: Kaggle CLI, Kaggle credentials.
 
 Recommended: standard
@@ -1379,12 +1379,12 @@ Next
     {
       "item": "Kaggle CLI",
       "status": "info",
-      "note": "not found (needed only for the media harness)"
+      "note": "not found (needed only for /kaggle runs)"
     },
     {
       "item": "Kaggle credentials",
       "status": "info",
-      "note": "not found (needed only for the media harness)"
+      "note": "not found (needed only for /kaggle runs)"
     },
     {
       "item": "Hugging Face cache",
@@ -1403,7 +1403,7 @@ Next
     "standard": {
       "fits": true,
       "downloadGB": 5.5,
-      "lose": "the media harness (images and video on Kaggle)",
+      "lose": "/kaggle runs on a GPU",
       "missing": []
     },
     "full": {
@@ -1436,13 +1436,13 @@ Device check
   HAVE     local-vision (describe_image)  installed
            Ollama                         not found (optional)
            llama.cpp server               not found (local-vision installs its own)
-           Kaggle CLI                     not found (needed only for the media harness)
-           Kaggle credentials             not found (needed only for the media harness)
+           Kaggle CLI                     not found (needed only for /kaggle runs)
+           Kaggle credentials             not found (needed only for /kaggle runs)
            Hugging Face cache             none
 
 Presets
     lite     fits, download 0 GB. Skip it and you lose: prefilter ranking and describe_image; script routes, hooks and standards all still work.
-  > standard fits, download 5.5 GB. Skip it and you lose: the media harness (images and video on Kaggle).
+  > standard fits, download 5.5 GB. Skip it and you lose: /kaggle runs on a GPU.
     full     not ready, download 5.5 GB. Skip it and you lose: nothing; the Kaggle part still needs a phone-verified account and a one-time model upload. Missing: Kaggle CLI, Kaggle credentials.
 
 Recommended: standard
@@ -1535,12 +1535,12 @@ Next
     {
       "item": "Kaggle CLI",
       "status": "info",
-      "note": "not found (needed only for the media harness)"
+      "note": "not found (needed only for /kaggle runs)"
     },
     {
       "item": "Kaggle credentials",
       "status": "info",
-      "note": "not found (needed only for the media harness)"
+      "note": "not found (needed only for /kaggle runs)"
     },
     {
       "item": "Hugging Face cache",
@@ -1559,7 +1559,7 @@ Next
     "standard": {
       "fits": true,
       "downloadGB": 0,
-      "lose": "the media harness (images and video on Kaggle)",
+      "lose": "/kaggle runs on a GPU",
       "missing": []
     },
     "full": {
@@ -1592,13 +1592,13 @@ Device check
   HAVE     local-vision (describe_image)  installed
            Ollama                         not found (optional)
            llama.cpp server               not found (local-vision installs its own)
-           Kaggle CLI                     not found (needed only for the media harness)
-           Kaggle credentials             not found (needed only for the media harness)
+           Kaggle CLI                     not found (needed only for /kaggle runs)
+           Kaggle credentials             not found (needed only for /kaggle runs)
            Hugging Face cache             none
 
 Presets
     lite     fits, download 0 GB. Skip it and you lose: prefilter ranking and describe_image; script routes, hooks and standards all still work.
-  > standard fits, download 0 GB. Skip it and you lose: the media harness (images and video on Kaggle).
+  > standard fits, download 0 GB. Skip it and you lose: /kaggle runs on a GPU.
     full     not ready, download 0 GB. Skip it and you lose: nothing; the Kaggle part still needs a phone-verified account and a one-time model upload. Missing: Kaggle CLI, Kaggle credentials.
 
 Recommended: standard
@@ -1715,7 +1715,7 @@ Next
     "standard": {
       "fits": true,
       "downloadGB": 0,
-      "lose": "the media harness (images and video on Kaggle)",
+      "lose": "/kaggle runs on a GPU",
       "missing": []
     },
     "full": {
@@ -1751,7 +1751,7 @@ Device check
 
 Presets
     lite     fits, download 0 GB. Skip it and you lose: prefilter ranking and describe_image; script routes, hooks and standards all still work.
-    standard fits, download 0 GB. Skip it and you lose: the media harness (images and video on Kaggle).
+    standard fits, download 0 GB. Skip it and you lose: /kaggle runs on a GPU.
   > full     fits, download 0 GB. Skip it and you lose: nothing; the Kaggle part still needs a phone-verified account and a one-time model upload.
 
 Recommended: full
@@ -1849,7 +1849,7 @@ Next
     {
       "item": "Kaggle credentials",
       "status": "info",
-      "note": "not found (needed only for the media harness)"
+      "note": "not found (needed only for /kaggle runs)"
     },
     {
       "item": "Hugging Face cache",
@@ -1868,7 +1868,7 @@ Next
     "standard": {
       "fits": true,
       "downloadGB": 3.8,
-      "lose": "the media harness (images and video on Kaggle)",
+      "lose": "/kaggle runs on a GPU",
       "missing": []
     },
     "full": {
@@ -1902,12 +1902,12 @@ Device check
   HAVE     Ollama                         found
            llama.cpp server               not found (local-vision installs its own)
   HAVE     Kaggle CLI                     found
-           Kaggle credentials             not found (needed only for the media harness)
+           Kaggle credentials             not found (needed only for /kaggle runs)
            Hugging Face cache             none
 
 Presets
     lite     fits, download 0 GB. Skip it and you lose: prefilter ranking and describe_image; script routes, hooks and standards all still work.
-  > standard fits, download 3.8 GB. Skip it and you lose: the media harness (images and video on Kaggle).
+  > standard fits, download 3.8 GB. Skip it and you lose: /kaggle runs on a GPU.
     full     not ready, download 3.8 GB. Skip it and you lose: nothing; the Kaggle part still needs a phone-verified account and a one-time model upload. Missing: Kaggle credentials.
 
 Recommended: standard
@@ -2008,12 +2008,12 @@ Next
     {
       "item": "Kaggle CLI",
       "status": "info",
-      "note": "not found (needed only for the media harness)"
+      "note": "not found (needed only for /kaggle runs)"
     },
     {
       "item": "Kaggle credentials",
       "status": "info",
-      "note": "not found (needed only for the media harness)"
+      "note": "not found (needed only for /kaggle runs)"
     },
     {
       "item": "Hugging Face cache",
@@ -2032,7 +2032,7 @@ Next
     "standard": {
       "fits": true,
       "downloadGB": 3.2,
-      "lose": "the media harness (images and video on Kaggle)",
+      "lose": "/kaggle runs on a GPU",
       "missing": []
     },
     "full": {

@@ -71,6 +71,12 @@ export function loadout(id: string, rf: RoleFile, seen: Set<string> = new Set())
   return out;
 }
 
+// Where standards are read from: inside the coding-standards skill when it is installed, else the older project-level folder.
+function stdPath(): string {
+  for (const r of ['.claude/skills', '.opencode/skills', '.agents/skills']) if (fs.existsSync(path.join(process.cwd(), r, 'coding-standards', 'index.md'))) return r + '/coding-standards/';
+  return 'coding-standards/';
+}
+
 // One line, or null. installed (when given) drops skills the project does not have; archived ones are marked with the command.
 export function line(res: Resolved, rf: RoleFile, installed?: string[], archived: string[] = []): string {
   const l = loadout(res.id, rf);
@@ -81,7 +87,7 @@ export function line(res: Resolved, rf: RoleFile, installed?: string[], archived
   const parts = [`role ${l.label} (${res.how === 'named' ? 'named by you' : 'inferred from: ' + res.hits.slice(0, 4).join(', ')})`];
   if (active.length) parts.push('skills: ' + active.join(', '));
   if (arch.length) parts.push('archived, run /unarchive <name> if needed: ' + arch.join(', '));
-  if (l.standards.length) parts.push('read standards: ' + l.standards.map((s) => 'coding-standards/' + s).join(', '));
+  if (l.standards.length) parts.push('read standards: ' + l.standards.map((s) => stdPath() + s).join(', '));
   if (l.commands.length) parts.push('commands: ' + l.commands.join(' '));
   return 'role-loadout (a suggestion, load only what the task needs): ' + parts.join('; ') + '.';
 }

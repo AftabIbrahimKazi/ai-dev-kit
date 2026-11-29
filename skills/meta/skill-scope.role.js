@@ -107,6 +107,13 @@ function loadout(id, rf, seen = new Set()) {
     out.commands = [...new Set(out.commands)];
     return out;
 }
+// Where standards are read from: inside the coding-standards skill when it is installed, else the older project-level folder.
+function stdPath() {
+    for (const r of ['.claude/skills', '.opencode/skills', '.agents/skills'])
+        if (fs.existsSync(path.join(process.cwd(), r, 'coding-standards', 'index.md')))
+            return r + '/coding-standards/';
+    return 'coding-standards/';
+}
 // One line, or null. installed (when given) drops skills the project does not have; archived ones are marked with the command.
 function line(res, rf, installed, archived = []) {
     const l = loadout(res.id, rf);
@@ -120,7 +127,7 @@ function line(res, rf, installed, archived = []) {
     if (arch.length)
         parts.push('archived, run /unarchive <name> if needed: ' + arch.join(', '));
     if (l.standards.length)
-        parts.push('read standards: ' + l.standards.map((s) => 'coding-standards/' + s).join(', '));
+        parts.push('read standards: ' + l.standards.map((s) => stdPath() + s).join(', '));
     if (l.commands.length)
         parts.push('commands: ' + l.commands.join(' '));
     return 'role-loadout (a suggestion, load only what the task needs): ' + parts.join('; ') + '.';

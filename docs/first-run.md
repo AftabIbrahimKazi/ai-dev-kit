@@ -5,7 +5,7 @@ You can skip this page. With nothing extra installed the kit still works: script
 ## The walkthrough (about 5 minutes)
 
 1. **Install the kit** in your project (`install-kit`). Its last step runs the device check.
-2. **Run the check any time:** type `/device` in Claude Code, or in a terminal:
+2. **Run the check any time:** run it in a terminal (it is a script, not a slash command):
    ```
    node .claude/skills/skill-scope/device.js
    ```
@@ -14,7 +14,7 @@ You can skip this page. With nothing extra installed the kit still works: script
    - three presets (`lite`, `standard`, `full`) with download sizes,
    - a **Next** list: the exact commands to run.
 4. **Run the one command you want.** The check never installs anything. Each Next command downloads files, so it only happens when you run it.
-5. **Verify** with the command listed under each model below, then run `/device` again: the row changes from MISSING to HAVE.
+5. **Verify** with the command listed under each model below, then run `node <skill-root>/skill-scope/device.js` again: the row changes from MISSING to HAVE.
 
 Example of what you see:
 
@@ -22,7 +22,7 @@ Example of what you see:
   HAVE     Python 3.10+                   Python 3.11
   MISSING  Laya (prefilter ranking)       not installed
 Presets
-  > standard fits, download 3.8 GB. Skip it and you lose: the media harness...
+  > standard fits, download 3.8 GB. Skip it and you lose: /kaggle GPU runs...
 Next
   node ~/.ai-dev-kit/mcp/laya-ctl.js setup    (about 2.2 GB; weights download on first start)
 ```
@@ -32,10 +32,10 @@ Next
 | Preset | What it means | If you skip it |
 |---|---|---|
 | `lite` | Scripts and hooks only. No local models. | You lose `prefilter` ranking and `describe_image`. Everything else works. |
-| `standard` | Lite plus Laya and local-vision. | You lose the media harness (images and video on Kaggle). |
-| `full` | Standard plus what the Kaggle media harness needs (Kaggle CLI, credentials, ffmpeg). | Nothing, but Kaggle still needs a phone-verified account and a one-time model upload. |
+| `standard` | Lite plus Laya and local-vision. | You lose /kaggle GPU runs. |
+| `full` | Standard plus what /kaggle needs (Kaggle CLI, credentials, ffmpeg). | Nothing, but Kaggle still needs a phone-verified account and a one-time model upload. |
 
-Force one to see its report: `/device --preset full`. Machine-readable: `/device --json`.
+Force one to see its report: `node <skill-root>/skill-scope/device.js --preset full`. Machine-readable: `node <skill-root>/skill-scope/device.js --json`.
 
 ## Laya (file ranking for `prefilter`)
 

@@ -29,6 +29,15 @@ import crypto = require('node:crypto');
 import { spawnSync } from 'node:child_process';
 import type * as BackendsModule from '../../workflow/plan-first.backends';
 
+// Where the project's standards are: inside the coding-standards skill (<skill-root>/coding-standards/), or the older project-level folder.
+function stdDir(cwd: string): string {
+  for (const r of ['.claude/skills', '.opencode/skills', '.agents/skills']) {
+    const d = r + '/coding-standards';
+    if (fs.existsSync(path.join(cwd, d, 'index.md')) || fs.existsSync(path.join(cwd, d, 'company', 'INDEX.md'))) return d;
+  }
+  return 'coding-standards';
+}
+
 function sibling<T>(installed: string, library: string): T {
   return require(path.join(__dirname, fs.existsSync(path.join(__dirname, installed)) ? installed : library)) as T;
 }
@@ -343,7 +352,7 @@ function report(rows: { task: string; files: string[]; findings: string[] }[], s
   for (const r of bad) lines.push(`  FAIL ${r.task}: ${r.findings.join('; ')}`);
   for (const t of results?.tasks || []) if (t.truncated) lines.push(`  note ${t.id}: answer hit the output cap (${CAPS.num_predict} tokens); split the task`);
   const web = fs.existsSync(stage) && fs.readdirSync(stage, { recursive: true }).some((x) => /\.(html?|css)$/i.test(String(x)));
-  if (web) lines.push(`web files staged: run /modern-web ${stage} (report only) before copy-in`);
+  if (web) lines.push(`web files staged: run /audit modern ${stage} (report only) before copy-in`);
   lines.push(bad.length ? 'Next: "retry" re-asks the failed tasks with these findings (2 rounds at most), then Claude fixes what is left. Copy staged files into the repo only after review.' : 'Next: review the diff, copy the staged files into the repo, run the project tests and the pre-commit check.');
   return lines.join('\n');
 }
@@ -404,7 +413,7 @@ async function main(): Promise<void> {
   const lastPlan = path.join(stateDir(root), 'last-plan.txt');
   if ((sub === 'fetch' || sub === 'retry') && !planPath) { try { planPath = fs.readFileSync(lastPlan, 'utf8').trim(); } catch { /* none */ } }
   if (!planPath || !fs.existsSync(planPath)) { console.error(sub === 'plan' || sub === 'run' ? `error: pass a plan file. ${usage}` : 'error: no earlier run for this project. Run "run <plan.md>" first.'); process.exitCode = sub === 'plan' || sub === 'run' ? 2 : 1; return; }
-  const defaultStandards = path.join(root, 'coding-standards');
+  const defaultStandards = path.join(root, stdDir(root));
   const standardsDir = standards ? path.resolve(standards) : fs.existsSync(defaultStandards) && fs.statSync(defaultStandards).isDirectory() ? defaultStandards : undefined;
   const pj = planJobs(planPath, root, standardsDir);
 

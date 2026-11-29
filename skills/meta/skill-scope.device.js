@@ -4,7 +4,7 @@ Object.defineProperty(exports, "__esModule", { value: true });
 exports.build = build;
 exports.render = render;
 exports.scan = scan;
-// device (skill-scope companion, /device): read-only scan of this machine, then a Have / Missing / Next report and a preset.
+// device (skill-scope companion, run by hand): read-only scan of this machine, then a Have / Missing / Next report and a preset.
 // Usage: node device.js [--json] [--preset lite|standard|full]
 // Installs nothing, downloads nothing, never reads or prints secrets (Kaggle credentials: presence only).
 // Test hook: DEVICE_FAKE_HW='<json>' replaces every probe (see tests/device-check.test.js).
@@ -176,14 +176,14 @@ function build(s, forced) {
     row('Node', !!s.tools.node && Number(String(s.tools.node).split('.')[0]) >= 18, `v${s.tools.node}`, 'Node 18 or newer needed for every kit script');
     row('Python 3.10+', pyOk(s), `Python ${s.tools.python}`, 'not found (needed only for Laya; Kaggle runs its own)', true);
     row('git', s.tools.git, 'found', 'not found');
-    row('ffmpeg', s.tools.ffmpeg, 'found', 'not found (needed only for the media harness)', true);
+    row('ffmpeg', s.tools.ffmpeg, 'found', 'not found (needed only for /kaggle runs)', true);
     row('cloudflared', s.tools.cloudflared, 'found', 'not found (optional, live-tunnel experiment only)', true);
     row('Laya (prefilter ranking)', s.state.laya, 'installed', 'not installed');
     row('local-vision (describe_image)', s.state.vision, 'installed', 'not installed');
     row('Ollama', s.state.ollama, 'found', 'not found (optional)', true);
     row('llama.cpp server', s.state.llamacpp, 'found', 'not found (local-vision installs its own)', true);
-    row('Kaggle CLI', s.state.kaggleCli, 'found', 'not found (needed only for the media harness)', true);
-    row('Kaggle credentials', s.state.kaggleCreds, 'present (contents not read)', 'not found (needed only for the media harness)', true);
+    row('Kaggle CLI', s.state.kaggleCli, 'found', 'not found (needed only for /kaggle runs)', true);
+    row('Kaggle credentials', s.state.kaggleCreds, 'present (contents not read)', 'not found (needed only for /kaggle runs)', true);
     for (const x of s.externals || []) {
         rows.push({ item: 'External: ' + x.id, status: x.present ? 'have' : 'info', note: x.present ? `${x.name} ${x.pinned} at ${x.where}` : `${x.name} not fetched (optional): node install-kit.cli.js install --external ${x.id}` });
     }
@@ -222,7 +222,7 @@ function build(s, forced) {
         fullMissing.push('Kaggle credentials');
     const presets = {
         lite: { fits: true, downloadGB: 0, lose: 'prefilter ranking and describe_image; script routes, hooks and standards all still work', missing: [] },
-        standard: { fits: standardMissing.length === 0, downloadGB: Math.round(standardGB * 10) / 10, lose: 'the media harness (images and video on Kaggle)', missing: standardMissing },
+        standard: { fits: standardMissing.length === 0, downloadGB: Math.round(standardGB * 10) / 10, lose: '/kaggle runs on a GPU', missing: standardMissing },
         full: { fits: fullMissing.length === 0, downloadGB: Math.round(standardGB * 10) / 10, lose: 'nothing; the Kaggle part still needs a phone-verified account and a one-time model upload', missing: fullMissing },
     };
     const recommended = forced || (presets.full.fits && s.state.laya && s.state.vision ? 'full' : presets.standard.fits ? 'standard' : 'lite');

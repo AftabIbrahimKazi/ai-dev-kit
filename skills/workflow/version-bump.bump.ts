@@ -19,7 +19,7 @@
 //   --json                                         machine-readable output
 import fs = require('node:fs');
 import path = require('node:path');
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 
 export type BaseBump = 'major' | 'feature' | 'patch';
 export type Stage = 'alpha' | 'beta' | 'rc';
@@ -199,8 +199,27 @@ export function suggestFromGit(dir: string): { bump: Bump; entries: ChangelogEnt
   return any ? { bump, entries, since: since || 'last 20 commits', count: subjects.length } : null;
 }
 
+// Asset words as the first argument: "link", "script", "link|script", "all" (packages + assets); "packages" is the plain bump.
+function dispatchAssets(a: string[]): boolean {
+  const first = (a[0] || '').toLowerCase();
+  if (first === 'packages') { a.shift(); return false; }
+  const sibling = (): { main(argv: string[]): number; parseKinds(w: string | undefined): unknown } =>
+    require(path.join(__dirname, fs.existsSync(path.join(__dirname, 'assets.js')) ? 'assets.js' : 'version-bump.assets.js'));
+  const assets = sibling();
+  if (first === 'all') {
+    const r = spawnSync(process.execPath, [__filename, ...a.slice(1)], { stdio: 'inherit' });
+    process.exitCode = r.status ?? 1;
+    if (r.status === 0) process.exitCode = assets.main(['all', ...(a.includes('--dry-run') ? ['--dry-run'] : [])]);
+    return true;
+  }
+  if (!assets.parseKinds(first)) return false;
+  process.exitCode = assets.main(a);
+  return true;
+}
+
 function main(): void {
   const a = process.argv.slice(2);
+  if (dispatchAssets(a)) return;
   const BUMPS = ['major', 'feature', 'patch', 'alpha', 'beta', 'rc', 'release'];
   const auto = a.includes('--auto');
   let bump = a[0] as Bump;

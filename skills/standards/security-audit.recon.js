@@ -10,7 +10,7 @@ exports.summarize = summarize;
 // outbound calls, secret-looking strings, dangerous sinks and obvious things, with file:line, so the hunt starts from
 // a map instead of a tour. Counts and locations only: it names no finding, the model does. Reads files only; no network.
 //
-//   node recon.js [--cwd D] [--top N] [--json] [--summary]   (--summary: the grouped map /recon relays, under 20 lines)
+//   node recon.js [--cwd D] [--top N] [--json] [--summary]   (--summary: the grouped map /audit security relays, under 20 lines)
 //
 // Secrets are masked (first 4 characters and the length). Skips node_modules, vendor, dist, build, .git and lockfiles.
 // Exit codes: 0 done, 2 bad usage.
@@ -236,7 +236,7 @@ function render(r) {
     L.push('This is an inventory, not findings. Pick attack classes from the skill table, then trace each input to its sink.');
     return L.join('\n');
 }
-// What /recon relays: a grouped map, one line per group, under 20 lines. Names no vulnerability; "check first" only orders the hunt.
+// What /audit security relays: a grouped map, one line per group, under 20 lines. Names no vulnerability; "check first" only orders the hunt.
 function summarize(r) {
     const L = [`Recon over ${r.files} files. Stack: ${r.stack.join(', ') || 'unknown'}.`];
     if (r.capped)

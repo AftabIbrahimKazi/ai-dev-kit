@@ -1,17 +1,14 @@
 #!/usr/bin/env node
-// Installs the voices and the /narration command for the narrate add-on.
+// Installs the voices and the Stop hook for the narrate add-on. Controls live in the VS Code extension (extensions/narrate-buttons) and in speak.js flags.
 //
 //   node narrate.setup.js --voices                      pip-install Piper, download the female and male voice (~125 MB)
 //   node narrate.setup.js --add-voice male|female <file.onnx | https://...onnx>   use your own Piper voice
-//   node narrate.setup.js --controls commands [--project D] [--skill-root P]
 // add-voice: registers your own Piper voice (needs the model.onnx and its model.onnx.json side by side) for the male or
 //           female slot in ~/.claude/narrate.json. A local file is used in place; a URL is downloaded (with its .json)
 //           into ~/.claude/voices first. Check the voice's licence yourself; never commit it to a shared repo.
 // voices:   installs piper-tts, downloads en_GB-jenny_dioco-medium (female, Jenny (Dioco), attribution required) and en_GB-northern_english_male-medium (male, CC-BY-SA 4.0)
 //           from huggingface.co/rhasspy/piper-voices into ~/.claude/voices (skips files already there), and writes
 //           ~/.claude/narrate.json if it does not exist. Ask the user first: it is a download.
-// commands: copies commands/narration.md into <project>/.claude/commands (never overwrites), {{skill-root}} filled in
-//           (--skill-root, default .claude/skills; the script then runs as <skill-root>/narrate/speak.js).
 // hook:     copies speak.js to ~/.claude/skills/narrate/ and points the Stop hook in ~/.claude/settings.json at that copy,
 //           adding the hook or repairing one that names another (stale) copy. Re-run after a kit update. Exit 1 on a usage error.
 import fs = require('node:fs');
@@ -39,25 +36,10 @@ export function parseArgs(argv: string[]): SetupArgs {
     else if (a === '--add-voice') { o.addVoice = { gender: argv[++i], src: argv[++i] }; }
     else throw new Error(`unknown option ${a}`);
   }
-  if (o.controls === 'hotkeys' || o.controls === 'both') throw new Error('hotkeys were removed; use --controls commands (or the VS Code controls extension)');
-  if (o.controls && o.controls !== 'commands') throw new Error('--controls must be commands');
+  if (o.controls) throw new Error('--controls was removed: use the VS Code extension (extensions/narrate-buttons) or node speak.js --<setting>');
   if (o.addVoice && (!['male', 'female'].includes(o.addVoice.gender) || !o.addVoice.src)) throw new Error('--add-voice needs male|female and a .onnx file or URL');
-  if (!o.controls && !o.voices && !o.hook && !o.addVoice) throw new Error('give --voices, --hook, --add-voice, or --controls commands');
+  if (!o.controls && !o.voices && !o.hook && !o.addVoice) throw new Error('give --voices, --hook or --add-voice');
   return o;
-}
-
-// copy the /narration command template into the project; returns a status line
-export function installCommand(project: string, skillRoot?: string): string {
-  const src = path.join(HERE, '..', 'commands', 'narration.md');
-  const dest = path.join(project, '.claude', 'commands', 'narration.md');
-  if (fs.existsSync(dest)) return `commands: ${posix(dest)} already exists, left alone`;
-  const root = skillRoot || '.claude/skills';
-  fs.mkdirSync(path.dirname(dest), { recursive: true });
-  // Same anchoring as install-kit's renderCommand: a `cd` into a subfolder must not break the script path.
-  const anchor = '$(git rev-parse --show-toplevel 2>/dev/null || echo .)';
-  const body = fs.readFileSync(src, 'utf8').replace(/\{\{skill-root\}\}(\/[^\s`]*)/g, (_m, rest: string) => `"${anchor}/${root}${rest}"`).replace(/\{\{skill-root\}\}/g, root);
-  fs.writeFileSync(dest, body.replace(/^allowed-tools: (.*)$/m, (_l, tools: string) => `allowed-tools: ${tools}, Bash(git rev-parse:*)`));
-  return `commands: installed ${posix(dest)}; type /narration status`;
 }
 
 function pythonExe(): string | null {
@@ -151,6 +133,8 @@ export function installHook(): string {
   if (!fs.existsSync(src)) return 'hook: narrate.speak.js is not next to this script; run setup from the kit repo';
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   fs.copyFileSync(src, dest);
+  const persona = path.join(HERE, 'narrate.persona.js'); // the spoken-persona step, beside speak.js; speech works without it
+  if (fs.existsSync(persona)) fs.copyFileSync(persona, path.join(path.dirname(dest), 'persona.js'));
   return registerHook('Stop', 'speak.js', dest);
 }
 
@@ -160,7 +144,6 @@ async function main(argv: string[]): Promise<void> {
   if (o.voices) console.log(await installVoices());
   if (o.addVoice) console.log(await addVoice(o.addVoice));
   if (o.hook) console.log(installHook());
-  if (o.controls) console.log(installCommand(o.project, o.skillRoot));
 }
 
 if (require.main === module) main(process.argv.slice(2));

@@ -55,6 +55,8 @@ function checkSkillLayout(root: string, skillsDir: string, findings: Finding[]):
     const folder = path.join(abs, e.name);
     const skillFile = path.join(folder, 'SKILL.md');
     if (fs.existsSync(skillFile)) { names.push(e.name); continue; }
+    // The standards are installed into this folder; it is a valid skill folder with or without its SKILL.md (the skill itself is optional).
+    if (e.name === 'coding-standards' && (fs.existsSync(path.join(folder, 'index.md')) || fs.existsSync(path.join(folder, 'company')))) continue;
     // No SKILL.md directly inside: likely a leftover category folder (nested install bug) rather than a skill.
     const nested = fs.readdirSync(folder, { withFileTypes: true }).filter((x) => x.isDirectory());
     const nestedHasSkills = nested.some((n) => fs.existsSync(path.join(folder, n.name, 'SKILL.md')));
@@ -79,7 +81,7 @@ function checkSessionProtocol(root: string, protocolFile: string, findings: Find
   if (!fs.existsSync(abs)) { add(findings, 'fail', 'session-protocol', `${protocolFile} is missing at ${abs} (root: ${root}) -- the detected tool will start every session with no contract`); return; }
   const body = fs.readFileSync(abs, 'utf8');
   // A company-only install has no standards template, so its [CX] rule comes from the kit's own marked block (RULE AI-01 is a kit rule).
-  if (!/\[CX/.test(body) && body.includes('ai-dev-kit:company-standards:start') && !fs.existsSync(path.join(root, 'coding-standards', 'index.md'))) {
+  if (!/\[CX/.test(body) && body.includes('ai-dev-kit:company-standards:start') && !fs.existsSync(path.join(root, stdFolder(root), 'index.md'))) {
     add(findings, 'fail', 'session-protocol', `${protocolFile} has company standards but no CX rule block (RULE AI-01) -- run "company sync" to restore it`);
     return;
   }
@@ -103,11 +105,17 @@ function checkCommentStyle(skillFolders: string[], findings: Finding[]): void {
   if (!m || !['none', 'terse', 'descriptive'].includes(m[1])) add(findings, 'fail', 'comment-style', `comment-style is installed but its Active level was never set to none/terse/descriptive`);
 }
 
+// Standards sit inside the coding-standards skill; an older install kept a project-level folder.
+function stdFolder(root: string): string {
+  for (const r of ['.claude/skills', '.opencode/skills', '.agents/skills']) if (fs.existsSync(path.join(root, r, 'coding-standards'))) return r + '/coding-standards';
+  return 'coding-standards';
+}
+
 function checkStandards(root: string, findings: Finding[]): void {
-  const dir = path.join(root, 'coding-standards');
-  if (!fs.existsSync(dir)) { add(findings, 'info', 'standards', 'no coding-standards/ folder (not installed, or deliberately skipped)'); return; }
+  const dir = path.join(root, stdFolder(root));
+  if (!fs.existsSync(dir)) { add(findings, 'info', 'standards', 'no coding-standards folder (not installed, or deliberately skipped)'); return; }
   // A company-only install ("don't install the default standards") has coding-standards/company/ and nothing else.
-  if (fs.readdirSync(dir).every((e) => e === 'company')) { add(findings, 'info', 'standards', 'company standards only: the kit defaults were deliberately not installed'); return; }
+  if (fs.readdirSync(dir).every((e) => e === 'company' || e === 'SKILL.md' || e === 'package.json')) { add(findings, 'info', 'standards', 'company standards only: the kit defaults were deliberately not installed'); return; }
   if (!fs.existsSync(path.join(dir, 'index.md'))) add(findings, 'fail', 'standards', 'coding-standards/ exists but index.md is missing -- an incomplete or corrupted copy');
 }
 

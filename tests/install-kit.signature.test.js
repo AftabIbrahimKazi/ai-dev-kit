@@ -41,13 +41,13 @@ t('install with a chosen alias stores it once and fills the project table row; v
   assert.ok(r.verify.ok, JSON.stringify(r.verify.findings));
 });
 
-t('no alias, or "none": nothing is written and the row stays as the template has it', () => {
+t('no alias, or "none": nothing is written and no empty row is left in the file', () => {
   const lib = makeLibrary();
   for (const extra of [{}, { signature: 'none' }]) {
     const root = tmp();
     install(lib, root, extra);
     assert.strictEqual(readManifest(root).signature, undefined);
-    assert.ok(read(root, 'CLAUDE.md').includes(ROW));
+    assert.ok(!read(root, 'CLAUDE.md').includes('Selector signature'));
   }
 });
 
@@ -65,9 +65,9 @@ t('changing the alias keeps the original row; removing restores it exactly', () 
   install(lib, root, { signature: 'abc' });
   sig.setSignature(root, 'xyz');
   assert.ok(read(root, 'CLAUDE.md').includes('`xyz-`') && !read(root, 'CLAUDE.md').includes('abc'));
-  assert.match(readManifest(root).signature.row, /\[e\.g\. `ex-`/);
+  assert.strictEqual(readManifest(root).signature.row, '<absent>');
   const r = sig.setSignature(root, 'none');
-  assert.ok(read(root, 'CLAUDE.md').includes(ROW));
+  assert.ok(!read(root, 'CLAUDE.md').includes('Selector signature'));
   assert.strictEqual(readManifest(root).signature, undefined);
   assert.match(r.notes.join(' '), /removed/);
 });
@@ -88,7 +88,7 @@ t('update keeps the signature; uninstall --all gives the row back', () => {
   doUpdate({ library: lib, root, tool: 'claude', skills: [], all: true });
   assert.strictEqual(readManifest(root).signature.alias, 'abc');
   doUninstall({ library: lib, root, skills: [], all: true });
-  assert.ok(read(root, 'CLAUDE.md').includes(ROW));
+  assert.ok(!read(root, 'CLAUDE.md').includes('Selector signature'));
   assert.strictEqual(readManifest(root).signature, undefined);
 });
 
@@ -99,7 +99,7 @@ t('the signature works without any company standards, and with them it joins the
   write(co, 'docs/b.md', '# B\n\n`data-zq-collapsed` and `data-zq-filter`.\n');
   const r = install(lib, root, { signature: 'mine', company: true, companyFrom: co, companyDefaults: 'keep' });
   assert.match(read(root, 'CLAUDE.md'), /Signature `mine`\*\* \(chosen at install\)/);
-  assert.match(read(root, 'coding-standards/company/INDEX.md'), /Signature `mine`/);
+  assert.match(read(root, '.claude/skills/coding-standards/company/INDEX.md'), /Signature `mine`/);
   // the user already chose, so the company's own prefix is neither applied nor suggested
   assert.ok(!read(root, 'CLAUDE.md').includes('`zq-`'));
   assert.ok(!r.company.notes.some((n) => /use the prefix/.test(n)), JSON.stringify(r.company.notes));
@@ -112,7 +112,7 @@ t('with no alias chosen, the company docs\' prefix is only a hint: reported, nev
   const r = install(lib, root, { company: true, companyFrom: co, companyDefaults: 'keep' });
   assert.ok(r.company.notes.some((n) => /use the prefix "zq".*your choice.*signature set zq/.test(n)), JSON.stringify(r.company.notes));
   assert.strictEqual(readManifest(root).signature, undefined);
-  assert.ok(read(root, 'CLAUDE.md').includes(ROW));
+  assert.ok(!read(root, 'CLAUDE.md').includes('Selector signature'));
 });
 
 t('"signature set" after a company install refreshes the block; remove takes it out again', () => {
@@ -124,7 +124,7 @@ t('"signature set" after a company install refreshes the block; remove takes it 
   assert.match(read(root, 'CLAUDE.md'), /Signature `abc`/);
   assert.strictEqual(cli('signature', 'remove', '--root', root).status, 0);
   assert.ok(!read(root, 'CLAUDE.md').includes('Signature `'));
-  assert.ok(read(root, 'CLAUDE.md').includes(ROW));
+  assert.ok(!read(root, 'CLAUDE.md').includes('Selector signature'));
 });
 
 t('the signature command: usage line and exit 2 without a root, an action or an alias; show reports it', () => {
@@ -237,7 +237,7 @@ t('projectConfig merges code-audit.json, the install manifest and package.json i
 
 t('edit-check enforces the stored signature and the ban list when configured, and says nothing otherwise', () => {
   const root = repo();
-  write(root, 'coding-standards/index.md', '# i\n');
+  write(root, '.claude/skills/coding-standards/index.md', '# i\n');
   write(root, '.ai-dev-kit.json', JSON.stringify({ signature: { alias: 'abc' } }));
   write(root, 'src/a.css', '.card__title { color: var(--c); }\n');
   write(root, 'src/a.js', "import $ from 'jquery';\n");
@@ -301,7 +301,7 @@ t('prompts: pressing Enter at the signature question means none', () => {
   const r = walkPrompts(lib, root, ['n', '', 'y']);
   assert.strictEqual(r.status, 0, r.stderr);
   assert.strictEqual(readManifest(root).signature, undefined);
-  assert.ok(read(root, 'CLAUDE.md').includes(ROW));
+  assert.ok(!read(root, 'CLAUDE.md').includes('Selector signature'));
 });
 
 t('prompts: with company docs the signature question shows their prefix as a hint, and the choice stays yours', () => {
@@ -328,7 +328,7 @@ t('prompts: choosing "don\'t install the default standards" skips the standards 
   assert.strictEqual(r.status, 0, r.stderr);
   assert.ok(!/Install the default coding-standards too|Script standard/.test(r.stdout));
   assert.strictEqual(readManifest(root).company.mode, 'drop');
-  assert.deepStrictEqual(fs.readdirSync(path.join(root, 'coding-standards')), ['company']);
+  assert.deepStrictEqual(fs.readdirSync(path.join(root, '.claude/skills/coding-standards')), ['company']);
 });
 
 t('prompts: input that ends early takes every default (no company, no signature, no standards) and never hangs', () => {
@@ -513,7 +513,7 @@ t('a11y-09 is in the per-edit set, and a DEVIATION cannot waive it (accessibilit
 
 t('the audit reads contrastPairs from .claude/code-audit.json; edit-check reports them on a token file', () => {
   const root = repo();
-  write(root, 'coding-standards/index.md', '# i\n');
+  write(root, '.claude/skills/coding-standards/index.md', '# i\n');
   write(root, '.claude/code-audit.json', JSON.stringify({ contrastPairs: pairs }));
   write(root, 'src/tokens.css', TOKENS);
   const out = JSON.parse(spawnSync('node', [AUDIT, '--json', '--no-git', '--no-fail', '--cwd', root, 'src'], { encoding: 'utf8' }).stdout);
@@ -562,20 +562,21 @@ t('setSignature fills the row in the manifest\'s protocolFile, not a hard-coded 
   assert.strictEqual(read(root, 'CLAUDE.md'), claude, 'CLAUDE.md untouched');
 });
 
-t('a missing "Selector signature" row is reported, and a present one is not', () => {
+t('a missing "Selector signature" row is added to the project table, never silently skipped', () => {
   const lib = makeLibrary(); const a = tmp(); const b = tmp();
   install(lib, a); install(lib, b);
   NOROW(a);
-  assert.match(sig.setSignature(a, 'abc').notes.join(' '), /has no "Selector signature" row/);
+  assert.doesNotMatch(sig.setSignature(a, 'abc').notes.join(' '), /has no "Selector signature" row/);
+  assert.match(read(a, 'CLAUDE.md'), /\| Selector signature \| `abc-`/);
   assert.doesNotMatch(sig.setSignature(b, 'abc').notes.join(' '), /has no "Selector signature" row/);
 });
 
 t('removing a signature that never had a row leaves the file exactly as it was', () => {
   const lib = makeLibrary(); const root = tmp();
   install(lib, root); NOROW(root);
-  sig.setSignature(root, 'abc');
   const before = read(root, 'CLAUDE.md');
-  assert.strictEqual(readManifest(root).signature.row, undefined);
+  sig.setSignature(root, 'abc');
+  assert.strictEqual(readManifest(root).signature.row, '<absent>');
   sig.setSignature(root, 'none');
   assert.strictEqual(read(root, 'CLAUDE.md'), before, 'no "undefined" text written in');
   assert.strictEqual(readManifest(root).signature, undefined);

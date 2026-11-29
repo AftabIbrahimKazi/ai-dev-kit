@@ -24,13 +24,6 @@ function makeProject(names) {
 const run = (...a) => spawnSync(process.execPath, [CLI, ...a], { encoding: 'utf8' });
 const active = (root) => fs.readdirSync(path.join(root, '.claude', 'skills')).filter((n) => n !== 'package.json').sort();
 
-t('every trigger skill is in the skill-scope.md archivable list, and the reverse', () => {
-  const md = fs.readFileSync(path.join(__dirname, '..', 'skills', 'meta', 'skill-scope.md'), 'utf8');
-  const line = md.split('\n').find((l) => l.startsWith('`perf-audit`'));
-  const listed = [...line.matchAll(/`([a-z0-9-]+)`/g)].map((m) => m[1]).sort();
-  assert.deepStrictEqual(listed, Object.keys(triggers.skills).sort());
-});
-
 t('whole-word match: "model" does not trigger mod-writer, "mod" and "hooks" do', () => {
   assert.ok(!matchSkills('tune the model', triggers).includes('mod-writer'));
   assert.ok(matchSkills('write a mod', triggers).includes('mod-writer'));

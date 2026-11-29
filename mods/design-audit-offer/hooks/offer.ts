@@ -1,6 +1,6 @@
 // Pure rules for the design-audit-offer mod, unit-tested without the host.
 export const UI_FILE = /\.(html?|css|scss|sass|less|vue|svelte|astro|tsx|jsx|liquid)$/i
-export const SOURCES = ['DESIGN.md', 'design.md', 'project-context/design/INDEX.md', 'project-context/design/figma.md', '.hallmark/brand-spec.md']
+export const SOURCES = ['DESIGN.md', 'design.md', 'project-context/design/INDEX.md', 'project-context/design/index.md', 'project-context/design/figma.md', 'project-context/screens/figma/index.md', '.hallmark/brand-spec.md']
 export const OFFER_AT = 2
 
 export type State = { files: string[]; offered: boolean }

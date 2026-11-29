@@ -124,7 +124,7 @@ t('stamp needs an INDEX.md; the root table shows the analyzed date and the folde
   const d = proj();
   init(d, ['design']);
   fs.rmSync(ctx(d, 'design', 'INDEX.md'));
-  assert.throws(() => stampOf(d, 'design'), /write project-context\/design\/INDEX.md before stamping/);
+  assert.throws(() => stampOf(d, 'design'), /write project-context\/design\/index.md before stamping/);
   put(d, 'project-context/design/INDEX.md', '# design\n\nPurpose: Figma tokens for the marketing site\n');
   put(d, 'project-context/design/t.md', 'x');
   stampOf(d, 'design');

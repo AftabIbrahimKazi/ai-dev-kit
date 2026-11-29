@@ -24,6 +24,8 @@ exports.chunks = chunks;
 //   --mode manual|auto   manual (default, like the play button on claude.ai): the hook only keeps the reply; auto: speaks it
 //   --mute | --unmute | --stop | --status | --play (= --replay)   (a reply is spoken once on its own; --play is how you hear it in manual mode, or again)
 //   --voice male|female   --volume 0-100   --speed 0.5-2   --pitch -12..12 (semitones)   --maxSeconds 30-1800   each saved in the config
+//   Spoken persona: with a persona chosen in the personality add-on, a local model (Ollama) rewrites each reply in that voice just before
+//   it is spoken; with none, replies are read verbatim. Config keys: personaUrl, personaModel, personaTimeout (ms, default 20000).
 //   --pause / --resume   hold the speech where it is / carry on from there (--stop cuts it and clears the queue)
 //   --alertCommand "<cmd {wav}>"|off   alerts through your own engine (text on stdin, wav at {wav}); the Piper alert voice if it fails or takes over 150 s
 //   --alertPrerender   record the lead-in lines and common questions through the custom engine ahead of time; --alertCache status|clear
@@ -609,6 +611,46 @@ function acquire() {
     }
     return false;
 }
+// A reply is spoken verbatim, unless the personality add-on has a persona chosen: then a LOCAL model rewrites each piece in that
+// voice first (persona.js beside this file; see narrate.persona.ts). No persona, no model, or an unfaithful rewrite means the
+// original text is spoken. The session text and Claude's tokens are never involved.
+function personaModule() {
+    for (const n of ['persona.js', 'narrate.persona.js']) {
+        const p = path.join(__dirname, n);
+        if (fs.existsSync(p)) {
+            try {
+                return require(p);
+            }
+            catch { /* fail open */ }
+        }
+    }
+    return null;
+}
+async function speakReply(text, s) {
+    const pm = personaModule();
+    const persona = pm ? pm.activePersona() : null;
+    if (!persona) {
+        await speak(text, s);
+        return;
+    }
+    const cfg = config();
+    const o = { url: cfg.personaUrl, model: cfg.personaModel, timeoutMs: Number(cfg.personaTimeout) > 0 ? Number(cfg.personaTimeout) : 20000 };
+    let misses = 0;
+    for (const piece of chunks(text, 420)) {
+        await whilePaused();
+        let out = piece;
+        if (misses < 2) {
+            const r = await pm.restyleCached(piece, persona, o);
+            if (r) {
+                out = r;
+                misses = 0;
+            }
+            else
+                misses++; // two misses in a row: the model is not there, speak the rest as written
+        }
+        await speak(out, s);
+    }
+}
 // runs inside the detached worker: play the queue in order, then release the lock and re-check for late arrivals
 async function drain() {
     while (acquire()) {
@@ -626,7 +668,7 @@ async function drain() {
                 continue;
             const s = settings();
             if (!isAlertFile(f)) {
-                await speak(text, s);
+                await speakReply(text, s);
                 continue;
             }
             // an alert: only while alerts are on and unmuted, and (unless it is the spoken test) only when you are away from the keyboard
@@ -686,7 +728,9 @@ function status() {
     const s = settings();
     const how = s.alertCommand ? 'custom engine, Piper fallback in the narration voice' : `${s.alertCommandSaved ? 'Piper (custom engine saved, off), ' : ''}${s.alertGender} voice`;
     const alerts = s.alerts ? `alerts on (${how}, when away ${s.alertIdle} s)` : 'alerts off';
-    return `${isOff() ? 'muted' : isPaused() ? 'paused' : 'on'} | mode ${s.mode} | engine ${s.engine}${s.engineChoice !== s.engine || s.engineWhy ? ` (${s.engineWhy || 'chosen: ' + s.engineChoice})` : ''} | voice ${s.gender} | volume ${s.volume} | speed ${s.speed} | pitch ${s.pitch} | reads up to ${s.max} characters | ${alerts}`;
+    const pm = personaModule();
+    const pp = pm ? pm.activePersona() : null;
+    return `${pp ? `persona ${pp.name} (spoken only, local model) | ` : ''}${isOff() ? 'muted' : isPaused() ? 'paused' : 'on'} | mode ${s.mode} | engine ${s.engine}${s.engineChoice !== s.engine || s.engineWhy ? ` (${s.engineWhy || 'chosen: ' + s.engineChoice})` : ''} | voice ${s.gender} | volume ${s.volume} | speed ${s.speed} | pitch ${s.pitch} | reads up to ${s.max} characters | ${alerts}`;
 }
 function main(argv) {
     const [a, v] = argv;

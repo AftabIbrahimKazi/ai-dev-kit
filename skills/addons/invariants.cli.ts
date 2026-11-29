@@ -4,7 +4,7 @@
 // under its own mutation is reported VACUOUS. Also reports rules whose covered files changed since they were last
 // verified. No model is involved at any step. Plain Node, no dependencies, no network.
 //
-//   node cli.js [all]                                 run + probe + stale in one report (the /invariants default)
+//   node cli.js [all]                                 run + probe + stale in one report (the /audit invariants default)
 //   node cli.js run   [--file F] [--id ID] [--json]   run checks and mutations; exit 1 on FAIL, VACUOUS or BADMUTATION
 //   node cli.js probe [--file F] [--target F] [--max N] [--json]
 //                                                     auto-generate mutants (operator flips, flag and exit-code edits) of each

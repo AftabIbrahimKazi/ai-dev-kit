@@ -5,11 +5,14 @@ exports.rel = rel;
 exports.hide = hide;
 exports.show = show;
 exports.list = list;
+exports.undo = undo;
 // Manual local untracking: hides files from `git status` and the VS Code Changes tree, even after you edit them.
 // Plain Node + git, no dependencies. Runs only when you call it; nothing here is automatic and nothing is committed.
 //
 //   node hide.js hide <path|folder|glob>... [--cwd D]   stop showing these locally
 //   node hide.js show <path|folder|glob>... [--cwd D]   show them again
+//   node hide.js show --all [--cwd D]                   show everything that is hidden
+//   node hide.js undo [--cwd D]                         reverse the last hide or show (repeat to step back further)
 //   node hide.js list [--cwd D]                         what is hidden right now
 //
 // Two mechanisms, both local to this clone (never pushed, never in .gitignore):
@@ -116,6 +119,37 @@ function list(cwd) {
         `untracked, excluded locally: ${entries.length}`, ...entries.map((e) => `  ${e}`),
     ];
 }
+// Every CLI hide/show is journaled in the git dir (local, never pushed) so `undo` can reverse it.
+function journalFile(cwd) {
+    const g = git(cwd, 'rev-parse', '--git-path', 'ai-dev-kit-untrack.json');
+    return path.resolve(cwd, g.stdout.trim());
+}
+function readJournal(cwd) {
+    try {
+        return JSON.parse(fs.readFileSync(journalFile(cwd), 'utf8'));
+    }
+    catch {
+        return [];
+    }
+}
+function writeJournal(cwd, entries) {
+    fs.writeFileSync(journalFile(cwd), JSON.stringify(entries.slice(-50)));
+}
+// Paths (relative to the repo root) that are hidden right now.
+function hiddenNow(cwd) {
+    const { root, exclude } = locate(cwd);
+    return [...skipped(root), ...readBlock(exclude).entries.map((e) => e.replace(/^\//, '').replace(/\/$/, ''))];
+}
+function undo(cwd) {
+    const { root } = locate(cwd);
+    const journal = readJournal(root);
+    const last = journal.pop();
+    if (!last)
+        return ['nothing to undo: no hide or show recorded in this clone'];
+    const out = last.op === 'hide' ? show(root, last.specs) : hide(root, last.specs);
+    writeJournal(root, journal);
+    return [`undid ${last.op}: ${last.specs.join(', ')}`, ...out];
+}
 function main(argv) {
     let cwd = process.cwd();
     const rest = [];
@@ -126,13 +160,30 @@ function main(argv) {
             rest.push(argv[i]);
     }
     const cmd = rest.shift();
-    const usage = 'usage: node hide.js <hide|show> <path|folder|glob>... | list  [--cwd D]';
-    if (!cmd || !['hide', 'show', 'list'].includes(cmd) || (cmd !== 'list' && !rest.length)) {
+    const usage = 'usage: node hide.js <hide|show> <path|folder|glob>... | show --all | undo | list  [--cwd D]';
+    const all = cmd === 'show' && rest.length === 1 && rest[0] === '--all';
+    const bare = cmd === 'list' || cmd === 'undo';
+    if (!cmd || !['hide', 'show', 'list', 'undo'].includes(cmd) || (!bare && !all && !rest.length)) {
         console.error(usage);
         return 2;
     }
     try {
-        const out = cmd === 'hide' ? hide(cwd, rest) : cmd === 'show' ? show(cwd, rest) : list(cwd);
+        let out;
+        if (cmd === 'list')
+            out = list(cwd);
+        else if (cmd === 'undo')
+            out = undo(cwd);
+        else {
+            const specs = all ? hiddenNow(cwd).map((r) => path.join(locate(cwd).root, r)) : rest;
+            if (all && !specs.length) {
+                console.log('nothing is hidden');
+                return 0;
+            }
+            out = cmd === 'hide' ? hide(cwd, specs) : show(cwd, specs);
+            const { root } = locate(cwd);
+            const rels = specs.map((x) => rel(root, cwd, x));
+            writeJournal(root, [...readJournal(root), { op: cmd, specs: rels }]);
+        }
         console.log(out.join('\n'));
         return 0;
     }

@@ -34,8 +34,6 @@
     "claude-all-models": ["model choice", "which model", "cost optimi*", "delegat*", "cache discipline"],
     "triforge": ["triforge", "@triforge"],
     "strata-css": ["strata*"],
-    "threejs-scene": ["threejs", "three.js", "shader*", "mesh*", "webgl"],
-    "astro-page": ["astro"],
     "shopify-toolkit-install": ["shopify"],
     "opencode-all-models": ["opencode", "open-weight"]
   }

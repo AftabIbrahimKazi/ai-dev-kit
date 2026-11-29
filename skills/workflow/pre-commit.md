@@ -20,7 +20,7 @@ Apply `learnings.md` if the `learnings-inject` mod supplied it (never search). A
 - **Unrelated changes mixed in:** if the diff serves two purposes, split into two commits — stage selectively (`git add -p` is unavailable here; stage by file, or split files' changes deliberately).
 
 ## Step 2 — Project standards
-- Read the project's git standard if one exists (`coding-standards/git-standards.md`, CONTRIBUTING, etc.) and follow its message format exactly — otherwise default to imperative summary ≤72 chars + body explaining *why* when non-obvious.
+- Read the project's git standard if one exists (`coding-standards/git-standards.md`, CONTRIBUTING, etc.) and follow it — otherwise default to imperative summary ≤72 chars + body explaining *why* when non-obvious.
 - **Versioning:** if the project has a versioning standard/changelog, check whether this change class requires a bump/entry and do it in the same commit using the `version-bump` skill (`node <skill-root>/version-bump/bump.js <major|feature|patch> [scope] --added/--fixed/--changed "…"`) if it is installed.
 - Branch check: if on the default branch and the project's flow uses feature branches, branch first.
 - Hooks: never bypass (`--no-verify` is off the table); a failing hook is a bug to fix, not an obstacle.

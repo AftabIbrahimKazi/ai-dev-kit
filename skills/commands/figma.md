@@ -1,16 +1,15 @@
 ---
-description: Turn exported Figma PNG/SVG files into project-context/design/figma.md (no MCP)
-argument-hint: <export folder> [--link <figma url>] [--tokens <css file>] [--write]
+description: Convert Figma SVG exports to code. Variants: code (script only, no tokens), code|kit (script then a kit cleanup pass, default), kit
+argument-hint: '[path ...] [code | code|kit | kit] [--download-fonts] [--fonts DIR] [--force] [--dry-run]   (no path: project-context/screens/figma)'
 disable-model-invocation: true
 allowed-tools: Bash(node:*)
 ---
-Figma intake from exported files: `$ARGUMENTS`
+Figma:
 
-!`node {{skill-root}}/project-context/figma.js $ARGUMENTS`
+!`ARGS='$ARGUMENTS'; set -f; set -- $ARGS; node {{skill-root}}/figma-code/run.js "$@"`
 
-Needs the `project-context` add-on and no Figma connector. Export frames from Figma (SVG with "Outline text" unchecked for colors, fonts and text; PNG for a visual reference) into a folder and pass it, optionally with `--link <figma url>` and `--tokens <css file>`. The report above is the draft; its Token column is already matched to the project's tokens.
-
-- No argument: ask for the export folder. `project-context/design/` missing: suggest `/ctx init`.
-- To save: rerun with `--write`, then `node {{skill-root}}/project-context/scan.js changed design`, add the draft's tables to `design/INDEX.md` and run `scan.js stamp design`.
-- Open a PNG only for a layout question, one at a time. Never paste raw SVG. Keep the content out of commits and published pages.
-Under 20 lines.
+The report above is the whole script run. Relay it, then act on the variant it names:
+- `code`: the script did everything. Reply with the report only, at most 6 lines, and make no other tool call.
+- `code|kit`: after the script, do the KIT PASS block: clean the placed files to the kit's html and css standards (semantic elements, alt text, labels, tokens, responsive zones), keep the look, then run the `verify` line it prints and report PASS or the percent.
+- `kit`: write the page from the intake in the report, into the places the project keeps such files, then run the `verify` line and report PASS or the percent.
+Never paste or attach the SVG (an export can be 15 MB; pass its path). A missing font explains a failing diff: say so first and suggest `--download-fonts` (the only network use) or `--fonts <folder>`. Never loosen the diff limit to pass. PNG files are not converted; open one only for a layout question. To run `code` with no model at all, type `node <skill-root>/figma-code/run.js <path> code` in a terminal.

@@ -14,7 +14,7 @@ exports.status = status;
 exports.changed = changed;
 exports.stamp = stamp;
 // Mechanical half of the project-context addon: a gitignored project-context/ folder of user-supplied docs,
-// each sub-folder with an INDEX.md that Claude writes. This script sets the folders up, tracks which files changed
+// each sub-folder with an index.md that Claude writes. This script sets the folders up, tracks which files changed
 // since the last analysis (so only those are re-read), rebuilds the root index table and guards against the folder
 // being committed. Plain Node + git, any tool. It never edits or deletes a user's file.
 //
@@ -23,8 +23,8 @@ exports.stamp = stamp;
 //                                             without --folders: prints the options to ask the user about
 //   node scan.js status                       folders, file counts, stale or current, gitignore and leak check
 //   node scan.js changed|analyze [folder]     new / modified / deleted files since the last stamp (default: stale folders)
-//   node scan.js stamp <folder>                record the current files as analyzed (after INDEX.md is written)
-//   node scan.js root                         rebuild the folder table in project-context/INDEX.md
+//   node scan.js stamp <folder>                record the current files as analyzed (after index.md is written)
+//   node scan.js root                         rebuild the folder table in project-context/index.md
 //   node scan.js add <folder> <file>...       copy files into a folder (originals stay)
 // Options: --cwd D, --json.  Exit 1 on a usage error or when tracked files leak, 2 on other errors.
 const crypto = require("node:crypto");
@@ -63,6 +63,8 @@ const DOC_DIRS = /^(docs?|design|designs|brand|branding|requirements|specs?|refe
 const KIND = { text: 'md txt json csv html css js ts yaml yml xml rst svg', pdf: 'pdf', image: 'png jpg jpeg webp avif gif', office: 'doc docx xls xlsx ppt pptx key', design: 'fig sketch xd psd ai', media: 'mp4 mov mp3 wav' };
 const KIND_BY_EXT = Object.fromEntries(Object.entries(KIND).flatMap(([k, v]) => v.split(' ').map((e) => [e, k])));
 const norm = (p) => p.split(path.sep).join('/');
+// The folder index is index.md (lowercase, the layout /ctx init writes); an older INDEX.md is still read and kept.
+const idxPath = (dir) => ['index.md', 'INDEX.md'].map((n) => path.join(dir, n)).find((p) => fs.existsSync(p)) || path.join(dir, 'index.md');
 const kb = (n) => Math.round(n / 1024);
 const ext = (f) => path.extname(f).slice(1).toLowerCase();
 const git = (args, cwd) => { const r = spawnSync('git', args, { cwd, encoding: 'utf8' }); return { out: (r.stdout || '').trim(), code: r.status }; };
@@ -115,7 +117,7 @@ function listFiles(dir) {
                 continue;
             }
             const rel = norm(path.relative(dir, p));
-            if (rel === 'INDEX.md' || rel === '.index.json')
+            if (/(^|\/)(index|INDEX)\.md$/.test(rel) || rel.endsWith('.index.json'))
                 continue;
             const st = fs.statSync(p);
             const sha = st.size > 100 * 1024 * 1024 ? `big:${st.size}:${Math.round(st.mtimeMs)}` : crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex').slice(0, 12);
@@ -139,7 +141,7 @@ function diff(dir) {
     const added = now.filter((f) => !had[f.rel]);
     const modified = now.filter((f) => had[f.rel] && had[f.rel].sha !== f.sha);
     const deleted = Object.keys(had).filter((r) => !seen.has(r));
-    const hasIndex = fs.existsSync(path.join(dir, 'INDEX.md'));
+    const hasIndex = fs.existsSync(idxPath(dir));
     const nothingYet = !stamp && now.length === 0;
     return { files: now, added, modified, deleted, analyzed: stamp && stamp.analyzed, hasIndex, stale: !nothingYet && (!stamp || !hasIndex || added.length + modified.length + deleted.length > 0) };
 }
@@ -214,7 +216,7 @@ function detect(cwd) {
 // ---- init, root, add ----
 function purposeOf(cwd, name) {
     try {
-        const m = /^Purpose:\s*(.+)$/m.exec(fs.readFileSync(path.join(rootDir(cwd), name, 'INDEX.md'), 'utf8'));
+        const m = /^Purpose:\s*(.+)$/m.exec(fs.readFileSync(idxPath(path.join(rootDir(cwd), name)), 'utf8'));
         if (m)
             return m[1].trim();
     }
@@ -228,7 +230,7 @@ function buildRoot(cwd) {
         return `| ${n} | ${d.files.length} | ${when} | ${purposeOf(cwd, n)} |`;
     });
     const table = [START, '| Folder | Files | Analyzed | Purpose |', '|---|---|---|---|', ...rows, END].join('\n');
-    const f = path.join(rootDir(cwd), 'INDEX.md');
+    const f = idxPath(rootDir(cwd));
     let text;
     try {
         text = fs.readFileSync(f, 'utf8');
@@ -239,7 +241,7 @@ function buildRoot(cwd) {
     if (text && text.includes(START) && text.includes(END))
         text = text.replace(new RegExp(`${START}[\\s\\S]*?${END}`), () => table);
     else
-        text = `# Project context\n\nPrivate project docs. Never committed. Read this file first, then open one folder's INDEX.md for the task at hand. Open a raw file only when that index says to.\n\n${table}\n`;
+        text = `# Project context\n\nPrivate project docs. Never committed. Read this file first, then open one folder's index.md for the task at hand. Open a raw file only when that index says to.\n\n${table}\n`;
     fs.writeFileSync(f, text);
     return folderDirs(cwd).length;
 }
@@ -251,7 +253,7 @@ function init(o) {
     for (const n of names) {
         const d = path.join(rootDir(o.cwd), n);
         fs.mkdirSync(d, { recursive: true });
-        const idx = path.join(d, 'INDEX.md');
+        const idx = idxPath(d);
         if (!fs.existsSync(idx)) {
             fs.writeFileSync(idx, `# ${n}\n\nPurpose: ${PURPOSE[n] || 'to be described after the first analysis'}\nStatus: not analyzed. Drop docs in this folder, then run /ctx analyze ${n}.\n`);
             made.push(n);
@@ -311,8 +313,8 @@ function changed(o) {
 function stamp(o) {
     const name = folderName(o.args[0] || '');
     const dir = path.join(rootDir(o.cwd), name);
-    if (!fs.existsSync(path.join(dir, 'INDEX.md')))
-        throw new Error(`write ${ROOT}/${name}/INDEX.md before stamping`);
+    if (!fs.existsSync(idxPath(dir)))
+        throw new Error(`write ${ROOT}/${name}/index.md before stamping`);
     const files = Object.fromEntries(listFiles(dir).map((f) => [f.rel, { sha: f.sha, bytes: f.bytes }]));
     fs.writeFileSync(path.join(dir, '.index.json'), JSON.stringify({ analyzed: new Date().toISOString(), files }, null, 1));
     buildRoot(o.cwd);
@@ -376,7 +378,7 @@ function main() {
                 return;
             }
             for (const r of rows) {
-                console.log(`${r.name}: ${r.added.length} new, ${r.modified.length} modified, ${r.deleted.length} deleted, ${r.unchanged} unchanged${r.hasIndex ? '' : ' (no INDEX.md content yet)'}`);
+                console.log(`${r.name}: ${r.added.length} new, ${r.modified.length} modified, ${r.deleted.length} deleted, ${r.unchanged} unchanged${r.hasIndex ? '' : ' (no index.md content yet)'}`);
                 for (const f of r.added)
                     console.log(`  NEW      ${f.rel}  ${f.kind}  ${kb(f.bytes)} KB`);
                 for (const f of r.modified)
@@ -392,7 +394,7 @@ function main() {
         return;
     }
     if (o.cmd === 'root') {
-        out({ folders: buildRoot(o.cwd) }, (r) => console.log(`${ROOT}/INDEX.md rebuilt: ${r.folders} folders`));
+        out({ folders: buildRoot(o.cwd) }, (r) => console.log(`${ROOT}/index.md rebuilt: ${r.folders} folders`));
         return;
     }
     if (o.cmd === 'add') {

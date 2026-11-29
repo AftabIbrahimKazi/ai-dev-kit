@@ -18,6 +18,15 @@ exports.detect = detect;
 const childProcess = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
+// Where the project's standards are: inside the coding-standards skill (<skill-root>/coding-standards/), or the older project-level folder.
+function stdDir(cwd) {
+    for (const r of ['.claude/skills', '.opencode/skills', '.agents/skills']) {
+        const d = r + '/coding-standards';
+        if (fs.existsSync(path.join(cwd, d, 'index.md')) || fs.existsSync(path.join(cwd, d, 'company', 'INDEX.md')))
+            return d;
+    }
+    return 'coding-standards';
+}
 const { spawnSync } = childProcess;
 const CODE_EXT = /\.(js|jsx|ts|tsx|mjs|cjs|vue|svelte|astro|html|php)$/i;
 const DEBUG = [
@@ -104,7 +113,7 @@ function strictFindings(cwd, diff) {
     const eng = strictEngine();
     if (!eng)
         return [];
-    const ui = cfg.ui ?? fs.existsSync(path.join(cwd, 'coding-standards', 'ui-standards.md'));
+    const ui = cfg.ui ?? fs.existsSync(path.join(cwd, stdDir(cwd), 'ui-standards.md'));
     const added = new Map();
     for (const r of addedLines(diff)) {
         if (!added.has(r.file))

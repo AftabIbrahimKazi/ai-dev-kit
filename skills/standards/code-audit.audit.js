@@ -35,6 +35,15 @@ exports.listRules = listRules;
 const fs = require("node:fs");
 const path = require("node:path");
 const childProcess = require("node:child_process");
+// Where the project's standards are: inside the coding-standards skill (<skill-root>/coding-standards/), or the older project-level folder.
+function stdDir(cwd) {
+    for (const r of ['.claude/skills', '.opencode/skills', '.agents/skills']) {
+        const d = r + '/coding-standards';
+        if (fs.existsSync(path.join(cwd, d, 'index.md')) || fs.existsSync(path.join(cwd, d, 'company', 'INDEX.md')))
+            return d;
+    }
+    return 'coding-standards';
+}
 const { spawnSync } = childProcess;
 const CSS_EXT = /\.(css|scss|sass|less|pcss)$/i;
 const MARKUP_EXT = /\.(html?|php|vue|svelte|astro|jsx|tsx|twig|liquid)$/i;
@@ -1057,7 +1066,7 @@ function projectConfig(cwd, base = {}) {
     catch { /* none */ }
     const c = { ...file, ...base };
     const signature = c.signature ?? manifestSignature(cwd);
-    return { ...c, signature, ui: c.ui ?? fs.existsSync(path.join(cwd, 'coding-standards', 'ui-standards.md')), signatureExempt: signature ? [...(c.signatureExempt || []), ...packageExempt(cwd)] : [] };
+    return { ...c, signature, ui: c.ui ?? fs.existsSync(path.join(cwd, stdDir(cwd), 'ui-standards.md')), signatureExempt: signature ? [...(c.signatureExempt || []), ...packageExempt(cwd)] : [] };
 }
 // Findings for one file's text. profile "edit" keeps the small set edit-check has always run per edit.
 function checkText(rel, text, cfg = {}, profile = 'audit') {

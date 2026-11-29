@@ -59,4 +59,4 @@ Run `ladder.js` (companion script, Node, no dependencies) against the raw API re
 
 ## Never wired into install-kit's default set
 
-Per `skill-scope`: this is an **opt-in addon**, a category of its own — not stack-scanned like `threejs-scene`, not task-toggled like `perf-audit`. It installs only when the user explicitly asks for it, at initial install or later, and stays pinned once configured (its presence is the user's own persistent choice, not something to re-derive per session).
+Per `skill-scope`: this is an **opt-in addon**, a category of its own — not stack-scanned like `strata-css`, not task-toggled like `perf-audit`. It installs only when the user explicitly asks for it, at initial install or later, and stays pinned once configured (its presence is the user's own persistent choice, not something to re-derive per session).

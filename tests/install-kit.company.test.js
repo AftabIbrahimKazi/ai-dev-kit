@@ -78,12 +78,12 @@ t('auto-detect: a file merely written for AI agents does not count as an AI stan
 t('install with company: folder, index, skill, protocol block, manifest; defaults kept in keep mode', () => {
   const lib = makeLibrary(); const root = tmp(); const co = makeCompany();
   const r = install(lib, root, { company: true, companyFrom: co, companyDefaults: 'keep' });
-  assert.ok(has(root, 'coding-standards/company/INDEX.md'));
-  assert.ok(has(root, 'coding-standards/company/docs/components/button.md'));
+  assert.ok(has(root, '.claude/skills/coding-standards/company/INDEX.md'));
+  assert.ok(has(root, '.claude/skills/coding-standards/company/docs/components/button.md'));
   assert.ok(has(root, '.claude/skills/company-standards/SKILL.md'));
-  assert.ok(has(root, 'coding-standards/design-standards.md'));
+  assert.ok(has(root, '.claude/skills/coding-standards/design-standards.md'));
   assert.match(read(root, 'CLAUDE.md'), /ai-dev-kit:company-standards:start/);
-  assert.match(read(root, 'coding-standards/company/INDEX.md'), /ANY button or row action/);
+  assert.match(read(root, '.claude/skills/coding-standards/company/INDEX.md'), /ANY button or row action/);
   assert.strictEqual(readManifest(root).company.mode, 'keep');
   assert.ok(r.verify.ok, JSON.stringify(r.verify.findings));
 });
@@ -91,19 +91,19 @@ t('install with company: folder, index, skill, protocol block, manifest; default
 t('auto mode drops only the covered default (files and its row); update does not bring it back', () => {
   const lib = makeLibrary(); const root = tmp(); const co = makeCompany();
   install(lib, root, { company: true, companyFrom: co, companyDefaults: 'auto' });
-  assert.ok(!has(root, 'coding-standards/design-standards.md'));
-  assert.ok(has(root, 'coding-standards/css-standards.md'));
+  assert.ok(!has(root, '.claude/skills/coding-standards/design-standards.md'));
+  assert.ok(has(root, '.claude/skills/coding-standards/css-standards.md'));
   const body = read(root, 'CLAUDE.md');
   assert.ok(!body.includes('| Design standard |'));
   assert.ok(body.includes('| CSS standard |'));
   doUpdate({ library: lib, root, tool: 'claude', skills: [], all: true });
-  assert.ok(!has(root, 'coding-standards/design-standards.md'));
+  assert.ok(!has(root, '.claude/skills/coding-standards/design-standards.md'));
 });
 
 t('drop mode: no default standards at all, company folder only, install stays verified', () => {
   const lib = makeLibrary(); const root = tmp(); const co = makeCompany();
   const r = install(lib, root, { company: true, companyFrom: co, companyDefaults: 'drop' });
-  assert.deepStrictEqual(fs.readdirSync(path.join(root, 'coding-standards')), ['company']);
+  assert.deepStrictEqual(fs.readdirSync(path.join(root, '.claude/skills/coding-standards')), ['company']);
   assert.strictEqual(r.standards, null);
   assert.ok(r.verify.ok, JSON.stringify(r.verify.findings));
 });
@@ -112,9 +112,9 @@ t('sync switches mode both ways and restores what it removed (files and rows)', 
   const lib = makeLibrary(); const root = tmp(); const co = makeCompany();
   install(lib, root, { company: true, companyFrom: co, companyDefaults: 'keep' });
   c.doCompanySync({ library: lib, root, companyDefaults: 'drop' });
-  assert.deepStrictEqual(fs.readdirSync(path.join(root, 'coding-standards')), ['company']);
+  assert.deepStrictEqual(fs.readdirSync(path.join(root, '.claude/skills/coding-standards')), ['company']);
   c.doCompanySync({ library: lib, root, companyDefaults: 'keep' });
-  for (const f of ['index.md', 'css-standards.md', 'design-standards.md', 'css-standards/token-files.md']) assert.ok(has(root, 'coding-standards/' + f), f);
+  for (const f of ['index.md', 'css-standards.md', 'design-standards.md', 'css-standards/token-files.md']) assert.ok(has(root, '.claude/skills/coding-standards/' + f), f);
   const body = read(root, 'CLAUDE.md');
   for (const label of ['CSS standard', 'HTML standard', 'Design standard', 'AI standard']) assert.ok(body.includes(`| ${label} |`), label);
 });
@@ -123,26 +123,26 @@ t('remove: generated files go, defaults come back, the company files stay; --pur
   const lib = makeLibrary(); const root = tmp(); const co = makeCompany();
   install(lib, root, { company: true, companyFrom: co, companyDefaults: 'auto' });
   const r = c.doCompanyRemove({ library: lib, root });
-  assert.ok(!has(root, 'coding-standards/company/INDEX.md'));
+  assert.ok(!has(root, '.claude/skills/coding-standards/company/INDEX.md'));
   assert.ok(!has(root, '.claude/skills/company-standards'));
-  assert.ok(has(root, 'coding-standards/design-standards.md'));
-  assert.ok(has(root, 'coding-standards/company/docs/components/button.md'));
+  assert.ok(has(root, '.claude/skills/coding-standards/design-standards.md'));
+  assert.ok(has(root, '.claude/skills/coding-standards/company/docs/components/button.md'));
   assert.ok(!read(root, 'CLAUDE.md').includes('company-standards:start'));
   assert.ok(read(root, 'CLAUDE.md').includes('| Design standard |'));
   assert.strictEqual(readManifest(root).company, undefined);
   assert.ok(r.kept.some((k) => /left in place/.test(k)));
   c.doCompanySync({ library: lib, root, companyDefaults: 'keep' });
   c.doCompanyRemove({ library: lib, root, purge: true });
-  assert.ok(!has(root, 'coding-standards/company'));
+  assert.ok(!has(root, '.claude/skills/coding-standards/company'));
 });
 
 t('uninstall --remove-standards never deletes the company files', () => {
   const lib = makeLibrary(); const root = tmp(); const co = makeCompany();
   install(lib, root, { company: true, companyFrom: co, companyDefaults: 'keep' });
   doUninstall({ library: lib, root, skills: [], all: true, removeStandards: true });
-  assert.ok(!has(root, 'coding-standards/css-standards.md'));
-  assert.ok(has(root, 'coding-standards/company/docs/components/button.md'));
-  assert.ok(!has(root, 'coding-standards/company/INDEX.md'));
+  assert.ok(!has(root, '.claude/skills/coding-standards/css-standards.md'));
+  assert.ok(has(root, '.claude/skills/coding-standards/company/docs/components/button.md'));
+  assert.ok(!has(root, '.claude/skills/coding-standards/company/INDEX.md'));
 });
 
 t('company-only path: the CX rule block carries the Context code, verify checks it, sync keeps it', () => {
@@ -171,7 +171,7 @@ t('a company-only protocol file the step created is removed with it', () => {
   assert.ok(has(root, 'CLAUDE.md'));
   c.doCompanyRemove({ library: lib, root, purge: true });
   assert.ok(!has(root, 'CLAUDE.md'));
-  assert.ok(!has(root, 'coding-standards'));
+  assert.ok(!has(root, '.claude/skills/coding-standards'));
 });
 
 t('auto with an empty folder keeps every default and says so', () => {
@@ -179,7 +179,7 @@ t('auto with an empty folder keeps every default and says so', () => {
   const r = install(lib, root, { company: true, companyDefaults: 'auto' });
   assert.deepStrictEqual(r.company.dropped, []);
   assert.ok(r.company.notes.some((n) => /nothing to read/.test(n)));
-  assert.ok(has(root, 'coding-standards/design-standards.md'));
+  assert.ok(has(root, '.claude/skills/coding-standards/design-standards.md'));
 });
 
 // ---- cli-writer checklist: dry run, no silent overwrite, usage on a missing root, re-run is safe, skill description cap ----
@@ -207,7 +207,7 @@ t('--dry-run on sync and remove reports the plan and writes nothing', () => {
 t('--company-from leaves a differing existing file alone and says so; --force overwrites it', () => {
   const lib = makeLibrary(); const root = tmp(); const co = makeCompany();
   install(lib, root, { company: true, companyFrom: co, companyDefaults: 'keep' });
-  const mine = path.join(root, 'coding-standards/company/docs/components/button.md');
+  const mine = path.join(root, '.claude/skills/coding-standards/company/docs/components/button.md');
   fs.writeFileSync(mine, '# my edited button rules\n');
   const r = c.doCompanySync({ library: lib, root, companyFrom: co });
   assert.strictEqual(fs.readFileSync(mine, 'utf8'), '# my edited button rules\n');
@@ -219,7 +219,7 @@ t('--company-from leaves a differing existing file alone and says so; --force ov
 t('a second sync changes nothing in the generated files', () => {
   const lib = makeLibrary(); const root = tmp(); const co = makeCompany();
   install(lib, root, { company: true, companyFrom: co, companyDefaults: 'auto' });
-  const gen = () => ['coding-standards/company/INDEX.md', '.claude/skills/company-standards/SKILL.md', 'CLAUDE.md'].map((f) => read(root, f)).join('\n--\n');
+  const gen = () => ['.claude/skills/coding-standards/company/INDEX.md', '.claude/skills/company-standards/SKILL.md', 'CLAUDE.md'].map((f) => read(root, f)).join('\n--\n');
   const a = gen();
   c.doCompanySync({ library: lib, root });
   assert.strictEqual(gen(), a);
@@ -291,13 +291,13 @@ t('golden: company scan, routes, overlap, signature and sync in each defaults mo
 		doInstall({ library: lib, root, tool: 'claude', skills: ['handover'], standards: true, contextCode: 'none' });
 		const roots = [[root, '<root>'], [co, '<co>'], [lib, '<lib>']];
 		const dry = c.doCompanySync({ library: lib, root, tool: 'claude', companyFrom: dir, companyDefaults: mode, dryRun: true });
-		const dryWrote = listDir(root, 'coding-standards/company');
+		const dryWrote = listDir(root, '.claude/skills/coding-standards/company');
 		const sync = c.doCompanySync({ library: lib, root, tool: 'claude', companyFrom: dir, companyDefaults: mode });
 		const refreshed = c.doCompanySync({ library: lib, root, tool: 'claude' });
 		const status = c.companyStatus(root);
-		const files = { standards: listDir(root, 'coding-standards'), index: fs.existsSync(path.join(root, 'coding-standards/company/INDEX.md')) ? read(root, 'coding-standards/company/INDEX.md') : null, protocol: read(root, 'CLAUDE.md') };
+		const files = { standards: listDir(root, '.claude/skills/coding-standards'), index: fs.existsSync(path.join(root, '.claude/skills/coding-standards/company/INDEX.md')) ? read(root, '.claude/skills/coding-standards/company/INDEX.md') : null, protocol: read(root, 'CLAUDE.md') };
 		const removed = c.doCompanyRemove({ library: lib, root, tool: 'claude' });
-		const after = { standards: listDir(root, 'coding-standards'), status: c.companyStatus(root), protocol: read(root, 'CLAUDE.md') };
+		const after = { standards: listDir(root, '.claude/skills/coding-standards'), status: c.companyStatus(root), protocol: read(root, 'CLAUDE.md') };
 		out.modes[mode] = JSON.parse(cleanJson({ dry, dryWrote, sync, refreshed, status, files, removed, after }, roots));
 	}
 	const file = path.join(__dirname, 'fixtures', 'company', 'sync.json');
@@ -314,7 +314,7 @@ t('company remove with --purge deletes the company folder; without it the folder
 		doInstall({ library: lib, root, tool: 'claude', skills: ['handover'], standards: true, contextCode: 'none' });
 		c.doCompanySync({ library: lib, root, tool: 'claude', companyFrom: dir, companyDefaults: 'auto' });
 		c.doCompanyRemove({ library: lib, root, tool: 'claude', purge });
-		assert.strictEqual(fs.existsSync(path.join(root, 'coding-standards', 'company')), !purge, 'purge ' + purge);
+		assert.strictEqual(fs.existsSync(path.join(root, '.claude/skills/coding-standards', 'company')), !purge, 'purge ' + purge);
 	}
 });
 
@@ -383,7 +383,7 @@ t('company remove with nothing installed does nothing; with a record but a delet
 	assert.strictEqual(read(root, 'CLAUDE.md'), before);
 	const co = makeRichCompany();
 	c.doCompanySync({ library: lib, root, tool: 'claude', companyFrom: path.join(co, 'docs'), companyDefaults: 'auto' });
-	fs.rmSync(path.join(root, 'coding-standards', 'company'), { recursive: true });
+	fs.rmSync(path.join(root, '.claude/skills/coding-standards', 'company'), { recursive: true });
 	const r = c.doCompanyRemove({ library: lib, root, tool: 'claude' });
 	assert.ok(r.removed.length > 0, JSON.stringify(r));
 	assert.ok(!read(root, 'CLAUDE.md').includes('## Company Standards'));
@@ -393,7 +393,7 @@ t('the generated company README names the sync command and the project placehold
 	const co = makeRichCompany(); const lib = makeLibrary(); const root = tmp();
 	doInstall({ library: lib, root, tool: 'claude', skills: ['handover'], standards: true, contextCode: 'none' });
 	c.doCompanySync({ library: lib, root, tool: 'claude', companyFrom: path.join(co, 'docs'), companyDefaults: 'keep' });
-	assert.ok(read(root, 'coding-standards/company/README.md').includes('company sync --root <your-project>'));
+	assert.ok(read(root, '.claude/skills/coding-standards/company/README.md').includes('company sync --root <your-project>'));
 });
 
 // ---- third round: README line and repeat sync ----
@@ -401,9 +401,9 @@ t('the company README shows the full sync command, and syncing twice in auto mod
 	const co = makeRichCompany(); const dir = path.join(co, 'docs'); const lib = makeLibrary(); const root = tmp();
 	doInstall({ library: lib, root, tool: 'claude', skills: ['handover'], standards: true, contextCode: 'none' });
 	c.doCompanySync({ library: lib, root, tool: 'claude', companyFrom: dir, companyDefaults: 'auto' });
-	assert.ok(read(root, 'coding-standards/company/README.md').includes('node <ai-dev-kit>/skills/meta/install-kit.cli.js company sync --root <your-project>'));
-	const once = read(root, 'CLAUDE.md'); const listing = fs.readdirSync(path.join(root, 'coding-standards')).sort();
+	assert.ok(read(root, '.claude/skills/coding-standards/company/README.md').includes('node <ai-dev-kit>/skills/meta/install-kit.cli.js company sync --root <your-project>'));
+	const once = read(root, 'CLAUDE.md'); const listing = fs.readdirSync(path.join(root, '.claude/skills/coding-standards')).sort();
 	c.doCompanySync({ library: lib, root, tool: 'claude', companyFrom: dir, companyDefaults: 'auto' });
 	assert.strictEqual(read(root, 'CLAUDE.md'), once, 'a second identical sync leaves the protocol file alone');
-	assert.deepStrictEqual(fs.readdirSync(path.join(root, 'coding-standards')).sort(), listing);
+	assert.deepStrictEqual(fs.readdirSync(path.join(root, '.claude/skills/coding-standards')).sort(), listing);
 });

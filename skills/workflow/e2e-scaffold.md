@@ -10,8 +10,7 @@ setup that never changes. This skill scaffolds the reusable layer — config, fi
 a smoke test — once per project. After that, new coverage is a few lines against
 existing fixtures/Page Objects, not a new script.
 
-Pairs with `coding-standards/qa/e2e-testing.md` (RULE QA-E2E-01–05) if the standards
-system is installed — that file is the *rule*, this skill is the *scaffold* that makes
+Pairs with `coding-standards/qa/e2e-testing.md` (RULE QA-E2E-01–05) if installed — that file is the *rule*, this skill is the *scaffold* that makes
 following it the path of least resistance. Works standalone if standards aren't installed.
 
 ## Self-improvement (do this first and last)
@@ -52,7 +51,7 @@ overwrites an existing file without `--force`. Keep the fixtures file to **unive
 concerns only** — no feature-specific selectors, no guessed Page Object methods.
 
 If `coding-standards/qa/e2e-testing.md` is installed, it needs no edits. If the project
-has no coding-standards system, briefly note to the user that RULE QA-E2E-01–05's
+has no coding-standards system, note that RULE QA-E2E-01–05's
 discipline (specs updated in the same commit as the behaviour they cover, never left
 stale-but-green) still applies even without the file.
 

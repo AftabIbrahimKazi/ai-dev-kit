@@ -1,15 +1,10 @@
 {
   "name": "ai-dev-kit-mods",
-  "description": "Optional Claude Code mods for the ai-dev-kit: token ledger, commit and edit guards, standards checks, a debugging reminder, output compaction. Mods that need more than a few rules run a tool-agnostic script from a skill.",
+  "description": "Optional Claude Code mods for the ai-dev-kit: commit and edit guards, standards checks, a debugging reminder, output compaction. Mods that need more than a few rules run a tool-agnostic script from a skill.",
   "owner": {
     "name": "Aftab Ibrahim Kazi"
   },
   "plugins": [
-    {
-      "name": "budget-ledger",
-      "source": "./budget-ledger",
-      "description": "Logs real token usage, cost, cache and tool-result sizes per turn, one file per session; adds /budget. Observes only."
-    },
     {
       "name": "precommit-gate",
       "source": "./precommit-gate",

@@ -62,7 +62,16 @@ const toSlash = (p: string): string => p.split(path.sep).join('/');
 const strip = (s: string): string => s.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[([^\]]+)\]\([^)]*\)/g, '$1').replace(/[`*_]/g, '').replace(/\s+/g, ' ').trim();
 const clip = (s: string, n: number): string => (s.length > n ? s.slice(0, n - 1).trimEnd() + '…' : s);
 
-export function companyDir(root: string): string { return path.join(root, 'coding-standards', COMPANY_DIR); }
+// The standards sit inside the coding-standards skill (<skill-root>/coding-standards/); older installs kept a project-level folder.
+export function stdRel(root: string): string {
+  try {
+    const m = JSON.parse(fs.readFileSync(path.join(root, '.ai-dev-kit.json'), 'utf8')) as { skillRoot?: string };
+    if (m.skillRoot) return m.skillRoot.replace(/\\/g, '/').replace(/\/+$/, '') + '/coding-standards';
+  } catch { /* no manifest yet */ }
+  return fs.existsSync(path.join(root, 'coding-standards')) ? 'coding-standards' : '.claude/skills/coding-standards';
+}
+const px = (root: string, t: string): string => t.replace(/(?<![\w./@-])coding-standards\//g, () => stdRel(root) + '/');
+export function companyDir(root: string): string { return path.join(root, stdRel(root), COMPANY_DIR); }
 
 export const COMPANY_README = `${README_MARK}
 # Company standards
@@ -432,19 +441,19 @@ export function isOmitted(rel: string, omit: string[] | undefined): boolean {
 function writeGenerated(root: string, manifest: Manifest, docs: DocEntry[], routes: Route[], mode: DefaultsMode, dropped: string[], other: number): { written: string[]; skill: string | null } {
   const written: string[] = [];
   const dir = companyDir(root);
-  fs.writeFileSync(path.join(dir, 'INDEX.md'), buildIndex(docs, routes, mode, dropped, other, manifest.signature?.alias));
+  fs.writeFileSync(path.join(dir, 'INDEX.md'), px(root, buildIndex(docs, routes, mode, dropped, other, manifest.signature?.alias)));
   written.push('coding-standards/company/INDEX.md');
   let skill: string | null = null;
   if (manifest.skillRoot) {
     skill = `${manifest.skillRoot}/company-standards/SKILL.md`;
     fs.mkdirSync(path.join(root, path.dirname(skill)), { recursive: true });
-    fs.writeFileSync(path.join(root, skill), buildSkill(docs));
+    fs.writeFileSync(path.join(root, skill), px(root, buildSkill(docs)));
     written.push(skill);
   }
   const protocol = manifest.protocolFile || 'CLAUDE.md';
   const abs = path.join(root, protocol);
   const body = fs.existsSync(abs) ? fs.readFileSync(abs, 'utf8') : `# ${protocol}\n`;
-  fs.writeFileSync(abs, upsertBlock(body, protocolBlock(mode, dropped, manifest.signature?.alias)));
+  fs.writeFileSync(abs, upsertBlock(body, px(root, protocolBlock(mode, dropped, manifest.signature?.alias))));
   written.push(`${protocol} (marked "Company Standards" block)`);
   if (ensureCxBlock(root, protocol, manifest.contextCode ?? undefined)) written.push(`${protocol} (marked CX rule block)`);
   return { written, skill };
@@ -456,7 +465,7 @@ export function doCompanySync(args: CompanyArgs): CompanyResult {
   const prev = manifest.company as CompanyRecord | undefined;
   const mode: DefaultsMode = args.companyDefaults || prev?.mode || 'keep';
   const dir = companyDir(root);
-  const stds = path.join(root, 'coding-standards');
+  const stds = path.join(root, stdRel(root));
   const notes: string[] = [];
   if (!args.companyDefaults && !prev) notes.push('--company-defaults not given: "keep" assumed (the kit defaults stay installed)');
   if (args.companyFrom) {
@@ -466,7 +475,7 @@ export function doCompanySync(args: CompanyArgs): CompanyResult {
   }
   if (args.dryRun) return dryRunSync(args, mode, prev, notes);
   fs.mkdirSync(dir, { recursive: true });
-  if (!fs.existsSync(path.join(dir, 'README.md'))) fs.writeFileSync(path.join(dir, 'README.md'), COMPANY_README);
+  if (!fs.existsSync(path.join(dir, 'README.md'))) fs.writeFileSync(path.join(dir, 'README.md'), px(root, COMPANY_README));
   if (args.companyFrom) {
     const st = { copied: 0, skipped: [] as string[] };
     copyTree(path.resolve(args.companyFrom), dir, !!args.force, st);
@@ -532,7 +541,7 @@ function dryRunSync(args: CompanyArgs, mode: DefaultsMode, prev: CompanyRecord |
   const routes = importRoutes(docs, src);
   const findings = mode === 'auto' && docs.length ? detectOverlap(docs) : undefined;
   const dropped = mode === 'drop' ? ['*'] : findings ? findings.filter((f) => f.drop).map((f) => f.key) : mode === 'keep' ? [] : prev?.dropped ?? [];
-  const stds = path.join(args.root!, 'coding-standards');
+  const stds = path.join(args.root!, stdRel(args.root!));
   const prefixes = dropped.includes('*') ? ['*'] : dropped.flatMap((k) => DISCIPLINES[k]?.files ?? []);
   const gone = fs.existsSync(stds) && prefixes.length ? [...walkFiles(stds)].map((f) => toSlash(path.relative(stds, f))).filter((rel) => isOmitted(rel, prefixes)).length : 0;
   notes.unshift('dry run: nothing was written');
@@ -570,7 +579,7 @@ export function doCompanyRemove(args: CompanyArgs): CompanyRemoveResult {
   const manifest = readManifest(root);
   const rec = manifest.company as CompanyRecord | undefined;
   const out: CompanyRemoveResult = { removed: [], restored: [], kept: [] };
-  const stds = path.join(root, 'coding-standards');
+  const stds = path.join(root, stdRel(root));
   const dir = companyDir(root);
   if (!rec && !fs.existsSync(dir)) { out.kept.push('no company standards found: nothing to remove'); return out; }
   if (args.dryRun) {

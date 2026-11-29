@@ -16,7 +16,7 @@ description: Opt-in. Use to prove a project rule with a check shown to fail when
       "mutate": { "file": "src/charge.js", "find": "if (seen.has(id)) return false;", "replace": "" } }]
    ```
    `check` is any command that exits 0 when the rule holds. `mutate` is a small edit that breaks the rule: `find` text is replaced by `replace`.
-3. Type `/invariants run` (or `node <skill-root>/invariants/cli.js run`) and press Enter.
+3. Type `/audit invariants run` (or `node <skill-root>/invariants/cli.js run`) and press Enter.
 4. `PASS` means green on the code and red when broken. Anything else is explained below.
 
 ## Reading the result
@@ -33,7 +33,7 @@ description: Opt-in. Use to prove a project rule with a check shown to fail when
 
 | Command | Does |
 |---|---|
-| (no command) | Runs `run`, `probe` and `stale` in one report. This is what `/invariants` does. |
+| (no command) | Runs `run`, `probe` and `stale` in one report. This is what `/audit invariants` does. |
 | `probe [--target F] [--max N]` | Auto-generates mutants (flipped comparisons, `&&`/`||`, defaults, exit codes) of each covered `.js` file and runs every rule that covers it. A `SURVIVED file:line op` is a spot no rule notices. Skips comments, strings, regex and compiler helper code. Add `file:line:op` to `invariants/probe-ignore.json` to hide a harmless one. Exit 1 on a survivor. |
 | `run [--id ID] [--json]` | Runs checks and mutations. Exit 1 on `FAIL`, `VACUOUS` or `BADMUTATION`. |
 | `stamp [--id ID]` | Runs, then records the current commit as `verified` for rules that fully passed. |

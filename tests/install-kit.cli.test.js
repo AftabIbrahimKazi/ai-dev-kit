@@ -114,7 +114,7 @@ t('install with --standards copies coding-standards and creates a filled session
   const lib = makeLibrary();
   const target = tmp();
   doInstall({ library: lib, root: target, tool: 'claude', skills: ['handover'], standards: true, contextCode: 'X7' });
-  assert.ok(fs.existsSync(path.join(target, 'coding-standards/index.md')));
+  assert.ok(fs.existsSync(path.join(target, '.claude/skills/coding-standards/index.md')));
   const body = fs.readFileSync(path.join(target, 'CLAUDE.md'), 'utf8');
   assert.ok(!/Template preamble line/.test(body));
   assert.match(body, /\| Context code \| X7 \|/);
@@ -260,7 +260,7 @@ t('uninstall leaves coding-standards and the session-protocol file alone unless 
   const target = tmp();
   doInstall({ library: lib, root: target, tool: 'claude', skills: ['handover'], standards: true, contextCode: 'X7' });
   doUninstall({ root: target, skills: ['handover'] });
-  assert.ok(fs.existsSync(path.join(target, 'coding-standards/index.md')));
+  assert.ok(fs.existsSync(path.join(target, '.claude/skills/coding-standards/index.md')));
   assert.ok(fs.existsSync(path.join(target, 'CLAUDE.md')));
 });
 
@@ -269,18 +269,18 @@ t('uninstall --remove-standards removes coding-standards but still never deletes
   const target = tmp();
   doInstall({ library: lib, root: target, tool: 'claude', skills: ['handover'], standards: true, contextCode: 'X7' });
   doUninstall({ root: target, skills: ['handover'], removeStandards: true });
-  assert.ok(!fs.existsSync(path.join(target, 'coding-standards')));
+  assert.ok(!fs.existsSync(path.join(target, '.claude/skills/coding-standards')));
   assert.ok(fs.existsSync(path.join(target, 'CLAUDE.md')));
 });
 
-t('archive moves a manifested skill into skills-archive/, drops the shield, and updates the manifest', () => {
+t('archive moves a manifested skill into archived-skills/, drops the shield, and updates the manifest', () => {
   const lib = makeLibrary();
   const target = tmp();
   doInstall({ library: lib, root: target, tool: 'claude', skills: ['handover', 'session-budget'] });
   const res = doArchive({ root: target, skills: ['session-budget'] });
   assert.deepStrictEqual(res.archived.filter((a) => !a.startsWith('(')), ['session-budget']);
   assert.ok(!fs.existsSync(path.join(target, '.claude/skills/session-budget')));
-  assert.ok(fs.existsSync(path.join(target, '.claude/skills-archive/session-budget/SKILL.md')));
+  assert.ok(fs.existsSync(path.join(target, '.claude/archived-skills/session-budget/SKILL.md')));
   assert.ok(!fs.existsSync(path.join(target, '.claude/skills/package.json')));
   const manifest = readManifest(target);
   assert.ok(!manifest.skills['session-budget']);
@@ -297,7 +297,7 @@ t('unarchive restores a skill and reinstates the shield if it needs one', () => 
   assert.deepStrictEqual(res.restored, ['session-budget']);
   assert.ok(fs.existsSync(path.join(target, '.claude/skills/session-budget/compact.js')));
   assert.ok(fs.existsSync(path.join(target, '.claude/skills/package.json')));
-  assert.ok(!fs.existsSync(path.join(target, '.claude/skills-archive/session-budget')));
+  assert.ok(!fs.existsSync(path.join(target, '.claude/archived-skills/session-budget')));
   const manifest = readManifest(target);
   assert.ok(manifest.skills['session-budget']);
   assert.ok(!manifest.archived['session-budget']);
@@ -312,7 +312,7 @@ t('archive --all only touches currently-installed (not already-archived) skills,
   assert.ok(res.archived.includes('handover'));
   assert.ok(res.archived.includes('session-budget'));
   assert.ok(fs.existsSync(path.join(target, '.claude/skills/hand-authored')));
-  assert.ok(fs.existsSync(path.join(target, '.claude/skills-archive/handover/SKILL.md')));
+  assert.ok(fs.existsSync(path.join(target, '.claude/archived-skills/handover/SKILL.md')));
 });
 
 t('unarchive an unknown name is reported and left alone rather than guessed at', () => {
@@ -382,29 +382,14 @@ t('detectStackSignals finds nothing in an empty project', () => {
   assert.deepStrictEqual(detectStackSignals(tmp(), 'claude'), []);
 });
 
-t('detectStackSignals matches three.js from a package.json dependency', () => {
-  const root = tmp();
-  write(root, 'package.json', JSON.stringify({ dependencies: { three: '^0.160.0' } }));
-  const matches = detectStackSignals(root, 'claude');
-  assert.strictEqual(matches.length, 1);
-  assert.strictEqual(matches[0].name, 'threejs-scene');
-  assert.match(matches[0].evidence, /package\.json/);
-});
-
-t('detectStackSignals matches Astro from a config file even with no package.json', () => {
-  const root = tmp();
-  write(root, 'astro.config.mjs', 'export default {};\n');
-  const matches = detectStackSignals(root, 'claude');
-  assert.deepStrictEqual(matches.map((m) => m.name), ['astro-page']);
-  assert.match(matches[0].evidence, /astro\.config\.mjs/);
-});
-
-t('detectStackSignals matches Astro from the dependency when there is no config file', () => {
-  const root = tmp();
-  write(root, 'package.json', JSON.stringify({ devDependencies: { astro: '^5.0.0' } }));
-  const matches = detectStackSignals(root, 'claude');
-  assert.deepStrictEqual(matches.map((m) => m.name), ['astro-page']);
-  assert.match(matches[0].evidence, /package\.json/);
+t('detectStackSignals no longer pins skills for three.js or Astro (Claude handles both without a skill)', () => {
+  const three = tmp();
+  write(three, 'package.json', JSON.stringify({ dependencies: { three: '^0.160.0' } }));
+  assert.deepStrictEqual(detectStackSignals(three, 'claude'), []);
+  const astro = tmp();
+  write(astro, 'astro.config.mjs', 'export default {};');
+  write(astro, 'package.json', JSON.stringify({ devDependencies: { astro: '^5.0.0' } }));
+  assert.deepStrictEqual(detectStackSignals(astro, 'claude'), []);
 });
 
 t('detectStackSignals matches Shopify from shopify.theme.toml', () => {
@@ -433,7 +418,7 @@ t('detectStackSignals only matches hooks-enforcement for the claude tool, and on
 });
 
 t('STACK_PRESETS has no row for a stack without a real skill or coding-standards gap note', () => {
-  assert.deepStrictEqual(STACK_PRESETS.astro.skills, ['astro-page']);
+  assert.deepStrictEqual(STACK_PRESETS.astro.skills, []);
   assert.strictEqual(STACK_PRESETS.astro.gap, undefined);
   assert.deepStrictEqual(STACK_PRESETS.nextjs.skills, []);
   assert.ok(STACK_PRESETS.nextjs.gap);
@@ -554,14 +539,15 @@ t('installStandards against the real CLAUDE.example.md resolves the script stand
   });
   assert.ok(result.protocolCreated);
   const body = fs.readFileSync(path.join(target, 'CLAUDE.md'), 'utf8');
-  assert.match(body, /\| Script standard \| `coding-standards\/ts-standards\.md` \|/);
-  assert.match(body, /\| CSS standard \| `coding-standards\/css-standards\.md` \|/);
+  assert.match(body, /\| Script standard \| `ts-standards\.md` \|/);
+  assert.match(body, /\| CSS standard \| `css-standards\.md` \|/);
   assert.match(body, /\| HTML standard \|/);
   assert.match(body, /\| Git standard \|/);
   assert.ok(!/\| Versioning standard \|/.test(body));
   assert.ok(!/\| SEO standard \|/.test(body));
   assert.ok(!/\| QA standard \|/.test(body));
-  assert.match(body, /\| Framework \| `coding-standards\/frameworks\/\[framework\]\.md`/);
+  assert.ok(!/\| Framework \|/.test(body), 'an unfilled Framework row is left out of the installed file');
+  assert.ok(body.length <= 2000, 'the installed protocol file stays within its 2,000-character budget (' + body.length + ')');
 });
 
 t('the Design standard row is pruned unless design is active, and kept when it is', () => {
@@ -595,7 +581,7 @@ t('update --all refreshes an archived skill in place and keeps it archived', () 
   const { lib, target } = archivedProject();
   write(lib, 'skills/workflow/role-session.md', '---\nname: role-session\n---\n# role-session v2\n');
   doUpdate({ library: lib, root: target, all: true, skills: [] });
-  const body = fs.readFileSync(path.join(target, '.claude', 'skills-archive', 'role-session', 'SKILL.md'), 'utf8');
+  const body = fs.readFileSync(path.join(target, '.claude', 'archived-skills', 'role-session', 'SKILL.md'), 'utf8');
   assert.ok(body.includes('v2'));
   assert.ok(!fs.existsSync(path.join(target, '.claude', 'skills', 'role-session')));
   assert.ok(readManifest(target).archived['role-session']);
@@ -604,8 +590,8 @@ t('update --all refreshes an archived skill in place and keeps it archived', () 
 t('uninstall --all removes an archived skill and the empty archive folder', () => {
   const { target } = archivedProject();
   const res = doUninstall({ root: target, all: true, skills: [] });
-  assert.ok(res.removed.some((r) => r.endsWith('skills-archive/role-session')));
-  assert.ok(!fs.existsSync(path.join(target, '.claude', 'skills-archive')));
+  assert.ok(res.removed.some((r) => r.endsWith('archived-skills/role-session')));
+  assert.ok(!fs.existsSync(path.join(target, '.claude', 'archived-skills')));
   assert.deepStrictEqual(readManifest(target).archived, {});
 });
 
@@ -613,7 +599,7 @@ t('installing a skill that is archived makes it active and drops the archive cop
   const { lib, target } = archivedProject();
   doInstall({ library: lib, root: target, tool: 'claude', skills: ['role-session'] });
   assert.ok(fs.existsSync(path.join(target, '.claude', 'skills', 'role-session', 'SKILL.md')));
-  assert.ok(!fs.existsSync(path.join(target, '.claude', 'skills-archive', 'role-session')));
+  assert.ok(!fs.existsSync(path.join(target, '.claude', 'archived-skills', 'role-session')));
   assert.deepStrictEqual(readManifest(target).archived, {});
 });
 
@@ -793,6 +779,14 @@ t('every real command resolves to a skill or has a fallback entry', () => {
   for (const n of ['next', 'audit', 'version-bump', 'kit', 'eta', 'wrap-up']) assert.ok(names.includes(n), n);
   assert.strictEqual(cmds.find((c) => c.name === 'audit').needs, 'code-audit');
   assert.strictEqual(cmds.find((c) => c.name === 'kit').needs, 'skill-scope'); // its lookup script ships with skill-scope, like /next
+});
+
+t('a multi-kind command (/audit) lists every skill it can use and installs when any one of them is present', () => {
+  const { listCommands } = require('../skills/meta/install-kit.cli.js');
+  const cmds = listCommands(path.join(__dirname, '..'));
+  const audit = cmds.find((c) => c.name === 'audit');
+  for (const n of ['code-audit', 'security-audit', 'implicit-state-audit', 'memory-gardener', 'invariants', 'modern-web']) assert.ok(audit.needsAny.includes(n), n);
+  assert.deepStrictEqual(cmds.find((c) => c.name === 'figma').needsAny, ['figma-code']);
 });
 
 // ---- What's new: CHANGELOG sections newer than the project's lastSeen ----

@@ -34,6 +34,7 @@ t('--set saves, --status reports, --off clears', () => {
   const { home, env } = sandbox();
   assert.ok(run(env, '', '--set', 'male', 'junior').stdout.includes('Leo (male, novice)'));
   assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(home, '.claude', 'personality.json'), 'utf8')), { gender: 'male', level: 'novice' });
+  run(env, '', '--everywhere', 'on');
   assert.ok(run(env, '', '--status').stdout.includes('Leo'));
   assert.ok(run(env, '', '--off').stdout.includes('off'));
   assert.ok(run(env, '', '--status').stdout.includes('off'));
@@ -65,6 +66,7 @@ t('a project choice overrides the user choice', () => {
 t('a persona file in ~/.claude/personas replaces the built-in one', () => {
   const { home, env } = sandbox();
   run(env, '', '--set', 'female', 'pro');
+  run(env, '', '--everywhere', 'on');
   fs.mkdirSync(path.join(home, '.claude', 'personas'), { recursive: true });
   fs.writeFileSync(path.join(home, '.claude', 'personas', 'female-pro.md'), '# Custom — speak like a pirate');
   const ctx = JSON.parse(run(env, '{}').stdout).hookSpecificOutput.additionalContext;
@@ -94,6 +96,7 @@ t('the installed copy works for its persona and refuses the ones it does not hol
   const to = path.join(home, 'addons');
   setup(env, '--install', 'male-mid', '--to', to);
   const inst = path.join(to, 'inject.js');
+  spawnSync(process.execPath, [inst, '--everywhere', 'on'], { env, encoding: 'utf8' });
   const ctx = JSON.parse(spawnSync(process.execPath, [inst], { env, input: '{}', encoding: 'utf8' }).stdout).hookSpecificOutput.additionalContext;
   assert.ok(ctx.includes('Jonas'));
   const r = spawnSync(process.execPath, [inst, '--set', 'female', 'pro'], { env, encoding: 'utf8' }).stdout;
@@ -115,6 +118,7 @@ t('custom writes an editable starter, then injects it', () => {
   assert.ok(fs.readFileSync(f, 'utf8').includes('Your persona'));
   fs.writeFileSync(f, '# Captain — speak briefly like a ship captain\n\nShort orders only.');
   const inst = path.join(home, 'addons', 'inject.js');
+  spawnSync(process.execPath, [inst, '--everywhere', 'on'], { env, encoding: 'utf8' });
   assert.ok(spawnSync(process.execPath, [inst, '--status'], { env, encoding: 'utf8' }).stdout.includes('Captain (custom)'));
   assert.ok(JSON.parse(spawnSync(process.execPath, [inst], { env, input: '{}', encoding: 'utf8' }).stdout).hookSpecificOutput.additionalContext.includes('ship captain'));
 });
@@ -124,4 +128,31 @@ t('custom copies a given file and refuses a missing one', () => {
   assert.ok(setup(env, '--install', 'custom', '--file', mine).stdout.includes('custom persona at'));
   assert.strictEqual(fs.readFileSync(path.join(home, '.claude', 'personas', 'custom.md'), 'utf8'), '# Zed — plain and brief');
   assert.ok(setup(env, '--install', 'custom', '--file', path.join(home, 'none.md')).stdout.includes('missing or empty'));
+});
+
+t('a global choice costs nothing: the hook is silent until a project opts in', () => {
+  const { home, env } = sandbox();
+  run(env, '', '--set', 'female', 'pro');
+  assert.strictEqual(run(env, '{}').stdout, '');
+  assert.ok(run(env, '', '--status').stdout.includes('silent here'));
+  const proj = fs.mkdtempSync(path.join(os.tmpdir(), 'perp-'));
+  const here = (...a) => spawnSync(process.execPath, [SCRIPT, ...a], { env, cwd: proj, input: '{}', encoding: 'utf8' });
+  assert.ok(here('--project', 'on').stdout.includes('Vera'));
+  assert.ok(fs.existsSync(path.join(proj, '.claude', 'personality.json')));
+  assert.ok(JSON.parse(here().stdout).hookSpecificOutput.additionalContext.includes('Wording only'));
+  assert.strictEqual(run(env, '{}').stdout, '', 'a project that did not opt in stays silent');
+  here('--project', 'off');
+  assert.strictEqual(here().stdout, '');
+  void home;
+});
+t('--everywhere on injects in every project, off goes silent again, and --set keeps the switch', () => {
+  const { env } = sandbox();
+  assert.ok(run(env, '', '--everywhere', 'on').stdout.includes('no persona chosen'));
+  run(env, '', '--set', 'male', 'pro');
+  run(env, '', '--everywhere', 'on');
+  assert.ok(run(env, '{}').stdout.includes('additionalContext'));
+  run(env, '', '--set', 'male', 'mid');
+  assert.ok(run(env, '{}').stdout.includes('Jonas') || run(env, '{}').stdout.includes('additionalContext'));
+  run(env, '', '--everywhere', 'off');
+  assert.strictEqual(run(env, '{}').stdout, '');
 });

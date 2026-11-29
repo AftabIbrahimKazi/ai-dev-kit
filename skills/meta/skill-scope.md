@@ -42,8 +42,6 @@ Each fires on a task-agnostic event or is the mechanism doing the classifying it
 ### Permanent-pinned — conditional (install-kit scans for the signal shown, pins on match)
 | Skill | Signal to scan for |
 |---|---|
-| `threejs-scene` | `three` in package.json dependencies |
-| `astro-page` | `astro.config.*` present, `astro` dependency |
 | `strata-css` | Strata reference in package.json/CSS imports |
 | `triforge` | `@triforge/*` dependency |
 | `shopify-toolkit-install` + its pulled-in Shopify skills | Shopify theme structure (`shopify.theme.toml`, `sections/`, `snippets/`), `.shopifycli` |
@@ -56,9 +54,9 @@ Each fires on a task-agnostic event or is the mechanism doing the classifying it
 Re-scan trigger: only if the project's actual stack changes — never per-task or per-session.
 
 ### Per-session archivable (user-triggered only: `/next`, `/archive`, `/unarchive`)
-The set and each skill's trigger words live in `skill-scope.triggers.json` (single source; `tests/skill-scope.auto.test.js` fails if this list and the file disagree). `skill-scope.auto.js` archives them all at session start, restores one when a message contains its trigger word, and `/next <task>` does both by hand. The user's explicit word still wins: `--keep a,b` forces skills on. `/next` writes files, so run it outside plan mode: in plan mode its shell step failed once with "classifier gave no verdict" and nothing was queued (cause unconfirmed, plan mode was the only difference seen).
+The set and each skill's trigger words live in `skill-scope.triggers.json` (single source). `skill-scope.auto.js` archives them all at session start, restores one when a message contains its trigger word, and `/next <task>` does both by hand. The user's explicit word still wins: `--keep a,b` forces skills on. `/next` writes files, so run it outside plan mode: in plan mode its shell step failed once with "classifier gave no verdict" and nothing was queued (cause unconfirmed, plan mode was the only difference seen).
 
-`perf-audit`, `code-audit`, `security-audit`, `ui-design`, `ux-theory`, `resolve-conflicts`, `responsive-check`, `optimize-assets`, `version-bump`, `role-session`, `e2e-scaffold`, `memory-gardener`, `skill-ablation`, `skill-writer`, `mod-writer`, `command-writer`, `cli-writer`, `readme-writer`, `implicit-state-audit`, `fable-5-1`, `haiku-5-5`, `opus-5-5`, `sonnet-5-5`, `claude-all-models`, `triforge`, `strata-css`, `threejs-scene`, `astro-page`, `shopify-toolkit-install`, `opencode-all-models`
+The full set is the keys of `skill-scope.triggers.json`; list it with `node <skill-root>/skill-scope/auto.js status` (no copy is kept here, so it cannot drift).
 
 **Manual-only skills** carry `disable-model-invocation: true`: `skill-writer`, `mod-writer`, `command-writer`, `cli-writer`, `skill-ablation` and the previous-generation model protocols (`opus-4-8`, `sonnet-5`, `opus-5`, `fable-5`, `haiku-4-5`, `opus-as-fable`). They are absent from the model's skill list (about 50 tokens each saved per turn) and run only when the user types `/<name>`. Measured with `/context`.
 
@@ -73,7 +71,7 @@ Each fires only on a specific task instance nameable in a next-task line, not a 
 
 `mcp-manager` is the opt-in router for every MCP server: one skill, one companion file per server, chosen individually in its own setup interview. Adding a server never adds a skill or a classification row.
 
-`mod-setup` is the same for Claude Code mods (`compat: claude-code-only`): one skill, one folder per mod under `mods/`, each chosen individually after a review of what it touches. Adding a mod adds no skill and no classification row. Four mods run an engine script, a companion of a universal skill that installs with it: `precommit-gate` (`pre-commit`), `edit-check` (`pre-merge-gate`), `budget-ledger`'s `/budget` (`session-budget`), `output-compact` (`session-budget`'s `compact.js`) and `feature-usage`'s `/kit-usage report` (`session-budget`'s `usage.js`). `guard`, `debug-nudge`, `standards-chain`, `eta-nudge`, `design-audit-offer`, `marker-guard` and `aiignore-guard` carry their own rules and need no engine.
+`mod-setup` is the same for Claude Code mods (`compat: claude-code-only`): one skill, one folder per mod under `mods/`, each chosen individually after a review of what it touches. Adding a mod adds no skill and no classification row. Four mods run an engine script, a companion of a universal skill that installs with it: `precommit-gate` (`pre-commit`), `edit-check` (`pre-merge-gate`), `output-compact` (`session-budget`'s `compact.js`) and `feature-usage`'s `/kit-usage report` (`session-budget`'s `usage.js`). `guard`, `debug-nudge`, `standards-chain`, `eta-nudge`, `design-audit-offer`, `marker-guard` and `aiignore-guard` carry their own rules and need no engine.
 
 `misfire-log` is a standalone logging aid (one gitignored file, two scripts) — it needs no key and no service, and nothing else in the kit depends on it or degrades if it's absent.
 
@@ -88,7 +86,7 @@ A role is a named job (frontend, backend, fullstack, qa, seo, devops, security, 
 ## Mechanism split (who actually moves files, and where the override hook lives)
 
 - **install-kit**, at install or explicit re-detect: installs all universal Permanent-pinned skills unconditionally; scans for conditional-pinned signals and installs matches, citing the signal found; asks once for anything not file-observable. Before finalizing, asks the user for any explicit overrides ("also always pin X" / "never pin Y even though the scan matched") and records them.
-- **skill-scope.auto**, typed only (`/next <task>`, `/archive`, `/unarchive`; any tool, never a hook, because automating it costs more than it saves): archives per-session-archivable skills the task doesn't name to `<tool-dir>/skills-archive/` and restores the ones it does. **handover** records the archived list + paths in `handover.md`. If the user explicitly states an override for that session ("keep `perf-audit` pinned this time even though it's not a perf task"), handover honors it and notes the override was explicit, not inferred.
+- **skill-scope.auto**, typed only (`/next <task>`, `/archive`, `/unarchive`; any tool, never a hook, because automating it costs more than it saves): archives per-session-archivable skills the task doesn't name to `<tool-dir>/archived-skills/` and restores the ones it does. **handover** records the archived list + paths in `handover.md`. If the user explicitly states an override for that session ("keep `perf-audit` pinned this time even though it's not a perf task"), handover honors it and notes the override was explicit, not inferred.
 - **Opt-in addons** own their own setup — install-kit and handover never ask an addon's configuration questions on its behalf; they only route the request to that addon's own Setup section.
 
 Neither mechanism silently second-guesses the other, and neither silently second-guesses a user's explicit statement.

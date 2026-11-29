@@ -5,7 +5,7 @@ description: Designing a new page, screen or component from scratch with no desi
 
 # UI Design — Decide What to Make
 
-`coding-standards` keeps the code clean; this skill decides what the UI should be. The laws are `coding-standards/design-standards.md` (DES-01–15). This file is the process. Adapted from Hallmark (Nutlope/hallmark, MIT; see CREDITS.md).
+`coding-standards` keeps the code clean; this skill decides what the UI should be. The laws are `coding-standards/design-standards.md` (DES-01–15). Adapted from Hallmark (Nutlope/hallmark, MIT; see CREDITS.md).
 
 ## Learnings
 Apply `learnings.md` if the `learnings-inject` mod supplied it (never search). At end, add one dated bullet only for a new, non-obvious lesson (a tell that slipped through, a direction that worked for a category, a question the user always answered the same way); merge, don't duplicate.

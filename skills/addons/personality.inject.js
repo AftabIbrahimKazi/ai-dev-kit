@@ -3,6 +3,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.label = exports.gender = exports.level = exports.NAMES = void 0;
 exports.choice = choice;
+exports.active = active;
 exports.build = build;
 // Personality add-on: sets how Claude phrases its replies. Six built-in personas, three per gender, one per skill
 // level (novice, mid, pro). As a SessionStart hook it prints the chosen persona as extra context, so the style holds
@@ -12,8 +13,11 @@ exports.build = build;
 //   node personality.inject.js                    SessionStart-hook mode (stdin = hook JSON)
 //   node personality.inject.js --set female|male novice|mid|pro   choose (aliases: junior, jr, senior, high)
 //   node personality.inject.js --set custom       use ~/.claude/personas/custom.md
+//   node personality.inject.js --project on|off  use the persona in THIS project only (writes <project>/.claude/personality.json)
+//   node personality.inject.js --everywhere on|off  also use it in every project (costs the persona text in each session)
 //   node personality.inject.js --off | --status | --list | --show
-// Choice lives in ~/.claude/personality.json; <project>/.claude/personality.json overrides it for that project.
+// The choice is saved in ~/.claude/personality.json, but the hook stays SILENT (zero tokens) in a project until that project opts in
+// with --project on (or the user sets --everywhere on). A project file <project>/.claude/personality.json overrides the user choice there.
 // Make your own: put <gender>-<level>.md in ~/.claude/personas/ and it wins over the built-in one, or write custom.md.
 // An installed copy holds only the persona the user chose; --set refuses one that is not installed.
 const fs = require("node:fs");
@@ -48,6 +52,12 @@ const valid = (c) => {
 // project choice first, then the user's
 function choice(cwd) {
     return (cwd && valid(read(path.join(cwd, '.claude', 'personality.json')))) || valid(read(CONF));
+}
+// What the hook may inject: the project's own choice, or the user's when --everywhere is on. Otherwise nothing, so a global
+// install costs no tokens in a project that never asked for it.
+const everywhere = () => read(CONF)?.everywhere === true;
+function active(cwd) {
+    return (cwd && valid(read(path.join(cwd, '.claude', 'personality.json')))) || (everywhere() ? valid(read(CONF)) : null);
 }
 function personaText(c) {
     const file = c.custom ? 'custom.md' : `${c.gender}-${c.level}.md`;
@@ -94,8 +104,8 @@ function main(argv) {
             return;
         }
         fs.mkdirSync(HOME, { recursive: true });
-        fs.writeFileSync(CONF, JSON.stringify(c, null, 2) + '\n');
-        console.log(`personality: ${(0, exports.label)(c)}; applies from the next session`);
+        fs.writeFileSync(CONF, JSON.stringify(everywhere() ? { ...c, everywhere: true } : c, null, 2) + '\n');
+        console.log(`personality: ${(0, exports.label)(c)}; ${everywhere() ? 'applies from the next session' : 'saved, but silent until a project opts in: run --project on there (or --everywhere on)'}`);
         return;
     }
     if (a === '--off') {
@@ -106,13 +116,44 @@ function main(argv) {
         console.log('personality: off');
         return;
     }
+    if (a === '--project') {
+        const f = path.join(process.cwd(), '.claude', 'personality.json');
+        if (g === 'off') {
+            try {
+                fs.unlinkSync(f);
+            }
+            catch { /* already off */ }
+            console.log('personality: off for this project');
+            return;
+        }
+        const c = valid(read(CONF));
+        if (g !== 'on' || !c) {
+            console.log(g === 'on' ? 'no persona chosen yet: run --set first' : 'use --project on|off');
+            return;
+        }
+        fs.mkdirSync(path.dirname(f), { recursive: true });
+        fs.writeFileSync(f, JSON.stringify(c, null, 2) + '\n');
+        console.log(`personality: ${(0, exports.label)(c)} for this project; applies from the next session`);
+        return;
+    }
+    if (a === '--everywhere') {
+        const cur = read(CONF);
+        const c = valid(cur);
+        if ((g !== 'on' && g !== 'off') || !c) {
+            console.log(c ? 'use --everywhere on|off' : 'no persona chosen yet: run --set first');
+            return;
+        }
+        fs.writeFileSync(CONF, JSON.stringify(g === 'on' ? { ...c, everywhere: true } : c, null, 2) + '\n');
+        console.log(`personality: ${g === 'on' ? 'on in every project (costs the persona text in each session)' : 'silent except in projects that opt in'}`);
+        return;
+    }
     if (a === '--status') {
-        const c = choice(process.cwd());
-        console.log(c ? `personality: ${(0, exports.label)(c)}` : 'personality: off');
+        const c = active(process.cwd());
+        console.log(c ? `personality: ${(0, exports.label)(c)}` : (valid(read(CONF)) ? 'personality: silent here (this project has not opted in; --project on)' : 'personality: off'));
         return;
     }
     if (a === '--show') {
-        console.log(build(choice(process.cwd())) || 'personality: off');
+        console.log(build(active(process.cwd())) || 'personality: off');
         return;
     }
     // hook mode
@@ -123,7 +164,7 @@ function main(argv) {
             cwd = h.cwd;
     }
     catch { /* no hook input */ }
-    const text = build(choice(cwd));
+    const text = build(active(cwd));
     if (text)
         console.log(JSON.stringify({ hookSpecificOutput: { hookEventName: 'SessionStart', additionalContext: text } }));
 }

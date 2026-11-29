@@ -228,13 +228,13 @@ t('cli plan --standards: a Standards id must be a file, with or without .md, oth
   assert.strictEqual(cli(['plan', 'plan.md', '--standards', std], p, env).code, 0);
 });
 
-t('cli run: staged html or css is flagged for /modern-web, and a failed kernel says so and exits 1', () => {
+t('cli run: staged html or css is flagged for /audit modern, and a failed kernel says so and exits 1', () => {
   const p = project(), h = tmp(), d = tmp();
   const web = Object.assign({}, GOODANS, { '2': 'FILE: src/config.json\n```json\n{"name":"x","port":1}\n```\nFILE: src/page.html\n```html\n<!doctype html><html><body>hi</body></html>\n```\n' });
   const env = { AI_DEV_KIT_HOME: h, KAGGLE_RUNNER: fakeRunner(d, web), KAGGLE_API_TOKEN: 'KGAT_t' };
   cli(['setup', '--user', 'me'], p, env);
   const ok = cli(['run', 'plan.md', '--poll', '0'], p, env);
-  assert.ok(/web files staged: run \/modern-web /.test(ok.out), ok.out);
+  assert.ok(/web files staged: run \/audit modern /.test(ok.out), ok.out);
   const noweb = project(), h2 = tmp(), d2 = tmp();
   const env2 = { AI_DEV_KIT_HOME: h2, KAGGLE_RUNNER: fakeRunner(d2, GOODANS), KAGGLE_API_TOKEN: 'KGAT_t' };
   cli(['setup', '--user', 'me'], noweb, env2);

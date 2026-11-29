@@ -1,12 +1,40 @@
 # Changelog
 
+## 2026-11-30
+
+### Measured
+- Install profiles measured 2026-11-30 (published origin/main against this tree, empty folder, `install --yes --standards`): lean 13 pinned skills 3,470 to 2,182 always-on tokens (-37%); default 4,282 to 2,795 (-35%); full 5,958 to 4,377 (-27%). Method as before: characters of the always-loaded text divided by 4, times 1.5. The installed `CLAUDE.md` went from 5,366 to 1,963 characters on a default install.
+
+### Changed
+- The standards install inside the `coding-standards` skill folder (`<skill-root>/coding-standards/`) instead of a project-level `coding-standards/` folder. Installed markdown names them by short paths (relative inside the standards, full from the project root elsewhere), and every installed file is no longer than before. Scripts and the `standards-chain` mod look in the skill folder first and fall back to the old location, so existing installs keep working.
+- Install is clone-into-the-project, install, delete the clone. The README, `skills/README.md` and `install-kit.md` say so; nothing in an installed project points back at the clone.
+- The generated `CLAUDE.md` stays under 2,000 characters: rows still holding template placeholders are left out (the Context code row stays so `verify` can still flag a missing code), rules are stated once, and `CLAUDE.example.md` carries a budget note. The signature command adds its row when the table has none and removes it again.
+- Archived skills move to `<tool-dir>/archived-skills/` (an existing `skills-archive/` is still used when it is there).
+- `code-audit` loads at half the size: waivers, rule switches, `.aiignore` details and known limits moved to a `reference.md` opened on demand.
+- `install-kit.md` shrank by about 4,000 characters by moving tool detection, stack signals, script-standard detection, context-code candidates and skill pairings into the installer (`probe`, `install-kit.pairs.json`).
+- `skill-scope.md` no longer keeps a second copy of the archivable skill list (`skill-scope.triggers.json` is the single source).
+- `skill-hint` no longer hints `session-budget` on "token", "cost" or "budget": the skill covers output compaction and the feature-usage report, not token accounting.
+- `/audit` takes a kind (`code`, `security`, `state`, `stale`, `invariants`, `modern`, `plan`) and `/figma` a variant (`code`, `code|kit`, `kit`); the installer writes each merged command with only the kinds that are installed.
+
+### Added
+- `install-kit.cli.js probe`: a read-only report (JSON) of a project's tools, stack signals, script standard and context-code candidates, with pairing hints for `--skills`.
+- The installer creates an empty `handover.md` when `handover` is installed, the `project-context/` and `findings/` folders when the `project-context` add-on is, and the empty `archived-skills/` folder.
+- A spoken persona: with a persona chosen, a local Ollama model rewrites each reply for speech only; the chat and the token count are unchanged. The in-chat persona is opt-in per project.
+- `/untrack undo` and `show --all`; `version-bump` asset tags (`bump.js link|script|all`); `/ctx init|analyze`; `mcp-scope` for per-project MCP registration.
+
+### Removed
+- The `budget-ledger` mod, `session-budget/report.js` and its test (the per-turn numbers are in Claude Code's own transcripts, which `meta/usage-mine.js` reads), the `media-harness` and teardown add-ons, the `astro-page` and `threejs-scene` skills, and the single-purpose commands that `/audit` and `/figma` now cover.
+
+### Fixed
+- `verify` no longer rejects the standards folder when the `coding-standards` skill is not installed beside it.
+- A type error in `untrack.hide.ts` that stopped `tsc` from reporting clean.
+
 ## 2026-11-27
 
 ### Measured
 - Install profiles measured 2026-11-27 (published origin/main against this tree, empty folder, `install --yes --standards`): lean 13 pinned skills 3,197 to 3,227 always-on tokens; default 6,319 to 5,542 (-12%, 11 more skills archived); full 7,532 to 7,372. Table in the README under "What an install costs". Tokens are chars/4 x 1.5, no tokenizer.
 
-### Added- Fewer commands: `/teardown-film` and `/teardown-sound` are now modes of `/teardown` (`/teardown film status [<dir>]`, `/teardown film <dir> [--preview]`, `/teardown sound <dir>`, `/teardown sound measure <file.wav>`). The two add-ons stay separate (own scripts, tests and installs); `/teardown` hands the arguments to the sibling script and says so plainly when the add-on is not installed. `install-kit update` removes the two old command files from existing projects. Left as they are on purpose: `/archive` and `/unarchive` (the `skill-hint` mod installed in projects names `/unarchive`, so a rename would break old-mod and new-kit pairs), `/figma` and `/figma-code` (independent add-ons), and the unrelated toggles (`/quiet`, `/narration`, `/persona`, `/role`).
-
+### Added
 - `skill-scope/backends.js` (a `/device` companion): one read-only detector for the model back ends that answer on loopback now (Ollama, LM Studio, llama.cpp, Laya, the free router, with model names and whether web search is ready) and API key names; `/device` shows them as rows. Probes 127.0.0.1 only, 800 ms each, never prints a key value.
 - `web-search` saves the full hits to `~/.ai-dev-kit/search-cache/<id>.json` (24 hours, 40 entries) and the mod adds one line telling the model it can run `more <id> --hit <n>` or `more <id> --ask "<question>"`; the sifter is chosen once with `install-kit --web-search-sift router|off` (file `~/.ai-dev-kit/web-search.json`; `WEB_SEARCH_MODE` still overrides). A local 1.5B sifter is not offered: it failed as a distiller in the kit's earlier test.
 - Opt-in `web-search` add-on (`skills/addons/web-search.{md,cli}`) and mod (`mods/web-search`): the script posts one query to the free router's `/v1/search`, trims the hits in code (no model call) and prints a compact list; the mod answers WebSearch calls with it and falls through to Claude's own tool on any failure, no key, no hits or an `extended` search. Install with `install-kit mods --web-search on` (same pairing and verify rules as web-digest). Measured on Haiku, 3 questions x 2 runs: total cost -74%, answers right 6 of 6, wall time -15%, turns 16 to 20. Results are cut to the best sentences across all hits (27% less text than native search, same answers); `WEB_SEARCH_MODE=sift` (advanced, off) also lets a router model copy out only the relevant facts (70% less text, 3x slower). Details in `findings/2026-11-27-web-search.md`.
@@ -143,7 +171,7 @@
 ## 2026-11-10
 
 ### Fixed
-- `install-kit` now writes the slash commands of installed add-ons (`/diagram`, `/teardown`, `/teardown-film`, `/teardown-sound`, `/persona`, `/ctx`, `/figma`). Every add-on command was skipped on the assumption that the add-on's own setup writes it; only `narrate` does that (`/narration` stays with its `setup.js`). Found by installing the add-ons into a scratch project.
+- `install-kit` now writes the slash commands of installed add-ons (`/diagram`, `/persona`, `/ctx`, `/figma`). Every add-on command was skipped on the assumption that the add-on's own setup writes it; only `narrate` does that (`/narration` stays with its `setup.js`). Found by installing the add-ons into a scratch project.
 
 ### Added
 - Mod `session-journal`: after every turn a script appends one line (the ask, files edited, commands run with secrets scrubbed, failures) to `~/.ai-dev-kit/sessions/<project>/<first-launch>.jsonl`, outside the project and separate from `handover.md`. On compaction it passes the summarizer a capped digest of those facts; at session start it deletes journals idle 5 hours or more, and reading one for a digest resets its timer. No model call, no network, fails open. Measured: no token saving and no recall gain in a 5-prompt test (both arms 40/40 on hidden tests, 6/6 file recall, mean cost $1.61 without and $1.58 with), so it is a safety net for long sessions, not a saving.
@@ -153,7 +181,6 @@
 ### Added
 - The documentation site now has its own `site` branch, kept out of `main` so cloning the kit does not check it out. The README, CONTRIBUTING and the site README explain how to add it as a worktree and how it is deployed.
 - `RULE AI-20` (keep the shell at the project root): a successful `cd` into a subfolder carries into later commands, so the installed slash commands, which call `node .claude/skills/...` relative to the project, failed with `MODULE_NOT_FOUND` until the session was restarted. The AI now uses absolute paths, a subshell or a tool's own root option, and returns to the project root if it must change directory. Added to `CLAUDE.example.md` and the README. The command paths stay relative on purpose: they must stay shell-portable and safe to commit.
-- `teardown` themes: an optional `theme` block in `spec.json` (`font`, `radius`, `radiusBtn`, `cap`, and the colour roles `bg`, `ink`, `mute`, `panel`, `line`, `accent`, at the top or in `light` / `dark` blocks) sets the page variables, chosen by `?theme=light|dark` or the system scheme. A project supplies its own look; with no theme the page is unchanged. The cut face colour (`cap`) and the panel font and corners were fixed before.
 
 ## 2026-11-08
 
@@ -164,8 +191,6 @@
 
 ### Added
 - `narrate` pause and spoken alerts. `pause` / `resume` hold the speech and continue from the same spot (a clip in progress is held in place on Windows; `stop` still cuts speech and clears the queue). `alerts on|off`, `alertVoice`, `alertIdle`: when a reply ends on a question, a short line in a second voice says so, spoken only when the keyboard has been idle (default 30 s; Windows), in the other voice from the narration, with its own wording (`alertPhrases`) and optional own voice file (`voices.alert`). Off by default; same Stop hook, no tokens. Pause, Resume and the alert switches are also in the VS Code tray and sidebar and in `/narration`. Optional `alertCommand` sends alerts (and only alerts) to your own engine, e.g. a local cloned-voice server: all-Piper stays the default, `--alertEngine piper|custom` switches without losing the saved command, and a failing or slow engine falls back to the narration voice in Piper. Alerts are rendered in pieces (lead-in, question) and every piece is cached under `~/.claude/narrate-cache`, so only a question never heard before is rendered; `--alertPrerender` records the lead-ins and common questions ahead of time, `--alertCache status|clear` manages it.
-- `teardown-film` and `teardown-sound` add-ons (optional, on top of `teardown`) and their commands: `teardown-film.cli.js` records the tour to an H.264 MP4 by stepping the page's pure `render(t)` in headless Chrome and encoding with ffmpeg (`--preview`, `--from`, `--to`, `--size`, `--fps`, preflight with an install hint, the score muxed in when present); `teardown-sound.cli.js` writes a reproducible score WAV from the tour's timeline, mastered to -14 LUFS (ITU-R BS.1770 gating) with the peak at or below -2 dBFS, plus `measure` for any 16-bit mono WAV. Neither is part of a default install.
-- `teardown` add-on and `/teardown` command: `teardown.cli.js` detects the project (three, installed `@triforge/*` versions, Chrome, reference files) and, from a plain description, the machine kind, the best-fit Triforge packages and the numbers already stated; drafts `spec.json` with the open questions; scaffolds one machine-agnostic page (any set of named parts gets isolate, a cutaway through the machine's own middle, a camera framed from the real bounds and a tour of the largest parts) plus a starter: `gears`, `crank` (exact slider-crank kinematics) or `custom` (any `.glb` or `.gltf` model, found in the project by `detect`, or placeholder blocks to replace); checks it (spec, pure `render(t)`, shader traps, CDN links, beat sync, `triforge:` notes); builds an offline page with an import map and only the library files it imports (no bundler); renders review sheets in headless Chrome, failing on a console error or an empty frame, and `probe` drives the live page like a visitor (drag, wheel, part buttons, cut, glass, the handover back to the tour). The shared page also has a capped cutaway (stencil), glass mode, per-part callouts, charts synced to the input angle, a studio look (environment, soft shadows, ambient occlusion on the full tier) and shader warm-up; the crank starter covers one cylinder, inline rows and Vs. Opt-in; loads on its own for simulator, cutaway and exploded-view requests. Film output and sound are not included yet.
 - `diagram` add-on and `/diagram` command: `diagram.cli.js` detects a project's stack or folder structure into a spec, lays it out, checks it (overlaps, arrows through text, accessible title and description) and renders light and dark SVG plus a self-contained HTML page with a README `<picture>` snippet. Brand logos are cached once with `icons`; builds make no network calls.
 - UI standards: `UI-SHR-11` (state attributes ship in the markup, JS changes values only), `UI-SHR-12` (library policy: self-hosted, no CDN), `UI-MOD-13` (off-canvas), `UI-CRD-14` (KPI counters), dropdown layer 550 inside overlays (`UI-TOK-17`), HTML rules `H-11` (library, CSS and script links in the head) and `H-12` (formatted source).
 

@@ -26,7 +26,7 @@ Apply `learnings.md` if the `learnings-inject` mod supplied it (never search). A
 
 ## Ship gate (priority order)
 1. **Correctness:** on a fixed task set, pass rate with the mod is equal or better than without. One regression rejects it.
-2. **Tokens:** the ledger (`budget-ledger`) shows a net saving after the mod's own overhead. A mod that only observes must add zero model-visible text.
+2. **Tokens:** measure with the A/B gate (`ab-gate`) that the mod saves tokens net of its own overhead. A mod that only observes must add zero model-visible text.
 3. **Speed:** record it. Do not block on it.
 
 ## Layout
@@ -49,7 +49,7 @@ mods/<name>/
 - A reload runs `register` again and resets module variables. Keep durable data in a file or `$.store`.
 - Document the off switch: disable in `/plugin`. The mod must do nothing when its engine is missing.
 
-## API traps (found building budget-ledger, verified 2026-10-09)
+## API traps (verified 2026-10-09)
 - `$.clock.now()`, `$.session.id()`, `$.session.usage()` and `$.env.get()` return Promises. Always `await`. A missing `await` gave `Invalid Date`, and the fail-open catch hid it.
 - Write each call in full (`$.fs.write(...)`), event names as string literals, and never destructure `$`. `validate` rejects the rest.
 - The tool result text is `ran.text`. A deny is `{ deny: "reason" }`. Extra model-visible lines go in `context: string[]`. A rewritten `result` is checked against the tool's schema.
@@ -74,7 +74,7 @@ Run `node <kit>/skills/meta/skill-writer.lint.js --strict` first (add `--only sk
 - [ ] No network beyond a stated loopback-only exception (host checked in code, not just the env var); no secrets; no writes under `handover/`; nothing reads `handover/locks.d/`
 - [ ] `validate` passes; `calls:` lines match the intent
 - [ ] Tests cover the happy path, a failing host call, and "engine missing"
-- [ ] Ship gate evidence recorded (correctness set, ledger tokens)
+- [ ] Ship gate evidence recorded (correctness set, A/B tokens)
 - [ ] Facts about the API checked against the engine-written types, not memory
 
 ## Staleness guard

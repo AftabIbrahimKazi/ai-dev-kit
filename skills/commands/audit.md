@@ -1,11 +1,19 @@
 ---
-description: Standards audit of the whole project (runs the code-audit script, then summarizes)
-argument-hint: '[path...] [--standard css|html|js|ts|a11y|seo|perf|git] [--rule ID] [--changed] [--save]'
+description: Audit the project. First word picks the kind ({{kinds}}, default {{default}}){{#multi}}; join kinds with | to run them in parallel{{/multi}}
+argument-hint: '[{{kinds}}] [options]{{#multi}}  or kind|kind|...{{/multi}}{{#skill code-audit}}   code: [path...] [--standard css|html|js|ts|a11y|seo|perf|git] [--rule ID] [--changed] [--save]{{/skill}}'
 disable-model-invocation: true
 allowed-tools: Bash(node:*)
 ---
-Audit summary (worst rules, worst files, biggest fix):
+{{kinds code=code-audit security=security-audit state=implicit-state-audit stale=memory-gardener invariants=invariants modern=modern-web plan=plan-first}}
+Audit:
 
-!`node {{skill-root}}/skill-scope/auto.js run code-audit audit.js --no-fail --summary $ARGUMENTS`
+!`ARGS='$ARGUMENTS'; set -f; set -- $ARGS; W="${1:-{{default}}}"; A={{skill-root}}/skill-scope/auto.js ; T=$(mktemp -d); r() { k=$1; shift; echo "== $k"; case "$k" in {{#skill code-audit}}code) node "$A" run code-audit audit.js --no-fail --summary "$@";; {{/skill}}{{#skill security-audit}}security) node "$A" run security-audit recon.js --summary "$@";; {{/skill}}{{#skill implicit-state-audit}}state) node "$A" run implicit-state-audit scan.js "$@";; {{/skill}}{{#skill memory-gardener}}stale) node "$A" run memory-gardener stale.js "$@";; {{/skill}}{{#skill invariants}}invariants) node "$A" run invariants cli.js "$@";; {{/skill}}{{#skill modern-web}}modern) node "$A" run modern-web cli.js "$@";; {{/skill}}{{#skill plan-first}}plan) node "$A" run plan-first goldfish.js "$@";; {{/skill}}*) echo "unknown kind $k ({{kinds}})";; esac; }; case "$W" in {{#multi}}*"|"*) i=0; for k in $(echo "$W" | tr '|' ' '); do i=$((i+1)); r "$k" > "$T/$i" 2>&1 & done; wait; set +f; cat "$T"/*; rm -rf "$T";; {{/multi}}{{kinds}}) shift; r "$W" "$@";; *) r {{default}} "$@";; esac`
 
-Relay the summary as is. Open a file only when a finding needs judgment; rerun with `--rule <id>` for the full list of one rule. Keep the reply under 12 lines.
+{{#multi}}Grouped kinds (`/audit security|state`) run in parallel with each kind's defaults (options apply to a single kind only); the report has one `==` section per kind, in the order typed. {{/multi}}Relay the report as is, then act on the kind named in each `==` line. Edit nothing unless the user asks.
+{{#skill code-audit}}- `code`: summary of worst rules, files and the biggest fix. Open a file only when a finding needs judgment; `--rule <id>` lists one rule in full. Under 12 lines.{{/skill}}
+{{#skill security-audit}}- `security`: a map of locations, not findings. Name no vulnerability from it; a finding needs the five parts the `security-audit` skill lists. Rerun the script without `--summary` for file:line. Under 20 lines.{{/skill}}
+{{#skill implicit-state-audit}}- `state`: for each FAIL, name the one state variable that replaces the flags. A WARN on truly independent flags is a false alarm: say so in one line. Under 12 lines.{{/skill}}
+{{#skill memory-gardener}}- `stale`: for each candidate, one line: the lesson was only about that file (delete) or still holds (keep or rewrite).{{/skill}}
+{{#skill invariants}}- `invariants`: no argument runs everything (`== rules`, `== probe`, `== stale`); also `run`, `probe`, `stale`, `stamp`, `check`, `--target F`, `--max N`. `PASS` and `0 survived` mean nothing to do. `VACUOUS`, `FAIL` or `BADMUTATION`: name the rule and the fix, never weaken a check. `SURVIVED file:line op`: read that line; if the edit would be a real bug propose one rule (the user approves the wording), else offer to add it to `invariants/probe-ignore.json`. Under 15 lines.{{/skill}}
+{{#skill plan-first}}- `plan <prepare|local> <plan.md> [--delay <seconds>]`: a goldfish review of a plan, by reviewers that start with no conversation and read only the plan and the files it names. If the output starts with `goldfish prepare`, follow it: run each stage yourself, inline, in order (start subagents only if the user asked, per the agent-usage policy) and say these are inline reviews, not fresh-context ones; then resolve the findings and edit the plan. If it ran `local`, relay the stage lines in under 10 lines. Never put the plan's author context into a reviewer. Grouping with `|` does not apply to `plan` (it needs its own arguments); run it alone.{{/skill}}
+{{#skill modern-web}}- `modern`: each row is a candidate; open a file only to check its keepWhen note, drop vendor code and fallbacks, and where a row says the kit's standard wins, follow the kit. Under 12 lines.{{/skill}}

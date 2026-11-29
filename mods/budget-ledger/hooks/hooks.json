@@ -1,4 +1,0 @@
-{
-  "description": "budget-ledger hooks module",
-  "modules": ["./register.ts"]
-}

@@ -47,7 +47,7 @@ allowed-tools: Bash(node:*)
 - **Smallest permission.** `allowed-tools` names one scoped pattern (`Bash(node:*)`, `Bash(git status:*)`). Never `Bash(*)`. Never a write tool.
 - **No hidden writes.** A command that changes files must say so in its closing lines, support `--dry-run`, and never run `git commit`, `git tag`, `git push` or a delete unless the user asked in the same message.
 - **Cap the output.** Close with the shape of the reply and a number: "under 12 lines", "worst 15 files". An uncapped command spends tokens on every run.
-- **One job per command.** Two jobs means two commands, or one command with a sub-word as its first argument (`/narration mute`).
+- **One job per command.** Two jobs means two commands, or one command with a sub-word as its first argument (`/audit security`).
 - **Name it as a verb or a noun the user would type.** Lowercase kebab, 1–2 words. It must not equal any skill name unless it wraps that skill (`/version-bump` wraps `version-bump`). Run `ls skills/commands skills/*/` and confirm no collision before choosing.
 - **Work on Windows and Unix.** The `!` line calls `node`, never `sh`, `grep`, `cat` or `awk`. Use forward slashes. Never rely on shell quoting beyond `$ARGUMENTS`.
 - **Say what to do when the skill is missing.** If the script's skill might not be installed, the template says "Use the `<skill>` skill if it is installed" and does not guess.

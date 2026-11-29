@@ -13,12 +13,12 @@ Apply `learnings.md` if the `learnings-inject` mod supplied it (never search). A
 ## First run (a person typing, no experience needed)
 1. Check Node is installed and new enough: type `node -v` and press Enter. You need `v22` or higher. A lower number or "not recognised": install the current Node from nodejs.org, then open a new terminal.
 2. Open a terminal in your project folder. In VS Code, use Terminal, New Terminal.
-3. Type `/modern-web` in Claude Code, or `node <skill-root>/modern-web/cli.js` in a terminal, and press Enter. The first run downloads the scanner (about 9 MB) and takes up to a minute.
+3. Type `/audit modern` in Claude Code, or `node <skill-root>/audit modern/cli.js` in a terminal, and press Enter. The first run downloads the scanner (about 9 MB) and takes up to a minute.
 4. You see rows like `src/app.js:3  <guide>  <the old line>`. Each row is a candidate, not a verdict.
 If you see "scan skipped", the line says why: Node too old, no network, or the scanner failed. Nothing is broken; fix the cause and run it again. Add `--dry-run` to see the command without downloading anything.
 
 ## The tool
-`node <skill-root>/modern-web/cli.js [folder] [--changed] [--limit <n>] [--refresh] [--json] [--dry-run]`. Plain Node, no dependencies. It runs `npx modern-web-guidance@1.0.0 legacy-scan . --json` in the folder (pinned, never "latest"), drops vendor and minified files, caches the result for 24 hours, and prints the table.
+`node <skill-root>/audit modern/cli.js [folder] [--changed] [--limit <n>] [--refresh] [--json] [--dry-run]`. Plain Node, no dependencies. It runs `npx modern-web-guidance@1.0.0 legacy-scan . --json` in the folder (pinned, never "latest"), drops vendor and minified files, caches the result for 24 hours, and prints the table.
 
 ## Rules
 - **The scanner covers about 20% of the guidance** (the patterns it can detect by rule). No findings does not mean the code is modern.

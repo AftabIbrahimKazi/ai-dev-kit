@@ -1,0 +1,13 @@
+{
+  "_note": "Skills that travel together. Key: a skill the user picked. Value: [partner, why]. probe --skills a,b prints the partners not yet picked.",
+  "coding-standards": [["coding-standards (standards folder)", "the skill pairs with the standards folder"]],
+  "memory-gardener": [["memory-bank", "gardener prunes what memory-bank holds"]],
+  "e2e-scaffold": [["coding-standards/qa/e2e-testing.md", "the skill scaffolds fixtures, the standard defines the discipline"]],
+  "intent-capture": [["plan-first", "feeds the plan's Goal/Approach line"]],
+  "pre-merge-gate": [["role-session", "self-check before marking claims awaiting-review"]],
+  "hooks-enforcement": [["coding-standards/ai-standards.md", "Claude Code-only assist for AI-01 to AI-03"]],
+  "comment-style": [["coding-standards", "terse level matches RULE AI-11"]],
+  "agent-usage": [["mode-kernel", "governs the approval gate per session mode"], ["handover", "its Reporting contract writes into handover's Agent handovers"]],
+  "mode-kernel": [["agent-usage", "install together"]],
+  "skill-ablation": [["memory-gardener", "run gardener first if learnings or handover are over cap"]]
+}

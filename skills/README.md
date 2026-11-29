@@ -55,7 +55,7 @@ Pipeline for a new, non-trivial ask: `intent-capture` (pin *what*) → `plan-fir
 | [intent-capture](workflow/intent-capture.md) | Goal + constraints + done-when before planning, for ambiguous asks |
 | [plan-first](workflow/plan-first.md) | 5-line plan + file list before multi-file work; in plan mode, plan for a cheaper executor model and verify its result |
 | [interpretation-checkpoint](workflow/interpretation-checkpoint.md) | Files/Changes/Assumptions breakdown for correction on multi-file, multi-parameter tasks |
-| [session-budget](workflow/session-budget.md) | Token discipline — targeted reads, no restating, cheap-model delegation; `report.js` (ledger report) and `compact.js` (verbose-output shrinker) companions |
+| [session-budget](workflow/session-budget.md) | Token discipline — targeted reads, no restating, cheap-model delegation; `compact.js` (verbose-output shrinker) companions |
 | [pre-merge-gate](workflow/pre-merge-gate.md) | Self-check a diff against loaded standards before handoff or commit; `edit-check.js` companion runs the mechanical checks |
 | [untrack](workflow/untrack.md) | Manual, local-only hide/show of files in the Changes tree (`hide.js`); nothing committed |
 | [pre-commit](workflow/pre-commit.md) | Commit pass — stray files, debug leftovers, secrets, message format, version bump; `check.js` companion runs the mechanical checks; `install-hook.js` installs it as git hooks |
@@ -73,7 +73,7 @@ Pipeline for a new, non-trivial ask: `intent-capture` (pin *what*) → `plan-fir
 ## standards/ — convention systems
 | Skill | Purpose |
 |---|---|
-| [coding-standards](standards/coding-standards.md) | Load & enforce the layered coding-standards/ chain before any edit |
+| [coding-standards](standards/coding-standards.md) | Load & enforce the layered coding-standards chain before any edit |
 | [code-audit](standards/code-audit.md) | Project-wide audit of the script-checkable standards rules (CSS, HTML, JS/TS, page SEO/a11y/perf, git history, versioning) for cleanup of old or multi-dev code; `audit.js` companion counts violations by rule and lists `file:line`, so the model reads only what is flagged |
 | [security-audit](standards/security-audit.md) | Security audit procedure — five-part finding bar (principal, action, control, boundary, result), `confirmed` vs `needs_validation`, attack classes by app type, report format; pairs with `qa/security-checks.md` |
 | [ux-theory](standards/ux-theory.md) | Designer's craft values (colour, type, composition, motion, fx) read only while making or extending a theme; archived otherwise | none |
@@ -90,30 +90,25 @@ Pipeline for a new, non-trivial ask: `intent-capture` (pin *what*) → `plan-fir
 ## stack/ — technology-specific
 | Skill | Purpose |
 |---|---|
-| [threejs-scene](stack/threejs-scene.md) | Three.js discipline — shaders, disposal, scroll cameras, render hygiene |
-| [astro-page](stack/astro-page.md) | Convention-driven Astro scaffolding — discover, mirror siblings, verify |
 | [shopify-toolkit-install](stack/shopify-toolkit-install.md) | Live-pull Shopify's own AI toolkit skills into a project — never forked into this kit |
 
 ## addons/ — optional, user-opted capabilities
 | Skill | Purpose |
 |---|---|
 | [system1-prefilter](addons/system1-prefilter.md) | Provider-agnostic System-One-typed-decision prefilter — cuts fetching-stage tokens via MCQ/boolean candidate filtering + deterministic confidence-ladder escalation (`ladder.js`). Local free provider: Laya (`laya-ctl.js` sets up and runs it offline; `prefilter-mcp.js` exposes it as an MCP tool). Opt-in only, never in any default install. |
-| [personality](addons/personality.md) | Six original personas (female and male at novice, mid and pro skill levels) that change how replies are worded; SessionStart hook, `/persona`, user-replaceable persona files; wording only, never facts |
+| [personality](addons/personality.md) | Six original personas (female and male at novice, mid and pro skill levels) that change how replies are worded; SessionStart hook, user-replaceable persona files; wording only, never facts |
 | [narrate](addons/narrate.md) | Stop hook that reads each reply aloud (Piper male/female voices, mute, volume, speed, pitch, replay, reading-time limit); no tokens, never touches Claude |
-| [invariants](addons/invariants.md) | Rules whose checks are proven able to fail: `invariants.cli.js` mutates the code, confirms the check goes red, probes with auto-generated mutants for spots no rule notices, and flags rules gone stale; no model runs; `/invariants` | 
+| [invariants](addons/invariants.md) | Rules whose checks are proven able to fail: `invariants.cli.js` mutates the code, confirms the check goes red, probes with auto-generated mutants for spots no rule notices, and flags rules gone stale; no model runs; `/audit invariants` | 
 | [diagram](addons/diagram.md) | Script-drawn stack and structure diagrams: `diagram.cli.js` detects a project into a spec, lays it out, checks it and renders light/dark SVG plus HTML for READMEs and sites; Claude only confirms roles and guessed links; `/diagram` |
-| [teardown](addons/teardown.md) | Interactive 3D simulators of any machine or model on Triforge: `teardown.cli.js` detects the project, its `.glb` models and the machine from a plain description, drafts a spec, scaffolds a gears, crank or custom starter under one machine-agnostic page (parts, isolate, cutaway, camera and tour from the real bounds), checks it, builds an offline page, renders review sheets and drives the live page like a visitor (`probe`) in headless Chrome; capped cutaways, glass mode, synced charts, callouts and a V8-capable crank starter; loads on its own for simulator, cutaway or exploded-view requests; opt-in; `/teardown` |
-| [teardown-film](addons/teardown-film.md) | Optional add-on to `teardown`: `teardown-film.cli.js` records a simulator's tour to an H.264 MP4 by stepping the page frame by frame in headless Chrome and encoding with ffmpeg; `--preview` for a quick look; mixes in the score if there is one; opt-in; `/teardown film` |
-| [teardown-sound](addons/teardown-sound.md) | Optional add-on to `teardown`: `teardown-sound.cli.js` writes a simulator's score as a WAV from the tour's timeline (chord bed, a hum at the machine's gear-mesh or firing frequency, a tick per beat, a whoosh on the cut), reproducible and mastered to -14 LUFS with the peak at or below -2 dBFS; opt-in; `/teardown sound` |
 | [modern-web](addons/modern-web.md) | Optional add-on: `modern-web.cli.js` runs Chrome's modern-web-guidance `legacy-scan` (pinned version, fetched with npx) and prints a short table of legacy patterns (jQuery modals, XHR, old layout tricks) with the guide to fetch for each; kit standards win on modals and forms; offline it skips quietly |
 | [kaggle](cloud/kaggle/kaggle.md) | Optional add-on: runs a finished plan's coding tasks on a private Kaggle GPU (qwen3-coder), stages the files, gates them locally and hands Claude only the failures |
-| [figma-code](addons/figma-code.md) | Optional add-on: `figma-code.cli.js` turns an exported Figma SVG into pixel-matched HTML and CSS (real text, flex where the geometry is exact, inline SVG for gradients and paths), then proves it with a headless-browser pixel diff; rule-driven standards pass (risky rules reverted on their own) and Next, Astro and Laravel components; `/figma-code` |
+| [figma-code](addons/figma-code.md) | Optional add-on: `figma-code.cli.js` turns an exported Figma SVG into pixel-matched HTML and CSS (real text, flex where the geometry is exact, inline SVG for gradients and paths), then proves it with a headless-browser pixel diff; rule-driven standards pass (risky rules reverted on their own) and Next, Astro and Laravel components; `/figma code` |
 | [web-digest](addons/web-digest.md) | Optional add-on: `web-digest.cli.js` fetches one public page as text with Obscura, trims it in code and asks the free router one question, printing a short answer (private addresses refused; any failure says `skip:` and Claude's own fetch runs); the optional `web-digest` mod does this for every WebFetch call (`--web-digest on`); measured -33% cost on three real pages, wall time higher |
 | [web-search](addons/web-search.md) | Optional add-on: `web-search.cli.js` sends one query to the free router's `/v1/search` (the router picks the engine), trims the hits in code (no model) and prints title, link and a short snippet per hit; any failure says `skip:` and Claude's own search runs; the optional `web-search` mod does this for every WebSearch call (`--web-search on`); measured -74% cost on three fact questions |
 | [project-context](addons/project-context.md) | Private, gitignored `project-context/` docs folder with an `INDEX.md` per sub-folder (setup by auto-detect, project type or custom list); `scan.js` companion tracks changes so only new files are re-read; guarded against commits |
 
 ## mcp/ — optional MCP servers, one manager
-Free and local tools for any MCP-capable agent (Claude Code, OpenCode, others): UI prototyping, image reading, image generation. Say *"set up MCP servers"* after the install and `mcp-manager` runs the interview. **Local-model servers are global-first:** scripts in `~/.ai-dev-kit/mcp/`, models and ledgers in `~/.ai-dev-kit/<server>/`, keys in `~/.ai-dev-kit/.env`, rules in the tool's global instruction file — never copied per project. Each installer runs a hardware preflight first.
+Free and local tools for any MCP-capable agent (Claude Code, OpenCode, others): UI prototyping, image reading, image generation. Say *"set up MCP servers"* after the install and `mcp-manager` runs the interview. **Heavy files are global, registration is per project:** scripts in `~/.ai-dev-kit/mcp/`, models and ledgers in `~/.ai-dev-kit/<server>/`, keys in `~/.ai-dev-kit/.env` (nothing is copied per project), while the server entry and its routing rules go in the project, so only projects that chose a server pay its tool-list tokens. Each installer runs a hardware preflight first.
 
 | Skill | Purpose |
 |---|---|
@@ -146,11 +141,9 @@ Not skills: plain command files that `install-kit` copies to `.claude/commands/`
 
 | Command | Runs | Needs |
 |---|---|---|
-| `/audit` | `code-audit` script | `code-audit` |
+| `/audit [kind]` | audit: code (default), security, state, stale, invariants, modern, plan (goldfish plan review) | `code-audit` and the matching skill |
 | `/commit-check` | `pre-commit` check on the staged change | `pre-commit` |
 | `/untrack hide|show|list <paths>` | hide files from the Changes tree locally, on command | `untrack` |
-| `/quiet <cmd>` | a command with shortened output | `session-budget` |
-| `/stale` | stale-memory report | `memory-gardener` |
 | `/githooks` | git-hook status | `pre-commit` |
 | `/pickup` | loads `handover.md` as the project state (reads only) | `handover` |
 | `/wrap-up` | rewrites `handover.md` in place | `handover` |
@@ -158,35 +151,27 @@ Not skills: plain command files that `install-kit` copies to `.claude/commands/`
 | `/resolve-conflicts` | conflict set + role scope, then guided resolution | `resolve-conflicts` |
 | `/responsive-check` | viewport plan or breakpoint report, then check | `responsive-check` |
 | `/optimize-assets` | asset scan, convert, compress, pre-compress | `optimize-assets` |
-| `/goldfish` | review a plan with fresh-context reviewers (inline on Claude, or a local model) | `plan-first` |
 | `/dupe` | copy a marked block into other files with per-file values | `plan-first` |
-| `/state-audit` | find hidden state machines (boolean flags, scattered toggles) in UI code | `implicit-state-audit` |
 | `/version-bump` | bump a package.json version + changelog entry | `version-bump` |
 | `/perf` | static payload weigh-in of a build, ranked | `perf-audit` |
 | `/test` | run the tests, verdict only; case words run matching tests; `--model` picks the condenser | `test-run` |
 | `/e2e` | Playwright scaffold status or init | `e2e-scaffold` |
-| `/recon` | security recon map with file:line | `security-audit` |
 | `/ctx` | set up, analyze and check the project-context docs folder | `project-context` |
-| `/persona` | choose the reply persona: gender and skill level, off, status | `personality` |
 | `/api-mode` | switch Claude Code between the free unified router and the subscription; applies next session | `skill-scope` |
-| `/narration` | mute, voice, volume, speed, pitch for reply narration | `narrate` |
-| `/invariants` | prove rule checks can fail, probe for thin checks, flag stale rules | `invariants` |
 | `/diagram` | detect, check and build stack or structure diagrams (light/dark SVG and HTML) | `diagram` |
-| `/teardown` | detect, scaffold, check, build, photograph, film (`film`) or score (`sound`) a 3D machine simulator | `teardown` (film and sound need their add-ons) |
-| `/modern-web` | scan for legacy web patterns and list the modern replacements (Chrome guidance) | `modern-web` |
 | `/kaggle` | plan, run, fetch and retry GPU coding jobs on Kaggle (uses free GPU quota) | `kaggle` |
-| `/figma-code` | convert an exported Figma SVG to pixel-matched HTML and CSS, gated by a pixel diff | `figma-code` |
-| `/figma` | exported Figma PNG/SVG files into `project-context/design/figma.md`, no MCP | `project-context` |
-| `/device` | read-only machine scan, Have / Missing / Next and a preset (lite, standard, full) | `skill-scope` |
+| `/figma [path] [variant]` | Figma SVG exports to code: code (script only), code\|kit (default, script then kit cleanup), kit | `figma-code` |
 | `/kit` | cheat sheet, no script | none |
 | `/eta` | restates the active task's time estimate/checkpoint, no script | `plan-first` |
 | `/format` | sets the response shape (table, bullets, oneline, bool), no script | none |
 
 ## Installing into a new project
 
-**Quick start (the intended flow):** dump this `skills/` folder — and `coding-standards/` if the project should have the standards system — into the new project's root, then tell Claude:
+**Quick start (the intended flow):** clone the kit into the new project (`git clone https://github.com/AftabIbrahimKazi/ai-dev-kit.git` inside it), then tell Claude:
 
-> read skills/README.md and install
+> read ai-dev-kit/skills/README.md and install
+
+When the install has finished the `ai-dev-kit/` folder can be deleted: everything the project needs is copied into `.claude/` (or the tool's own folder), the standards into the `coding-standards` skill folder inside it, and nothing points back at the clone.
 
 **The agent, when given that instruction:** read `meta/install-kit.md` in this folder and follow it as the installation procedure. In short: offer **everything**, an **interactive pick** (catalog below), **auto-detect** (scans the project, cites the signal before pinning anything), or a **stack preset** (name the stack directly — Astro, Next.js, Laravel), detect which coding tool the session is running in (infer from the project, confirm with the user), run `install-kit.cli.js install --library <this folder's parent> --root <target> --tool <detected>` with the resolved skill list — it copies chosen skills to that tool's skill root as `<skill-root>/<name>/SKILL.md` (flat — never category subfolders), never copies `learnings.md` files, wires `coding-standards/CLAUDE.example.md` into the tool's own session file — `CLAUDE.md` for Claude Code, `AGENTS.md` for OpenCode — if standards were chosen (merge, never overwrite), and runs `install-kit.verify.js` against the result internally, so nothing is reported done while it fails. In Claude Code, every choice above is a click (`AskUserQuestion`) rather than typed prose. After install, the dumped `skills/` folder may be kept as the in-project library copy or deleted — ask the user. `install-kit` itself is never copied into the target's skill root; it always runs from wherever the library lives.
 

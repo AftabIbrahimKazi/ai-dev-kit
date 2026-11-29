@@ -1,6 +1,6 @@
 ---
 name: mod-setup
-description: Installing, enabling, reviewing or removing mods, setting up budget-ledger, or mods not loading. Load BEFORE any plugin command.
+description: Installing, enabling, reviewing or removing mods, or mods not loading. Load BEFORE any plugin command.
 compat: claude-code-only
 ---
 
@@ -19,10 +19,10 @@ Apply `learnings.md` if the `learnings-inject` mod supplied it (never search). A
 3. Mods off? If `disableAllHooks` is true, `--safe-mode`/`--bare` is used, or managed settings block mods, report that and stop.
 
 ## Step 2 — Pick mods
-Offer the list from `mods/.claude-plugin/marketplace.json` with each entry's description. Install nothing the user did not choose. Wave order for a new user: `budget-ledger` first (it measures the rest). When the project has a `CLAUDE.md`/`AGENTS.md` that defines the `[CX]` marker, recommend `marker-guard` second: without it a dropped marker (AI-01) passes silently. `guard` overlaps Claude Code's own `permissions.deny` rules: plain file paths (`.env`, lockfiles) can live in `settings.json`; keep `guard` for parsed destructive commands (force push, `reset --hard`, root-like deletes) across Bash and PowerShell.
+Offer the list from `mods/.claude-plugin/marketplace.json` with each entry's description. Install nothing the user did not choose. When the project has a `CLAUDE.md`/`AGENTS.md` that defines the `[CX]` marker, recommend `marker-guard` second: without it a dropped marker (AI-01) passes silently. `guard` overlaps Claude Code's own `permissions.deny` rules: plain file paths (`.env`, lockfiles) can live in `settings.json`; keep `guard` for parsed destructive commands (force push, `reset --hard`, root-like deletes) across Bash and PowerShell.
 
 ## Step 3 — Install the engine skills first
-Four mods run a script that ships with a skill: `precommit-gate` (`pre-commit`), `edit-check` (`pre-merge-gate`), `budget-ledger`'s `/budget` report (`session-budget`), `output-compact` (`session-budget`'s `compact.js`) and `feature-usage`'s `/kit-usage report` (`session-budget`'s `usage.js`; the mod records without it). `guard`, `debug-nudge`, `standards-chain`, `eta-nudge`, `design-audit-offer`, `marker-guard` and `aiignore-guard` need no script (`aiignore-guard` reads the project's `.aiignore`, which `code-audit` also uses, and optionally `conflict-roles.json`, the role-session board and local Laya; it does nothing without them). Check that the skill is installed in `<project>/.claude/skills/<skill>/` or `~/.claude/skills/<skill>/`. If missing, install it with `install-kit` first. A mod whose engine is missing does nothing, by design.
+Four mods run a script that ships with a skill: `precommit-gate` (`pre-commit`), `edit-check` (`pre-merge-gate`), `output-compact` (`session-budget`'s `compact.js`) and `feature-usage`'s `/kit-usage report` (`session-budget`'s `usage.js`; the mod records without it). `guard`, `debug-nudge`, `standards-chain`, `eta-nudge`, `design-audit-offer`, `marker-guard` and `aiignore-guard` need no script (`aiignore-guard` reads the project's `.aiignore`, which `code-audit` also uses, and optionally `conflict-roles.json`, the role-session board and local Laya; it does nothing without them). Check that the skill is installed in `<project>/.claude/skills/<skill>/` or `~/.claude/skills/<skill>/`. If missing, install it with `install-kit` first. A mod whose engine is missing does nothing, by design.
 
 `batch` needs no engine skill and no configuration: it registers one read-only tool (`mcp__batch__run`) for the model to use. It cannot be restricted by the user's deny rules for the calls it makes inside itself, so its allowlist (Read, Glob, Grep, Map) is fixed in code; mention that when offering it. It works in the VS Code chat panel (the tool and its results are plain text). A model only uses it if it knows it exists, so the `session-budget` skill's "If `mcp__batch__run` exists" line is the pair to install with it.
 
@@ -46,14 +46,13 @@ claude plugin install <name>@ai-dev-kit-mods
 Scope: user scope applies to every project; project scope writes the project's settings. Ask which. For a trial in one session only: `claude --plugin-dir <path-to-ai-dev-kit>/mods/<name>`. After installing from a shell while a session is open, run `/reload-plugins`.
 
 ## Step 6 — Confirm it loaded
-- Run `/plugin` → Installed tab; the line "N mod active" names it. For `budget-ledger`, run `/budget` after one turn.
+- Run `/plugin` → Installed tab; the line "N mod active" names it.
 - If nothing loads: `claude --debug`, then check version, trust prompt, `disableAllHooks` and the engine path.
 - Report the exact scope and how to turn it off.
 
 ## Turn off or remove
 - One mod: disable it in `/plugin` → Installed, or `claude plugin uninstall <name>@ai-dev-kit-mods`.
 - All mods this session: start with `--safe-mode`. All sessions: `"disableAllHooks": true` in `~/.claude/settings.json` (this also stops settings hooks and a custom status line).
-- A mod's data stays: the ledger lives in `~/.ai-dev-kit/ledger/`. Delete it by hand if wanted.
 
 ## Updating
 Mods version in `plugin.json`. After the kit updates a mod, run `claude plugin update <name>@ai-dev-kit-mods` and `/reload-plugins`. An unchanged version number means no update, so bump `version` on every change.

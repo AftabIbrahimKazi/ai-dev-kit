@@ -46,9 +46,7 @@
     },
     {
       "q": "why is my token usage so high this session",
-      "want": [
-        "session-budget"
-      ]
+      "want": []
     },
     {
       "q": "set up playwright e2e tests",
@@ -198,15 +196,11 @@
     },
     {
       "q": "how many tokens did that last task cost",
-      "want": [
-        "session-budget"
-      ]
+      "want": []
     },
     {
       "q": "i am worried about the budget for this session",
-      "want": [
-        "session-budget"
-      ]
+      "want": []
     },
     {
       "q": "add end-to-end tests with playwright for login",
@@ -357,10 +351,7 @@
     },
     {
       "q": "the cost column in the pricing table needs a currency symbol",
-      "want": [],
-      "knownFalse": [
-        "session-budget"
-      ]
+      "want": []
     },
     {
       "q": "improve the contrast of the footer links",
@@ -403,10 +394,7 @@
     },
     {
       "q": "explain what a token is in jwt",
-      "want": [],
-      "knownFalse": [
-        "session-budget"
-      ]
+      "want": []
     },
     {
       "q": "rename the audit page route to activity",

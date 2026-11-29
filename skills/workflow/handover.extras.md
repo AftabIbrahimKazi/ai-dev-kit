@@ -9,12 +9,12 @@ Only touches `skill-scope`'s per-session-archivable set (listed in `skill-scope.
 node <skill-root>/skill-scope/auto.js apply --root <target> <task words>
 ```
 It archives every archivable skill the task does not name and restores the ones it does. For one named skill, `install-kit.cli.js archive --skills <name>` still works.
-(`<library>` is the `ai-dev-kit` clone — same one install-kit uses.) This moves each named skill from the skill root into `<tool-dir>/skills-archive/<name>/` (`.claude/` or `.opencode/`, matching the skill root) — move, not delete, so local `learnings.md` survives — and updates `.ai-dev-kit.json` so a later `unarchive` or `update` knows where things stand. Record it:
+(`<library>` is the `ai-dev-kit` clone — same one install-kit uses.) This moves each named skill from the skill root into `<tool-dir>/archived-skills/<name>/` (`.claude/` or `.opencode/`, matching the skill root) — move, not delete, so local `learnings.md` survives — and updates `.ai-dev-kit.json` so a later `unarchive` or `update` knows where things stand. Record it:
 
 ```markdown
 ## Archived skills (this session)
-Archived to `<tool-dir>/skills-archive/` — restore if scope shifts:
-- perf-audit — <tool-dir>/skills-archive/perf-audit/
+Archived to `<tool-dir>/archived-skills/` — restore if scope shifts:
+- perf-audit — <tool-dir>/archived-skills/perf-audit/
 ```
 
 An explicit user override (e.g. "keep `perf-audit` pinned anyway") is honored and noted as explicit, never inferred. The next session restores on the spot if scope shifts — run `node <library>/skills/meta/install-kit.cli.js unarchive --root <target> --skills perf-audit` — a skill bouncing archive→restore repeatedly should move to permanent-pinned instead, via install-kit.

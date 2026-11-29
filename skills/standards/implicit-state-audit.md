@@ -11,7 +11,7 @@ Scattered flags hide a state machine nobody wrote down. Impossible combinations 
 Apply `learnings.md` if the `learnings-inject` mod supplied it (never search). At end, add one dated bullet only for a new, non-obvious lesson (a pattern the scan missed, a false alarm it keeps raising); merge, don't duplicate.
 
 ## The tool
-`node <skill-root>/implicit-state-audit/scan.js [file|folder ...] [--changed] [--json]` (`/state-audit`). Plain Node, no model, no network, results cached by file hash. With no path it scans the changed files, else the whole project. Read its table; do not re-derive it.
+`node <skill-root>/implicit-state-audit/scan.js [file|folder ...] [--changed] [--json]` (`/audit state`). Plain Node, no model, no network, results cached by file hash. With no path it scans the changed files, else the whole project. Read its table; do not re-derive it.
 
 | Rule | Level | Means |
 |---|---|---|

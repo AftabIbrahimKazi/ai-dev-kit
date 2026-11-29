@@ -3,9 +3,14 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.__testApi = exports.AI_BACKENDS = exports.STANDARD_ROW_LABELS = exports.STACK_PRESETS = exports.ARCHIVABLE_SKILLS = exports.doUnarchive = exports.doArchive = exports.writeManifest = exports.readManifest = void 0;
 exports.listCommands = listCommands;
+exports.tailorCommand = tailorCommand;
 exports.syncCommands = syncCommands;
 exports.pruneCommands = pruneCommands;
+exports.archiveDirName = archiveDirName;
 exports.listSkills = listSkills;
+exports.setStandardsPrefix = setStandardsPrefix;
+exports.standardsDirFor = standardsDirFor;
+exports.toInstalledPaths = toInstalledPaths;
 exports.extractCoreHooks = extractCoreHooks;
 exports.mergeHooks = mergeHooks;
 exports.doMergeHooks = doMergeHooks;
@@ -18,6 +23,7 @@ exports.applyContextCode = applyContextCode;
 exports.pruneSkillTriggers = pruneSkillTriggers;
 exports.removeParallelSessionSection = removeParallelSessionSection;
 exports.applyActiveStandards = applyActiveStandards;
+exports.dropUnfilledRows = dropUnfilledRows;
 exports.installStandards = installStandards;
 exports.findExistingProtocols = findExistingProtocols;
 exports.parseE2eDriver = parseE2eDriver;
@@ -35,6 +41,7 @@ exports.webDigestMod = webDigestMod;
 exports.webSearchMod = webSearchMod;
 exports.setWebSearchSift = setWebSearchSift;
 exports.setUsageTracking = setUsageTracking;
+exports.doProbe = doProbe;
 exports.doInstall = doInstall;
 exports.parseChangelog = parseChangelog;
 exports.whatsNew = whatsNew;
@@ -70,6 +77,7 @@ exports.setMenuIO = setMenuIO;
 //                                      [--company-defaults keep|drop|auto] [--force] [--dry-run] [--purge]   (install also takes the company flags)
 //   node install-kit.cli.js signature <set <alias>|remove|show> --root <target> [--dry-run]   (install takes --signature <alias|none>)
 //   install also takes --usage on|off and --usage-notify on|off: the feature-usage switch (which skills, commands and scripts get used, kept by a script)
+//   node install-kit.cli.js mcp-scope --root <project> [--library <kit>] [--apply]   plan (or with --apply do) moving the kit's user-level MCP servers into the project; install and update take --mcp-scope project|off
 //   node install-kit.cli.js mods --root <target> [--library <kit>] [--batch on|off]   (install also takes --batch)
 //     the batch mod (one read-only tool, mcp__batch__run): reports whether it is enabled (user or project settings), offers the install,
 //     warns when it is enabled without the session-budget skill; --batch on|off runs claude plugin install|uninstall batch@ai-dev-kit-mods --scope project
@@ -97,6 +105,7 @@ const childProcess = require("node:child_process");
 const verifyModule = require("./install-kit.verify");
 const select = require("./install-kit.select");
 const company = require("./install-kit.company");
+const mcpscope = require("./install-kit.mcpscope");
 const sig = require("./install-kit.signature");
 const variants = require("./install-kit.variants");
 const ext = require("./install-kit.external");
@@ -129,12 +138,13 @@ function listCommands(libraryRoot) {
     return fs.readdirSync(dir).filter((n) => n.endsWith('.md')).map((n) => {
         const body = fs.readFileSync(path.join(dir, n), 'utf8');
         const name = n.slice(0, -3);
-        const run = /(?:auto\.js|"\$A") run ([a-z0-9-]+)/.exec(body);
-        const path1 = /\{\{skill-root\}\}\/([a-z0-9-]+)\//.exec(body);
-        const needs = run ? run[1] : path1 ? path1[1] : (name in COMMAND_NEEDS_FALLBACK ? COMMAND_NEEDS_FALLBACK[name] : undefined);
+        const runs = [...new Set([...body.matchAll(/(?:auto\.js|"\$A") run ([a-z0-9-]+)/g)].map((m) => m[1]))];
+        const paths = [...new Set([...body.matchAll(/\{\{skill-root\}\}\/([a-z0-9-]+)\//g)].map((m) => m[1]))];
+        const any = runs.length ? runs : paths;
+        const needs = any.length ? any[0] : (name in COMMAND_NEEDS_FALLBACK ? COMMAND_NEEDS_FALLBACK[name] : undefined);
         if (needs === undefined)
             throw new Error(`command "${name}" names no skill and has no entry in COMMAND_NEEDS_FALLBACK`);
-        return { name, needs, body };
+        return { name, needs, needsAny: any.length ? any : needs ? [needs] : [], body };
     });
 }
 function commandsDirOf(manifest) {
@@ -156,24 +166,48 @@ function anchored(rel) {
     const js = `let d=process.cwd();const f='${rel}';for(;;){if(require('fs').existsSync(d+'/'+f))break;const p=require('path').dirname(d);if(p===d){d='.';break}d=p}d+'/'+f`;
     return `"$(node -p "${js}")"`;
 }
+// A command with several kinds (/audit, /figma) is written once in the library and tailored here to what the project installed, so
+// its description, argument hint, shell branches and instructions name only kinds that can run. Template syntax (all removed on install):
+//   {{kinds name=skill name=skill ...}}   first line: kind -> skill, in default order
+//   {{kinds}}                             installed kind names joined by |   {{default}}  the first installed kind
+//   {{#skill X}}...{{/skill}}             kept only when skill X is installed (a whole line, or inline)
+//   {{#multi}}...{{/multi}}               kept only when two or more kinds are installed
+//   {{#solo X}}...{{/solo}}               kept only when X is the one and only installed kind
+function tailorCommand(body, manifest) {
+    const head = /^\{\{kinds ([^}]+)\}\}\r?\n/m.exec(body);
+    if (!head)
+        return body;
+    const has = (skill) => !!(manifest.skills[skill] || manifest.archived[skill]);
+    const pairs = head[1].trim().split(/\s+/).map((p) => p.split('='));
+    const on = pairs.filter(([, skill]) => has(skill));
+    let out = body.replace(head[0], '');
+    const block = (tag, keep) => {
+        const line = new RegExp(`^\\{\\{#${tag}( [a-z0-9-]+)?\\}\\}(.*?)\\{\\{/${tag}\\}\\}\\r?\\n`, 'gm');
+        const inline = new RegExp(`\\{\\{#${tag}( [a-z0-9-]+)?\\}\\}([\\s\\S]*?)\\{\\{/${tag}\\}\\}`, 'g');
+        const pick = (_m, arg, inner, nl) => (keep((arg || '').trim()) ? inner + nl : '');
+        out = out.replace(line, (m, a, i) => pick(m, a, i, '\n')).replace(inline, (m, a, i) => pick(m, a, i, ''));
+    };
+    block('skill', (s) => has(s));
+    block('multi', () => on.length > 1);
+    block('solo', (s) => on.length === 1 && has(s));
+    return out.replace(/\{\{kinds\}\}/g, on.map(([k]) => k).join('|')).replace(/\{\{default\}\}/g, on[0] ? on[0][0] : '');
+}
 function renderCommand(body, manifest) {
     const root = manifest.skillRoot.split(path.sep).join('/');
-    return body.replace(/\bnode \{\{skill-root\}\}(\/[^\s`]*)/g, (_m, rest) => nodeLauncher(root + rest))
+    return tailorCommand(body, manifest).replace(/\bnode \{\{skill-root\}\}(\/[^\s`]*)/g, (_m, rest) => nodeLauncher(root + rest))
         .replace(/\{\{skill-root\}\}(\/[^\s`]*)/g, (_m, rest) => anchored(root + rest))
-        .replace(/\{\{skill-root\}\}/g, root);
+        .replace(/\{\{skill-root\}\}/g, root).replace(/(?<![\w./@-])coding-standards\//g, root + '/coding-standards/');
 }
 const sha = (text) => crypto.createHash('sha1').update(text).digest('hex');
-// A command written by its own skill's setup script (narrate's setup.js copies /narration) is left to that script.
-// Every other command, add-on ones included (/diagram, /teardown, /persona, /ctx), is installed here once its skill is.
+// A command written by its own skill's setup script is left to that script (none ships today).
+// Every other command, add-on ones included (/diagram, /ctx, /figma), is installed here once its skill is.
 const SELF_INSTALLED_COMMANDS = new Set(['narration']);
 function eligibleCommand(c, manifest, catalog) {
     if (c.needs === null)
         return true;
     if (SELF_INSTALLED_COMMANDS.has(c.name))
         return false;
-    if (!manifest.skills[c.needs] && !manifest.archived[c.needs])
-        return false;
-    return !!catalog[c.needs];
+    return c.needsAny.some((n) => (manifest.skills[n] || manifest.archived[n]) && !!catalog[n]);
 }
 function syncCommands(root, manifest, library, opts) {
     const result = { added: [], updated: [], removed: [], kept: [] };
@@ -252,13 +286,13 @@ function pruneCommands(root, manifest, all, library) {
     if (library) {
         try {
             for (const c of listCommands(library))
-                needs.set(c.name, c.needs);
+                needs.set(c.name, c.needs === null ? null : c.needsAny);
         }
         catch { /* fall through: treated as unknown */ }
     }
     for (const [name, rec] of Object.entries(manifest.commands)) {
         const need = needs.get(name);
-        const skillGone = need !== undefined && need !== null && !manifest.skills[need] && !manifest.archived[need];
+        const skillGone = need !== undefined && need !== null && !need.some((n) => manifest.skills[n] || manifest.archived[n]);
         if (!all && !skillGone)
             continue;
         const abs = path.join(root, rec.file);
@@ -279,9 +313,14 @@ function pruneCommands(root, manifest, all, library) {
         fs.rmdirSync(path.join(root, dir));
     return { removed, kept };
 }
-// Archived skills live under <tool-dir>/skills-archive/; install, update and uninstall must reach them there.
+// Archived skills sit in <tool-dir>/archived-skills/; an install made before the rename keeps its skills-archive/ folder.
+function archiveDirName(toolDir) {
+    return !fs.existsSync(path.join(toolDir, 'archived-skills')) && fs.existsSync(path.join(toolDir, 'skills-archive')) ? 'skills-archive' : 'archived-skills';
+}
+// install, update and uninstall must reach archived skills there.
 function archiveRootOf(root, manifest) {
-    return path.join(root, path.dirname(manifest.skillRoot), 'skills-archive');
+    const toolDir = path.join(root, path.dirname(manifest.skillRoot));
+    return path.join(toolDir, archiveDirName(toolDir));
 }
 // Categories skill-scope.md says are "never part of Everything/Pick/Auto-detect by default" --
 // excluded from both the Auto-detect default and the Everything preset; still reachable through
@@ -289,7 +328,7 @@ function archiveRootOf(root, manifest) {
 const OPT_IN_DIR_PREFIXES = ['addons', 'mcp', 'cloud'];
 const OPT_IN_NAMES = new Set(['mod-setup', 'misfire-log']);
 exports.STACK_PRESETS = {
-    astro: { label: 'Astro', skills: ['astro-page'] },
+    astro: { label: 'Astro', skills: [] },
     nextjs: {
         label: 'Next.js',
         skills: [],
@@ -352,6 +391,20 @@ function listSkills(libraryRoot) {
     }
     walk(skillsRoot, '');
     return out;
+}
+// The standards live inside the coding-standards skill (<skill-root>/coding-standards/), not in a project-level folder, so the
+// installed text names that folder. Set by install and update once the standards are part of the install; null leaves text as is.
+let stdPrefix = null;
+function setStandardsPrefix(p) { stdPrefix = p; }
+function standardsDirFor(skillRoot) { return skillRoot.split(path.sep).join('/').replace(/\/+$/, '') + '/coding-standards/'; }
+// inside = the file sits in the standards folder itself, so a path into it is written relative to it (shorter than before); any other
+// file gets the full path from the project root. A bare "coding-standards/" (no file after it) is left as it was.
+function toInstalledPaths(text, inside = false) {
+    if (!stdPrefix)
+        return text;
+    return inside
+        ? text.replace(/(?<![\w./@-])coding-standards\/(?=[\w.])/g, '')
+        : text.replace(/(?<![\w./@-])coding-standards\/(?=[\w.])/g, () => stdPrefix);
 }
 function copyRecursive(src, dest) {
     const stat = fs.statSync(src);
@@ -534,8 +587,8 @@ function syncCompanion(src, dest, ctx) {
                 changed = true;
         return changed;
     }
-    if (ctx && /\.md$/i.test(src)) {
-        const text = applyVariants(fs.readFileSync(src, 'utf8'), ctx);
+    if ((ctx || stdPrefix) && /\.md$/i.test(src)) {
+        const text = toInstalledPaths(applyVariants(fs.readFileSync(src, 'utf8'), ctx));
         if (fs.existsSync(dest) && fs.readFileSync(dest, 'utf8') === text)
             return false;
         fs.mkdirSync(path.dirname(dest), { recursive: true });
@@ -557,7 +610,7 @@ function installOneSkill(libraryRoot, absSkillRoot, catalog, token, opts) {
     const srcSkillFile = path.join(libraryRoot, 'skills', entry.dir, name + '.md');
     const destSkillFile = path.join(destDir, 'SKILL.md');
     let changed = false;
-    let newBody = applyVariants(fs.readFileSync(srcSkillFile, 'utf8'), opts.variantCtx);
+    let newBody = toInstalledPaths(applyVariants(fs.readFileSync(srcSkillFile, 'utf8'), opts.variantCtx), name === 'coding-standards');
     if (name === 'comment-style') {
         const existing = fs.existsSync(destSkillFile) ? fs.readFileSync(destSkillFile, 'utf8') : null;
         const existingLevel = existing && ACTIVE_LEVEL_RE.exec(existing);
@@ -635,7 +688,7 @@ exports.STANDARD_ROW_LABELS = {
     ui: 'UI standard',
 };
 const ACTIVE_STANDARDS_SECTION_RE = /## Active Standards[\s\S]*?(?=\n## |\s*$)/;
-const SCRIPT_STANDARD_ROW_RE = /(\|\s*Script standard\s*\|\s*`coding-standards\/)\[js-standards OR ts-standards OR js-and-ts-standards\](\.md`\s*\|)/;
+const SCRIPT_STANDARD_ROW_RE = /(\|\s*Script standard\s*\|\s*`(?:coding-standards\/)?)\[js-standards OR ts-standards OR js-and-ts-standards\](\.md`\s*\|)/;
 // Resolves the Script-standard placeholder to the one file that actually applies (RULE from
 // index.md: "a project uses exactly one script standard"), and -- per coding-standards/README.md's
 // own setup instructions ("Update the Active Standards table... Remove rows for standards that do
@@ -680,6 +733,13 @@ function detectProject(root) {
     };
     return { name, framework: label(FRAMEWORK_PKGS), css: label(CSS_PKGS) };
 }
+// Idle-cost trim: a protocol file is read every session, so rows still holding a template placeholder ("[e.g. ...]",
+// "frameworks/[framework].md") and the template's own intro line carry no information and are dropped at install time.
+function dropUnfilledRows(body) {
+    const rows = /^\|[^|\n]*\|\s*(?:\[[^\]\n]*\]|`coding-standards\/frameworks\/\[[^\]\n]*\]\.md`(?: \(remove if[^)]*\))?)\s*\|[ \t]*\r?\n/gm;
+    // The Context code row stays while unfilled, so verify can still report that no code was chosen.
+    return body.replace(rows, (row) => (/^\|\s*Context code\s*\|/.test(row) ? row : '')).replace(/^This file is auto-loaded by your coding tool[^\n]*\n\n?/m, '');
+}
 function applyProjectContext(body, root, protocolFile, signature) {
     const d = detectProject(root);
     let out = body.replace(/^# \[CLAUDE\.md \| AGENTS\.md\] — \[Project Name\]/m, `# ${protocolFile} — ${d.name}`);
@@ -690,22 +750,35 @@ function applyProjectContext(body, root, protocolFile, signature) {
         out = out.replace('[e.g. Bootstrap 5 / None]', d.css);
     if (signature && !/^(none|off|no)$/i.test(signature))
         out = out.replace('[e.g. `--ex-` / `--ct-` / `--my-`]', '`--' + sig.normalizeAlias(signature).replace(/-$/, '') + '-`');
-    return out;
+    return dropUnfilledRows(out);
+}
+// One standards file: markdown is rewritten to the installed paths, everything else is copied as is. True when the file changed.
+function copyStd(src, dest) {
+    if (!/\.md$/i.test(src)) {
+        if (!filesDiffer(src, dest))
+            return false;
+        copyRecursive(src, dest);
+        return true;
+    }
+    const text = toInstalledPaths(fs.readFileSync(src, 'utf8'), true);
+    if (fs.existsSync(dest) && fs.readFileSync(dest, 'utf8') === text)
+        return false;
+    fs.mkdirSync(path.dirname(dest), { recursive: true });
+    fs.writeFileSync(dest, text);
+    return true;
 }
 function installStandards(libraryRoot, root, protocolFile, opts) {
     const result = { copied: [], protocolCreated: false, refused: false };
     const srcDir = path.join(libraryRoot, 'coding-standards');
-    const destDir = path.join(root, 'coding-standards');
+    const destDir = path.join(root, opts.skillRoot ?? '', 'coding-standards');
     if (fs.existsSync(destDir) && !opts.force) {
         for (const f of (0, skill_scope_move_1.walkFiles)(srcDir)) {
             const rel = path.relative(srcDir, f);
             if (rel === 'CLAUDE.example.md' || company.isOmitted(rel, opts.omit))
                 continue;
             const dest = path.join(destDir, rel);
-            if (filesDiffer(f, dest)) {
-                copyRecursive(f, dest);
+            if (copyStd(f, dest))
                 result.copied.push(rel);
-            }
         }
     }
     else {
@@ -713,7 +786,7 @@ function installStandards(libraryRoot, root, protocolFile, opts) {
             const rel = path.relative(srcDir, f);
             if (rel === 'CLAUDE.example.md' || company.isOmitted(rel, opts.omit))
                 continue;
-            copyRecursive(f, path.join(destDir, rel));
+            copyStd(f, path.join(destDir, rel));
             result.copied.push(rel);
         }
     }
@@ -727,7 +800,7 @@ function installStandards(libraryRoot, root, protocolFile, opts) {
         }
         if (opts.activeStandards)
             body = applyActiveStandards(body, opts.activeStandards);
-        return applyProjectContext(body, root, protocolFile, opts.signature);
+        return toInstalledPaths(applyProjectContext(body, root, protocolFile, opts.signature));
     };
     // Only the tool's OWN file is replaced or appended to: with tool claude an AGENTS.md (written for other tools) is never touched, a CLAUDE.md is
     // created beside it instead. The context code is still refreshed in every protocol file that carries the kit's markers.
@@ -1180,6 +1253,63 @@ function setUsageTracking(track, notify) {
     fs.writeFileSync(file, JSON.stringify(cur, null, 2) + '\n');
     return { file, ...cur };
 }
+// `probe`: every fact the install conversation needs, found by script so the model asks instead of investigates.
+// Read-only. Output is JSON: tool evidence with the routed paths, stack signals with their evidence, the script
+// standard the project points to, three fresh context-code candidates, and whether a manifest already exists.
+function doProbe(args) {
+    const root = args.root;
+    const evidence = detectToolEvidence(root);
+    const tools = Object.keys(evidence).map((t) => ({ tool: t, evidence: evidence[t], skillRoot: ROOTS[t].skills, protocolFile: t === 'claude' ? 'CLAUDE.md' : 'AGENTS.md' }));
+    const pkg = readJsonSafe(path.join(root, 'package.json'));
+    const looksTs = fs.existsSync(path.join(root, 'tsconfig.json')) || hasDependency(pkg, 'typescript');
+    const pool = 'abcdefghjkmnpqrstuvwxyz';
+    const digits = '23456789';
+    const pick = (s) => s[Math.floor(Math.random() * s.length)];
+    const codes = new Set();
+    while (codes.size < 3) {
+        const len = 2 + Math.floor(Math.random() * 3);
+        const c = [pick(pool).toUpperCase(), pick(digits)];
+        while (c.length < len)
+            c.push((Math.random() < 0.5 ? pick(pool) : pick(digits)).toUpperCase());
+        codes.add(c.join(''));
+    }
+    const pairsFile = path.join(args.library ?? path.resolve(__dirname, '..', '..'), 'skills', 'meta', 'install-kit.pairs.json');
+    const pairs = fs.existsSync(pairsFile) ? readJsonSafe(pairsFile) ?? {} : {};
+    const picked = new Set(args.skills);
+    const alsoConsider = [];
+    for (const n of picked)
+        for (const [partner, why] of pairs[n] ?? [])
+            if (!picked.has(partner))
+                alsoConsider.push(`${n} + ${partner}: ${why}`);
+    const first = (tools[0]?.tool ?? args.tool);
+    return {
+        root,
+        tools,
+        toolNote: tools.length === 1 ? 'one tool found: confirm it' : tools.length ? 'several tools found: ask which' : 'none found: ask',
+        stackSignals: detectStackSignals(root, first),
+        scriptStandard: looksTs ? 'ts' : 'js',
+        contextCodes: [...codes],
+        alsoConsider,
+        installed: fs.existsSync(path.join(root, '.ai-dev-kit.json')),
+    };
+}
+// Project files that belong to an installed skill: an empty handover.md for handover, the project-context/ and findings/ folders for
+// project-context. Created only when missing and empty or template text only, so nothing is overwritten and nothing costs tokens.
+function scaffoldProject(root, manifest, library) {
+    const made = [];
+    if (manifest.skills['handover'] && !fs.existsSync(path.join(root, 'handover.md'))) {
+        fs.writeFileSync(path.join(root, 'handover.md'), '');
+        made.push('handover.md');
+    }
+    if (manifest.skills['project-context']) {
+        try {
+            const layout = require(path.join(library, 'skills', 'addons', 'project-context.layout.js'));
+            made.push(...layout.init(root).created);
+        }
+        catch { /* the add-on's own /ctx init does the same later */ }
+    }
+    return made;
+}
 function doInstall(args) {
     if (args.signature !== undefined && !/^(none|off|no)$/i.test(args.signature))
         sig.normalizeAlias(args.signature); // a bad alias stops here, before anything is written
@@ -1189,6 +1319,7 @@ function doInstall(args) {
     const catalog = listSkills(args.library);
     const absSkillRoot = path.join(args.root, tool.skills);
     const manifest = (0, skill_scope_move_1.readManifest)(args.root);
+    setStandardsPrefix(args.standards || manifest.standards ? standardsDirFor(tool.skills) : null);
     manifest.tool = args.tool;
     manifest.skillRoot = tool.skills;
     manifest.protocolFile = tool.protocol;
@@ -1208,7 +1339,7 @@ function doInstall(args) {
             }
         }
     }
-    // Skills from an earlier install that this selection does not include: kept (default) or moved to skills-archive/ (restorable).
+    // Skills from an earlier install that this selection does not include: kept (default) or moved to archived-skills/ (restorable).
     let replacedSkills = [];
     if (args.existingSkills === 'replace' && args.skills?.length) {
         const wanted = new Set(args.skills.map((s) => parseSkillToken(s).name));
@@ -1239,6 +1370,7 @@ function doInstall(args) {
             ? { scriptStandard: args.scriptStandard, active: args.activeStandardsKeys ? new Set(args.activeStandardsKeys) : undefined }
             : undefined;
         standardsResult = installStandards(args.library, args.root, tool.protocol, {
+            skillRoot: tool.skills,
             contextCode: args.contextCode,
             signature: args.signature,
             existing: args.existingProtocol,
@@ -1264,6 +1396,11 @@ function doInstall(args) {
         console.error('warning: could not set the context code in ' + standardsResult.contextCodeFailed + '; add "| Context code | ' + args.contextCode + ' |" by hand');
     if (args.contextCode && !standardsResult?.contextCodeFailed)
         manifest.contextCode = args.contextCode;
+    const scaffolded = scaffoldProject(args.root, manifest, args.library);
+    {
+        const toolDir = path.join(args.root, path.dirname(tool.skills));
+        fs.mkdirSync(path.join(toolDir, archiveDirName(toolDir)), { recursive: true });
+    }
     const commandsResult = args.noCommands ? undefined : syncCommands(args.root, manifest, args.library, { force: args.force, install: true });
     const hasScaffold = !!(manifest.skills['e2e-scaffold'] || manifest.archived['e2e-scaffold']);
     const e2eDrivers = writeE2eDrivers(args.root, args.e2eDriver, hasScaffold);
@@ -1330,7 +1467,7 @@ function doInstall(args) {
     if (keptOut)
         console.error(`note: the kit is cloned inside the project; added ${keptOut} to .git/info/exclude so it stays out of git status. Move it outside the project when you can.`);
     const verifyResult = verify({ root: args.root, tool: args.tool });
-    return { archived: archivedNow, skills: results, standards: standardsResult, verify: verifyResult, commands: commandsResult, company: companyResult, signature: signatureResult, usage: usageResult, batch: batchResult, webDigest: webDigestResult, webSearch: webSearchResult, webSearchSift: siftResult, externals: externalsResult, e2eDrivers };
+    return { scaffolded, archived: archivedNow, skills: results, standards: standardsResult, verify: verifyResult, commands: commandsResult, company: companyResult, signature: signatureResult, usage: usageResult, batch: batchResult, webDigest: webDigestResult, webSearch: webSearchResult, webSearchSift: siftResult, externals: externalsResult, e2eDrivers };
 }
 const NEWS_CAP = 12;
 function parseChangelog(text) {
@@ -1389,6 +1526,7 @@ function doUpdate(args) {
         throw new Error(`--tool must be one of ${Object.keys(ROOTS).join('|')}`);
     const catalog = listSkills(args.library);
     const absSkillRoot = path.join(args.root, manifest.skillRoot);
+    setStandardsPrefix(manifest.standards ? standardsDirFor(manifest.skillRoot) : null);
     const absArchiveRoot = archiveRootOf(args.root, manifest);
     const names = args.all ? [...Object.keys(manifest.skills), ...Object.keys(manifest.archived)] : (args.skills || []);
     const results = [];
@@ -1412,10 +1550,10 @@ function doUpdate(args) {
     const migrations = applyRenameMigrations(args.library, args.root, manifest, args.applyMigrations);
     const omit = company.companyOmit(manifest.company);
     if (manifest.standards && args.contextCode) {
-        installStandards(args.library, args.root, manifest.protocolFile, { contextCode: args.contextCode, omit });
+        installStandards(args.library, args.root, manifest.protocolFile, { contextCode: args.contextCode, omit, skillRoot: manifest.skillRoot });
     }
     else if (manifest.standards) {
-        installStandards(args.library, args.root, manifest.protocolFile, { omit });
+        installStandards(args.library, args.root, manifest.protocolFile, { omit, skillRoot: manifest.skillRoot });
     }
     company.refreshCompany(args.root, manifest);
     if (args.contextCode)
@@ -1518,7 +1656,7 @@ function doUninstall(args) {
         else if (manifest.archived[name]) {
             fs.rmSync(path.join(absArchiveRoot, name), { recursive: true, force: true });
             delete manifest.archived[name];
-            removed.push(`${path.dirname(manifest.skillRoot)}/skills-archive/${name}`);
+            removed.push(`${path.dirname(manifest.skillRoot)}/archived-skills/${name}`);
         }
         else {
             kept.push(`${name}: not tracked in manifest, left alone`);
@@ -1551,10 +1689,12 @@ function doUninstall(args) {
     }
     if (args.removeStandards && manifest.standards) {
         // company/ holds the user's own files: never swept up with the kit's defaults.
-        const dir = path.join(args.root, 'coding-standards');
+        const dir = path.join(args.root, manifest.skillRoot ?? '', 'coding-standards');
+        // the folder is also the coding-standards skill's own folder: keep SKILL.md and the skill's scripts, remove only the standards
+        const keepNames = new Set([company.COMPANY_DIR, 'SKILL.md', 'package.json']);
         if (fs.existsSync(dir))
             for (const e of fs.readdirSync(dir))
-                if (e !== company.COMPANY_DIR)
+                if (!keepNames.has(e))
                     fs.rmSync(path.join(dir, e), { recursive: true, force: true });
         if (fs.existsSync(dir) && !fs.readdirSync(dir).length)
             fs.rmdirSync(dir);
@@ -1645,13 +1785,6 @@ function detectStackSignals(root, tool) {
     const out = [];
     const pkgPath = path.join(root, 'package.json');
     const pkg = fs.existsSync(pkgPath) ? readJsonSafe(pkgPath) : null;
-    if (hasDependency(pkg, 'three'))
-        out.push({ name: 'threejs-scene', evidence: '"three" in package.json dependencies' });
-    const astroConfig = ['astro.config.mjs', 'astro.config.js', 'astro.config.ts', 'astro.config.cjs']
-        .find((f) => fs.existsSync(path.join(root, f)));
-    if (astroConfig || hasDependency(pkg, 'astro')) {
-        out.push({ name: 'astro-page', evidence: astroConfig ? `${astroConfig} present` : '"astro" in package.json dependencies' });
-    }
     if (hasDependencyPrefix(pkg, 'strata'))
         out.push({ name: 'strata-css', evidence: 'a "strata*" package in package.json' });
     if (hasDependencyPrefix(pkg, '@triforge/'))
@@ -2066,6 +2199,43 @@ async function askCompany(args, ask) {
 }
 // The project signature is the user's own choice: an alias that watermarks code written to the standards, or none.
 // Feature-usage tracking is the user's own choice and never touches the project: it writes one small config file in the home folder.
+// The kit's MCP servers registered at user level load their tool lists into every session of every project. Offer to move them to this
+// project (the heavy files stay global). Removing the user-level entry affects other projects, so it is asked, never assumed.
+async function askMcpScope(args) {
+    if (args.mcpScope !== undefined || autoYes)
+        return;
+    let p;
+    try {
+        p = mcpscope.plan(args.root, args.library);
+    }
+    catch {
+        return;
+    }
+    if (!p.toMove.length)
+        return;
+    console.log(dim(`These kit MCP servers are registered for every project on this machine, so each one adds its tool list to every session everywhere: ${p.toMove.join(', ')}. They can live in this project instead (${path.join(args.root, '.mcp.json')}); models and scripts stay in ~/.ai-dev-kit. Other projects that use them lose them until you run install there.`));
+    args.mcpScope = (await askYesNo('Move them to this project and remove them from the global list?', true)) ? 'project' : 'off';
+}
+// The global list (a passive file, no tokens) offers what is available; the project gets only what is ticked here.
+async function askMcpPick(args) {
+    if (args.mcpServers !== undefined || autoYes)
+        return;
+    let names = [];
+    try {
+        names = mcpscope.plan(args.root, args.library).listed;
+    }
+    catch {
+        return;
+    }
+    if (!names.length)
+        return;
+    const picked = await askMultiselect('MCP servers from your global list this project needs (none is fine):', names.map((n) => ({ title: n, value: n })), { defaultAll: false });
+    if (picked.length)
+        args.mcpServers = picked;
+}
+function mcpScopeRun(args, apply) {
+    return mcpscope.migrate(args.root, args.library, { apply, remove: (name) => spawnClaude(['mcp', 'remove', name, '--scope', 'user'], args.root).status === 0 });
+}
 async function askUsage(args) {
     if (args.usage !== undefined || autoYes)
         return; // --yes alone is no request for tracking: it must not install the mod
@@ -2247,11 +2417,11 @@ async function fillInteractive(cmd, args) {
     answerLog.length = 0;
     try {
         const steps = [];
-        if (['list', 'install', 'update', 'merge-hooks', 'company'].includes(cmd) && !args.library) {
+        if (['list', 'install', 'update', 'merge-hooks', 'company', 'mcp-scope'].includes(cmd) && !args.library) {
             steps.push(async () => { if (!args.library)
                 args.library = await askText('Path to the ai-dev-kit library', defaultLibraryGuess()); });
         }
-        if (['install', 'update', 'uninstall', 'archive', 'unarchive', 'merge-hooks', 'company', 'signature'].includes(cmd) && !args.root) {
+        if (['install', 'update', 'uninstall', 'archive', 'unarchive', 'merge-hooks', 'company', 'signature', 'mcp-scope'].includes(cmd) && !args.root) {
             steps.push(async () => { if (!args.root)
                 args.root = await resolveRoot(); });
         }
@@ -2367,7 +2537,7 @@ async function fillInteractive(cmd, args) {
                     return;
                 args.existingSkills = await askSelect(`${old.length} skills from an earlier install are not in this selection (${old.slice(0, 6).join(', ')}${old.length > 6 ? ', ...' : ''}):`, [
                     { title: 'Keep them ' + dim('— nothing is removed'), value: 'keep' },
-                    { title: 'Replace them with this selection ' + green('(recommended)') + ' ' + dim('— the old ones move to skills-archive/, restorable'), value: 'replace' },
+                    { title: 'Replace them with this selection ' + green('(recommended)') + ' ' + dim('— the old ones move to archived-skills/, restorable'), value: 'replace' },
                 ], 0);
             });
             steps.push(async () => {
@@ -2394,6 +2564,8 @@ async function fillInteractive(cmd, args) {
             steps.push(() => askTests(args));
             steps.push(() => askImageGen(args));
             steps.push(() => askCoding(args));
+            steps.push(() => askMcpScope(args));
+            steps.push(() => askMcpPick(args));
             steps.push(() => askUsage(args));
             steps.push(() => askE2eDriver(args, args.skills.some((s) => /^e2e-scaffold(\b|:)/.test(s)) || !!(0, skill_scope_move_1.readManifest)(args.root).skills['e2e-scaffold']));
             steps.push(() => askExternals(args));
@@ -2569,6 +2741,18 @@ function parseArgs(argv) {
             }
             a.webDigest = v;
         }
+        else if (k === '--mcp-scope') {
+            const v = argv[++i];
+            if (v !== 'project' && v !== 'off') {
+                console.error(red('error: --mcp-scope must be project or off'));
+                process.exit(2);
+            }
+            a.mcpScope = v;
+        }
+        else if (k === '--apply')
+            a.apply = true;
+        else if (k === '--servers')
+            a.mcpServers = String(argv[++i] || '').split(',').map((x) => x.trim()).filter(Boolean);
         else if (k === '--batch') {
             const v = argv[++i];
             if (v !== 'on' && v !== 'off') {
@@ -2673,10 +2857,24 @@ async function main() {
         }
         else if (cmd === 'list')
             res = listSkills(args.library);
-        else if (cmd === 'install')
+        else if (cmd === 'mcp-scope')
+            res = args.mcpServers ? mcpscope.register(args.root, args.library, args.mcpServers) : mcpScopeRun(args, !!args.apply);
+        else if (cmd === 'probe')
+            res = doProbe(args);
+        else if (cmd === 'install') {
             res = doInstall(args);
-        else if (cmd === 'update')
+            if (args.mcpScope === 'project')
+                res.mcpScope = mcpScopeRun(args, true);
+            if (args.mcpServers)
+                res.mcpPicked = mcpscope.register(args.root, args.library, args.mcpServers);
+        }
+        else if (cmd === 'update') {
             res = doUpdate(args);
+            if (args.mcpScope === 'project')
+                res.mcpScope = mcpScopeRun(args, true);
+            if (args.mcpServers)
+                res.mcpPicked = mcpscope.register(args.root, args.library, args.mcpServers);
+        }
         else if (cmd === 'archive')
             res = (0, skill_scope_move_1.doArchive)(args);
         else if (cmd === 'unarchive')
@@ -2686,7 +2884,7 @@ async function main() {
         else if (cmd === 'merge-hooks')
             res = doMergeHooks(args);
         else {
-            console.error(red('usage: install-kit.cli.js <list|install|update|uninstall|archive|unarchive|merge-hooks|company|signature|mods> [options]'));
+            console.error(red('usage: install-kit.cli.js <list|probe|install|update|uninstall|archive|unarchive|merge-hooks|company|signature|mods|mcp-scope> [options]'));
             process.exit(2);
             return;
         }

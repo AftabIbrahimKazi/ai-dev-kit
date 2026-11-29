@@ -91,13 +91,13 @@ t('comment-style installed but never answered fails; a set level clears it', () 
   assert.ok(!findingsOf(res, 'fail').includes('comment-style'));
 });
 
-t('coding-standards/ without index.md fails; with it, passes', () => {
+t('.claude/skills/coding-standards/ without index.md fails; with it, passes', () => {
   const d = tmp();
   write(d, 'CLAUDE.md', okProtocol);
-  write(d, 'coding-standards/css-standards.md', '# css');
+  write(d, '.claude/skills/coding-standards/css-standards.md', '# css');
   let res = verify({ root: d, tool: 'claude' });
   assert.ok(findingsOf(res, 'fail').includes('standards'));
-  write(d, 'coding-standards/index.md', '# index');
+  write(d, '.claude/skills/coding-standards/index.md', '# index');
   res = verify({ root: d, tool: 'claude' });
   assert.ok(!findingsOf(res, 'fail').includes('standards'));
 });
