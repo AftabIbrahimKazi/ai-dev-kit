@@ -59,6 +59,18 @@ If the `standards-chain` mod is installed it gates the same first edit and makes
 ```
 Costs roughly 25 input tokens per user message, mostly served from cache after the first turn.
 
+`UserPromptSubmit` hook — answers the read-only help commands (`/kit`, `/role` with no name, `/archive list`, `/untrack list`, `/githooks`, `/api-mode`, `/perf`) without calling the model. The script runs, its full output is filed under `.ai-dev-kit/outbox/`, and a short message is shown to the user only, so nothing is added to the session and no tokens are spent. Every other prompt, and every form that changes something (`/role frontend`, `/archive restore`), passes through untouched, and any failure lets the prompt through to the normal command. It does nothing when the `skill-scope` skill is not installed:
+<!-- hook:core -->
+```json
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      { "hooks": [{ "type": "command", "command": "test -f .claude/skills/skill-scope/hook.js && node .claude/skills/skill-scope/hook.js || true" }] }
+    ]
+  }
+}
+```
+
 Archiving and restoring skills is deliberately not a hook: a session-start archive plus a per-prompt restore cost more in surprises and re-reads than they save. It happens only when the user runs `/archive`, `/unarchive` or `/next`.
 
 `SessionStart` hook — warns when `handover.md` is over 120 lines, has more than one session section, or a `learnings.md` is over 30 bullets; when the `memory-bank` skill is installed and the project has a `memory-bank/` folder, it also reports unindexed or over-long entries there. Prints nothing when all are within limits, so it costs no tokens until a limit is crossed, and fails open:
@@ -90,7 +102,7 @@ The AI-02 declaration cannot be checked this way (it is a prose list, not a toke
 ```
 node <library>/skills/meta/install-kit.cli.js merge-hooks --library <library> --root <target>
 ```
-It reads the four `<!-- hook:core -->`-marked blocks straight from this file (so it can never drift from what's documented here), adds each hook entry to `.claude/settings.json` under its event name only if an identical entry isn't already present, and leaves everything else in the file untouched. The pre-commit-gate pair below is deliberately not included — it's superseded by the `precommit-gate` mod and opt-in on its own, so it is never merged by this command.
+It reads the five `<!-- hook:core -->`-marked blocks straight from this file (so it can never drift from what's documented here), adds each hook entry to `.claude/settings.json` under its event name only if an identical entry isn't already present, and leaves everything else in the file untouched. The pre-commit-gate pair below is deliberately not included — it's superseded by the `precommit-gate` mod and opt-in on its own, so it is never merged by this command.
 
 ## Pre-commit gate
 

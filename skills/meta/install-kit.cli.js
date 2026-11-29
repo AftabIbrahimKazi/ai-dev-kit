@@ -16,6 +16,8 @@ exports.mergeHooks = mergeHooks;
 exports.doMergeHooks = doMergeHooks;
 exports.hasKitHooks = hasKitHooks;
 exports.removeKitHooks = removeKitHooks;
+exports.helpHookConfigs = helpHookConfigs;
+exports.ensureHelpHook = ensureHelpHook;
 exports.variantCtxFor = variantCtxFor;
 exports.installOneSkill = installOneSkill;
 exports.stripTemplatePreamble = stripTemplatePreamble;
@@ -550,6 +552,26 @@ function coreHooksOrNull(library) {
     catch {
         return null;
     }
+}
+// The read-only help commands (/kit, /role, /archive list ...) answer from a UserPromptSubmit hook, so they cost no model call.
+// It is added whenever skill-scope is installed, with no question: it only touches those prompts, fails open, and does nothing
+// when the script is missing. The entry is read from the same <!-- hook:core --> block merge-hooks uses, so there is one copy.
+const HELP_HOOK_MARK = 'skill-scope/hook.js';
+function helpHookConfigs(library) {
+    return (coreHooksOrNull(library) ?? []).filter((c) => JSON.stringify(c).includes(HELP_HOOK_MARK));
+}
+function ensureHelpHook(root, tool, skills, library) {
+    if (tool !== 'claude' || !skills.includes('skill-scope'))
+        return [];
+    const cfg = helpHookConfigs(library);
+    if (!cfg.length)
+        return [];
+    try {
+        return mergeHooks(root, cfg).added;
+    }
+    catch {
+        return [];
+    } // an unreadable settings.json is left alone
 }
 // Keeps the part of a variant block that matches this install (see install-kit.variants.ts). A malformed block leaves the text
 // as it is: extra text in a skill is better than missing text.
@@ -1466,6 +1488,7 @@ function doInstall(args) {
     const keptOut = excludeKitFromGit(args.root, args.library);
     if (keptOut)
         console.error(`note: the kit is cloned inside the project; added ${keptOut} to .git/info/exclude so it stays out of git status. Move it outside the project when you can.`);
+    ensureHelpHook(args.root, args.tool, Object.keys((0, skill_scope_move_1.readManifest)(args.root).skills), args.library);
     const verifyResult = verify({ root: args.root, tool: args.tool });
     return { scaffolded, archived: archivedNow, skills: results, standards: standardsResult, verify: verifyResult, commands: commandsResult, company: companyResult, signature: signatureResult, usage: usageResult, batch: batchResult, webDigest: webDigestResult, webSearch: webSearchResult, webSearchSift: siftResult, externals: externalsResult, e2eDrivers };
 }
@@ -1573,6 +1596,7 @@ function doUpdate(args) {
         hooksAdded = merged.added;
         hooksRetired = merged.retired;
     }
+    hooksAdded = [...hooksAdded, ...ensureHelpHook(args.root, manifest.tool, Object.keys(manifest.skills), args.library)];
     const commandsResult = args.noCommands ? undefined : syncCommands(args.root, manifest, args.library, { force: args.force, install: false });
     (0, skill_scope_move_1.writeManifest)(args.root, manifest);
     // An install made before the lean start kept every archivable skill active. Archive them once; the lean flag stops later updates from undoing a restore.

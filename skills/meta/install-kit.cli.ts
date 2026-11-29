@@ -475,6 +475,20 @@ function coreHooksOrNull(library: string | undefined): HookConfig[] | null {
   try { return extractCoreHooks(library || defaultLibraryGuess()); } catch { return null; }
 }
 
+// The read-only help commands (/kit, /role, /archive list ...) answer from a UserPromptSubmit hook, so they cost no model call.
+// It is added whenever skill-scope is installed, with no question: it only touches those prompts, fails open, and does nothing
+// when the script is missing. The entry is read from the same <!-- hook:core --> block merge-hooks uses, so there is one copy.
+const HELP_HOOK_MARK = 'skill-scope/hook.js';
+export function helpHookConfigs(library: string | undefined): HookConfig[] {
+  return (coreHooksOrNull(library) ?? []).filter((c) => JSON.stringify(c).includes(HELP_HOOK_MARK));
+}
+export function ensureHelpHook(root: string, tool: string | undefined, skills: string[], library: string | undefined): string[] {
+  if (tool !== 'claude' || !skills.includes('skill-scope')) return [];
+  const cfg = helpHookConfigs(library);
+  if (!cfg.length) return [];
+  try { return mergeHooks(root, cfg).added; } catch { return []; } // an unreadable settings.json is left alone
+}
+
 export interface InstallOneResult { name: string; error?: string; changed?: boolean; companions?: string[] }
 interface InstallOneOpts { commentStyleLevel?: string; variantCtx?: variants.VariantCtx }
 
@@ -1297,6 +1311,7 @@ export function doInstall(args: CliArgs): DoInstallResult {
   const leaned = readManifest(args.root!); leaned.lean = true; writeManifest(args.root!, leaned);
   const keptOut = excludeKitFromGit(args.root!, args.library);
   if (keptOut) console.error(`note: the kit is cloned inside the project; added ${keptOut} to .git/info/exclude so it stays out of git status. Move it outside the project when you can.`);
+  ensureHelpHook(args.root!, args.tool, Object.keys(readManifest(args.root!).skills), args.library);
   const verifyResult = verify({ root: args.root!, tool: args.tool! });
   return { scaffolded, archived: archivedNow, skills: results, standards: standardsResult, verify: verifyResult, commands: commandsResult, company: companyResult, signature: signatureResult, usage: usageResult, batch: batchResult, webDigest: webDigestResult, webSearch: webSearchResult, webSearchSift: siftResult, externals: externalsResult, e2eDrivers };
 }
@@ -1387,6 +1402,7 @@ export function doUpdate(args: CliArgs): DoUpdateResult {
   let hooksRetired: string[] = [];
   const core = manifest.tool === 'claude' ? coreHooksOrNull(args.library) : null;
   if (core && hasKitHooks(args.root!, core)) { const merged = mergeHooks(args.root!, core); hooksAdded = merged.added; hooksRetired = merged.retired; }
+  hooksAdded = [...hooksAdded, ...ensureHelpHook(args.root!, manifest.tool, Object.keys(manifest.skills), args.library)];
   const commandsResult = args.noCommands ? undefined : syncCommands(args.root!, manifest, args.library!, { force: args.force, install: false });
   writeManifest(args.root!, manifest);
   // An install made before the lean start kept every archivable skill active. Archive them once; the lean flag stops later updates from undoing a restore.
