@@ -323,7 +323,7 @@ export const GUIDE_TYPES: readonly GuideType[] = [
     skills: [
       {
         name: "install-kit",
-        does: "Installs, updates, uninstalls or archives skills and git hooks, all at once, hand-picked, auto-detected or by stack preset. A script does the copy and a second script verifies it. Run bare in a terminal it shows arrow-key menus with undo and redo. Turning usage tracking on also installs the feature-usage mod, and an existing CLAUDE.md can be replaced, appended to or kept.",
+        does: "Installs, updates, uninstalls or archives skills and git hooks, the core with no questions, plus any optional groups you tick. A script does the copy and a second script verifies it. Run bare in a terminal it shows arrow-key menus with undo and redo. Turning usage tracking on also installs the feature-usage mod, and an existing CLAUDE.md can be replaced, appended to or kept.",
         when: "You ask to install skills or standards, or a project lacks them.",
         mode: "manual",
         you: "Choose what to install.",
@@ -545,7 +545,7 @@ export const GUIDE_TYPES: readonly GuideType[] = [
     purpose: "Driving each model at full capacity: routing, effort, thinking and cost rules per model.",
     source: "skills/README.md, models section",
     members: [
-      "fable-5-1", "opus-5-5", "sonnet-5-5", "haiku-5-5", "opus-5", "fable-5", "opus-4-8", "sonnet-5", "haiku-4-5", "opus-as-fable",
+      "fable-5-1", "opus-5-5", "sonnet-5-5", "haiku-5-5",
       "big-pickle", "glm-5-2", "deepseek-v4", "kimi-k2-6", "qwen3-coder", "minimax-m3", "devstral-2", "mimo-v2-5", "gpt-oss", "local-small-models",
     ],
     skills: [
@@ -590,14 +590,13 @@ export const GUIDE_FINDER: readonly GuideFinderRow[] = [
 ];
 
 export const INSTALL_COST_PROFILES: readonly InstallCostProfile[] = [
-  { id: "lean", name: "Lean", line: "The 13 pinned skills only.", tokensBefore: 3470, tokensNow: 2182, skills: "13 active, 0 archived", commands: "16 to 13", files: "166 to 164", size: "740 to 746 KB", seconds: "0.55 to 0.47 s" },
-  { id: "default", name: "Default", line: "Every skill, with fresh-install archiving.", tokensBefore: 4282, tokensNow: 2795, skills: "13 active, 28 archived (was 13 and 30)", commands: "26 to 19", files: "246 to 239", size: "1,292 to 1,277 KB", seconds: "0.74 to 0.60 s" },
-  { id: "full", name: "Full", line: "Every skill, all kept active with --keep-active.", tokensBefore: 5958, tokensNow: 4377, skills: "41 active, 0 archived (was 43)", commands: "26 to 19", files: "246 to 239", size: "1,291 to 1,276 KB", seconds: "0.66 to 0.56 s" },
+  { id: "lean", name: "Core kit", line: "What every project gets: nothing opt-in, no questions asked.", tokensBefore: 2182, tokensNow: 1349, skills: "11 active, 0 archived (was 13)", commands: "13", files: "164 to 56", size: "746 to 333 KB", seconds: "0.47 to 0.3 s" },
+  { id: "default", name: "Core plus coding standards", line: "The core with the coding-standards system and its CLAUDE.md.", tokensBefore: 2795, tokensNow: 2021, skills: "11 active, 0 archived (was 13 and 28)", commands: "19 to 13", files: "239 to 163", size: "1,277 to 739 KB", seconds: "0.60 to 0.5 s" },
+  { id: "full", name: "Everything", line: "Every skill, model guide and add-on the kit ships, all kept active with --keep-active.", tokensBefore: 4377, tokensNow: 5870, skills: "54 active, 0 archived (was 41)", commands: "19 to 25", files: "239 to 309", size: "1,276 to 1,936 KB", seconds: "0.56 to 0.8 s" },
 ];
 
 export const INSTALL_COST_NOTES: readonly string[] = [
-  "How it was measured (2026-11-30): the published main branch and the current tree were each installed into an empty folder with install --yes --standards, then verified. Every profile passed verify, before and now. Commands, files, size and time of the current rows were measured again after the last commit; the token column is the first measurement.",
-  "Tokens are an estimate: the characters of the text a session always loads (skill names and descriptions, command descriptions, the CLAUDE.md index) divided by 4, times 1.5. No tokenizer was run. Time is one run on one Windows machine, so read it as a rough order.",
-  "The default install archives more skills at install time, which is why it can take slightly longer than the full one. The standards documents, about 410,000 characters, are not counted: they load only for the file being edited, and a median file is about 1,350 tokens.",
-  "Tests: all 85 test files in the current tree pass (2026-11-30). Most of the drop is the CLAUDE.md file, which went from about 5,400 characters to under 2,000, plus fewer and shorter commands and the removal of skills the kit no longer ships.",
+  "How it was measured (2026-11-30): each profile was installed into an empty folder with the commands --yes, --yes --standards, and a full skill list with --keep-active. Tokens are an estimate: the characters of the text a session always loads (skill names and descriptions, command descriptions, the CLAUDE.md index) divided by 4, times 1.5. No tokenizer was run. Time is one run on one Windows machine, so read it as a rough order.",
+  "The install questions now cover opt-in features only. The core kit installs on every project with no question; everything else, including coding standards and comment style, is chosen from one screen of groups, and a feature costs tokens only when chosen. The Everything row is larger than before because it now counts the model guides and every add-on, not 41 skills.",
+  "The standards documents, about 410,000 characters, are not counted: they load only for the file being edited, and a median file is about 1,350 tokens.",
 ];
