@@ -203,7 +203,7 @@ export const GUIDE_TYPES: readonly GuideType[] = [
       },
       {
         name: "optimize-assets",
-        does: "Converts, compresses and pre-compresses assets (webp, avif, jpg, mp4, woff2). Originals are never touched.",
+        does: "Converts, compresses and pre-compresses assets (webp, avif, jpg, mp4, woff2), and fit.js sizes a screenshot for the AI to read: the smallest size that keeps its text readable, for fewer image tokens. Originals are never touched.",
         when: "Converting, compressing or shrinking images, video, fonts or SVG.",
         mode: "auto",
         you: "Say which assets and the target format.",

@@ -41,7 +41,7 @@ export const KIT_MODULES: readonly KitModule[] = [
     source: "kit repository mods/ folder",
     parts: [
       "aiignore-guard", "batch", "debug-nudge", "design-audit-offer", "edit-check", "eta-nudge", "feature-usage", "guard",
-      "gap-log", "learnings-inject", "marker-guard", "output-compact", "precommit-gate", "prefilter-rank", "session-journal", "skill-hint", "standards-chain", "state-audit", "web-digest", "web-search",
+      "gap-log", "image-fit", "learnings-inject", "marker-guard", "output-compact", "precommit-gate", "prefilter-rank", "session-journal", "skill-hint", "standards-chain", "state-audit", "web-digest", "web-search",
     ],
   },
   {
