@@ -20,7 +20,7 @@ const up = async (): Promise<boolean> => { try { return (await fetch(`${base}/he
 async function ensureServer(): Promise<void> {
   if (await up()) return;
   const r = spawnSync('node', [path.join(__dirname, 'laya-ctl.js'), 'start'], { encoding: 'utf8', timeout: 240000, windowsHide: true });
-  if (r.status !== 0 || !(await up())) throw new Error(`Laya is not available (${String(r.stderr || r.stdout || 'not set up').trim().slice(0, 160)}). Run: node laya-ctl.js setup. Skip the prefilter and read the candidates yourself.`);
+  if (r.status !== 0 || !(await up())) throw new Error(`Laya is not available (${String(r.stderr || r.stdout || 'not set up').trim().slice(0, 160)}). Run: node laya-ctl.js setup. Do not call the prefilter again this session; read the candidates yourself.`);
 }
 
 // Weaker models mis-shape the candidates map; accept {id: "desc"}, {id: {desc: ""}}, ["id", ...] and [{id|path|name, description|desc}].

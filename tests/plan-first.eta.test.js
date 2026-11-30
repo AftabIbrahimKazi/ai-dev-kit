@@ -1,0 +1,23 @@
+// /eta without a model: eta.js records estimates and shows them; the help hook routes a bare /eta to it.
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const cp = require('node:child_process');
+const eta = require('../skills/workflow/plan-first.eta.js');
+const hook = require('../skills/meta/skill-scope.hook.js');
+let failed = 0;
+const check = (n, ok) => { if (ok) console.log('ok   ' + n); else { failed++; console.log('FAIL ' + n); } };
+check('ranges parse', JSON.stringify(eta.parseRange('8-12 min')) === '[8,12]' && JSON.stringify(eta.parseRange('1-2 h')) === '[60,120]' && JSON.stringify(eta.parseRange('10 min')) === '[10,10]');
+check('nothing recorded says so', /No time estimate recorded/.test(eta.show(null, Date.now())));
+const now = Date.now();
+const e = { task: 'build', startedAt: new Date(now - 4 * 60000).toISOString(), history: [{ at: '', range: '8-12 min', checkpoint: 'stage 1' }, { at: '', range: '10-15 min', checkpoint: 'stage 2', why: 'more files' }] };
+const out = eta.show(e, now);
+check('show: running, left, checkpoint, change', /Running: build/.test(out) && /left/.test(out) && /Checkpoint: stage 2/.test(out) && /first said 8-12 min, now 10-15 min \(more files\)/.test(out));
+check('hook routes bare /eta, not /eta with words', hook.route('/eta') && hook.route('/eta').file === 'eta.js' && hook.route('/eta now') === null);
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'eta-'));
+const env = { ...process.env, AI_DEV_KIT_ETA_DIR: dir };
+const script = path.join(__dirname, '..', 'skills', 'workflow', 'plan-first.eta.js');
+cp.spawnSync(process.execPath, [script, 'set', '5-8 min', '--task', 't'], { env });
+check('set then show through the script', /Estimate: 5-8 min/.test(cp.spawnSync(process.execPath, [script, 'show'], { env, encoding: 'utf8' }).stdout));
+fs.rmSync(dir, { recursive: true, force: true });
+process.exit(failed ? 1 : 0);

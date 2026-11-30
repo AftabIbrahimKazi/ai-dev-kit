@@ -213,7 +213,13 @@ export function syncCommands(root: string, manifest: Manifest, library: string, 
       manifest.commands[c.name] = { file: rel.split(path.sep).join('/'), sha: sha(text) };
       result.updated.push(c.name);
     } else {
-      result.kept.push(`/${c.name}: a file of that name already exists and the kit did not write it, left alone`);
+      // A file of that name the kit did not write (another harness, or an earlier kit install whose manifest is gone). The kit's command is the
+      // one the rest of the kit expects, so the old file is kept beside it as <name>.md.orig (not loaded as a command) and the kit's is installed.
+      fs.copyFileSync(abs, abs + '.orig');
+      fs.writeFileSync(abs, text);
+      manifest.commands[c.name] = { file: rel.split(path.sep).join('/'), sha: sha(text) };
+      result.updated.push(c.name);
+      result.kept.push(`/${c.name}: an existing file the kit did not write was replaced; the old one is saved as ${rel.split(path.sep).join('/')}.orig`);
     }
   }
   return result;
@@ -826,6 +832,7 @@ export interface CliArgs {
   removeStandards?: boolean;
   removeHooks?: boolean;
   noCommands?: boolean;
+  laya?: boolean;
   keepActive?: boolean;
   scriptStandard?: 'js' | 'ts' | 'js-and-ts';
   activeStandardsKeys?: string[];
@@ -1030,6 +1037,38 @@ export function excludeKitFromGit(root: string, library: string | undefined): st
 }
 export function ensureUsageMod(library: string | undefined): { state: 'enabled' | 'installed' | 'failed'; warning?: string } {
   return ensureMod(USAGE_MOD, 'user', os.homedir(), library, usageModEnabled);
+}
+// The editor extensions are plain folders, not marketplace items, so the CLI runs each one's own install.js (every editor found, byte-verified)
+// instead of leaving a manual step. A failure keeps the exact command to run by hand.
+export function installEditorExtensions(library: string | undefined, want: string[]): { name: string; ok: boolean; note: string }[] {
+  return want.map((name) => {
+    const script = library ? path.join(library, 'extensions', name, 'install.js') : '';
+    if (!script || !fs.existsSync(script)) return { name, ok: false, note: `extensions/${name}/install.js was not found in the kit folder` };
+    const r = childProcess.spawnSync(process.execPath, [script], { encoding: 'utf8', timeout: 60000 });
+    const text = (String(r.stdout || '') + String(r.stderr || '')).trim();
+    return { name, ok: r.status === 0, note: r.status === 0 ? text.split('\n').filter((l) => /installed and verified/.test(l)).join('; ') : `${text || r.error?.message || 'failed'} Manual command: node "${script}"` };
+  });
+}
+// Laya is the local ranking model behind prefilter. Without setup every prefilter call fails, so a ticked system1-prefilter gets it set up
+// here (about 2.2 GB, shared across projects) or, when declined, the one command to run later.
+export function setupLaya(library: string | undefined): { ok: boolean; note: string } {
+  const ctl = library ? path.join(library, 'skills', 'addons', 'system1-prefilter.laya-ctl.js') : '';
+  if (!ctl || !fs.existsSync(ctl)) return { ok: false, note: 'laya-ctl.js was not found in the kit folder' };
+  const run = (a: string): number | null => childProcess.spawnSync(process.execPath, [ctl, a], { stdio: 'inherit', timeout: 1800000 }).status;
+  const ok = run('setup') === 0 && run('start') === 0 && run('health') === 0;
+  return { ok, note: ok ? 'Laya is set up and answering' : `Laya setup did not finish. Run: node "${ctl}" setup, then start, then health` };
+}
+function envHas(name: string): boolean {
+  if (process.env[name]) return true;
+  try { return new RegExp(`^${name}=\\s*\\S`, 'm').test(fs.readFileSync(path.join(kitFolder(), '.env'), 'utf8')); } catch { return false; }
+}
+// Appends NAME=value to ~/.ai-dev-kit/.env without touching any other line.
+export function writeEnvKey(name: string, value: string): string {
+  const file = path.join(kitFolder(), '.env');
+  const cur = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '';
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.writeFileSync(file, cur + (cur && !cur.endsWith('\n') ? '\n' : '') + `${name}=${value}\n`);
+  return file;
 }
 // Installs one mod of the kit's marketplace (add the marketplace, re-point it when another kit copy owns it, install, then confirm settings.json names it).
 export function ensureMod(name: string, scope: 'user' | 'project', cwd: string, library: string | undefined, isEnabled: () => boolean): { state: 'enabled' | 'installed' | 'failed'; warning?: string } {
@@ -1262,6 +1301,18 @@ export function doInstall(args: CliArgs): DoInstallResult {
     else if (m.state === 'installed') console.error('feature-usage mod installed; it starts logging in your next Claude Code session (or run /reload-plugins).');
   }
   if (usageResult?.warning && !usageResult.mod) console.error(usageResult.warning);
+  // Editor extensions: the usage counter whenever tracking is on, the narrate buttons with the narrate skill. Skipped when no editor exists.
+  const extWant = [...(usageResult?.track ? ['kit-status'] : []), ...(Object.keys(manifest.skills).includes('narrate') ? ['narrate-buttons'] : [])];
+  if (extWant.length) {
+    for (const e of installEditorExtensions(args.library, extWant)) console.error(e.ok ? `editor extension ${e.name}: ${e.note}. Fully quit and reopen the editor to load it.` : `editor extension ${e.name} NOT installed: ${e.note}`);
+  }
+  if (args.laya) { const l = setupLaya(args.library); console.error(l.note); }
+  else if (Object.keys(manifest.skills).includes('system1-prefilter') && !fs.existsSync(path.join(process.env.LAYA_HOME || path.join(kitFolder(), 'laya'), 'venv'))) console.error('system1-prefilter is installed but Laya is not set up: prefilter calls fail and Claude reads the files itself (do not retry them). To enable it: node "' + path.join(args.library || '<ai-dev-kit>', 'skills', 'addons', 'system1-prefilter.laya-ctl.js') + '" setup');
+  const unifiedUsed = Object.values(args.ai || {}).some((l) => l.includes('unified')) || ['web-search', 'web-digest'].some((n) => Object.keys(manifest.skills).includes(n));
+  if (unifiedUsed) {
+    if (!envHas('UNIFIED_API_KEY')) console.error('Unified API: UNIFIED_API_KEY is not set. Add it to ~/.ai-dev-kit/.env (or your shell); until then every call falls through to Claude.');
+    if (!envHas('UNIFIED_API_BASE')) console.error('Unified API: UNIFIED_API_BASE is not set, so scripts use http://127.0.0.1:31415. If your router is elsewhere, add UNIFIED_API_BASE=<url> to ~/.ai-dev-kit/.env.');
+  }
   const batchPaired = Object.keys(manifest.skills).includes('session-budget');
   const batchResult = args.batch !== undefined || batchPaired ? batchMod(args.root!, args.library, batchPaired, args.batch) : undefined;
   if (batchResult?.warning) console.error(batchResult.warning);
@@ -1868,6 +1919,18 @@ async function askCompany(args: CliArgs, ask: boolean): Promise<void> {
 }
 
 // The project signature is the user's own choice: an alias that watermarks code written to the standards, or none.
+async function askSignature(args: CliArgs): Promise<void> {
+  let hint = '';
+  const src = args.companyFrom ? path.resolve(args.companyFrom) : company.companyDir(args.root!);
+  const h = fs.existsSync(src) ? company.detectSignature(company.scanCompany(src).docs, src) : null;
+  if (h) hint = ` Your company docs use "${h.alias}"; you can use it or pick another.`;
+  console.log(dim('A signature is a short alias that watermarks the code you write to the standards: abc- classes and ids, data-abc- data attributes, Abc shared components. It applies to your own code only, never to packages or libraries.' + hint));
+  for (;;) {
+    const v = (await askText('Project signature (2 to 6 letters, or press Enter for none)', '')).trim();
+    if (v === '') { args.signature = 'none'; return; }
+    try { sig.normalizeAlias(v); args.signature = v; return; } catch (e) { console.log(yellow((e as Error).message)); }
+  }
+}
 // Feature-usage tracking is the user's own choice and never touches the project: it writes one small config file in the home folder.
 // The kit's MCP servers registered at user level load their tool lists into every session of every project. Offer to move them to this
 // project (the heavy files stay global). Removing the user-level entry affects other projects, so it is asked, never assumed.
@@ -2049,9 +2112,7 @@ async function askOptional(args: CliArgs): Promise<void> {
 async function askOptionalDetails(args: CliArgs): Promise<void> {
   const chosen = optInChosen;
   if (args.standards || args.company) {
-    // Nothing here is a question: the context code is random, the signature is none, the script standard follows the project.
-    if (!args.contextCode) args.contextCode = randomContextCode();
-    if (args.signature === undefined) args.signature = 'none';
+    // The script standard follows the project; the context code and signature are asked after the company question.
     if (args.standards && !args.scriptStandard) {
       const pkg = readJsonSafe(path.join(args.root!, 'package.json'));
       args.scriptStandard = fs.existsSync(path.join(args.root!, 'tsconfig.json')) || hasDependency(pkg, 'typescript') ? 'ts' : 'js';
@@ -2061,6 +2122,14 @@ async function askOptionalDetails(args: CliArgs): Promise<void> {
     await askCompany(args, false);
     if (args.companyDefaults === 'drop') args.standards = false;
     else if (args.companyDefaults && args.standards === undefined) args.standards = true; // keep or auto: the kit defaults were chosen in the company question
+  }
+  if (args.standards || args.company) {
+    // The context code and the signature are the user's own choice: Enter keeps the random code and no signature; --yes and flags skip the questions.
+    if (!args.contextCode) {
+      const suggestion = randomContextCode();
+      args.contextCode = autoYes ? suggestion : (await askText('Context code, the 2-4 character tag that marks this project in AI replies (or "none")', suggestion)).trim() || suggestion;
+    }
+    if (args.signature === undefined) { if (autoYes) args.signature = 'none'; else await askSignature(args); }
   }
   if (chosen.has('std:comment') && !args.commentStyleLevel) {
     args.commentStyleLevel = await askSelect('Comment style:', [
@@ -2076,6 +2145,13 @@ async function askOptionalDetails(args: CliArgs): Promise<void> {
   if (chosen.has('ai:coding') || skillsFromFlag) await askCoding(args);
   if (args.skills.some((n) => parseSkillToken(n).name === 'mcp-manager')) { await askMcpScope(args); await askMcpPick(args); }
   if (chosen.has('x:usage') || skillsFromFlag) await askUsage(args);
+  if (args.skills.some((n) => parseSkillToken(n).name === 'system1-prefilter') && args.laya === undefined && !autoYes) {
+    args.laya = await askYesNo('Set up Laya now (local ranking model for prefilter, about 2.2 GB, shared across projects)? Without it prefilter calls fail.', false);
+  }
+  if (!autoYes && (Object.values(args.ai || {}).some((l) => l.includes('unified')) || args.skills.some((n) => ['web-search', 'web-digest'].includes(parseSkillToken(n).name))) && !envHas('UNIFIED_API_BASE')) {
+    const base = (await askText('Unified router base URL (written to ~/.ai-dev-kit/.env as UNIFIED_API_BASE; Enter keeps the default)', 'http://127.0.0.1:31415')).trim();
+    if (base) console.log(dim('wrote UNIFIED_API_BASE to ' + writeEnvKey('UNIFIED_API_BASE', base)));
+  }
   await askE2eDriver(args, args.skills.some((n) => parseSkillToken(n).name === 'e2e-scaffold') || !!readManifest(args.root!).skills['e2e-scaffold']);
   if (chosen.has('x:external') || skillsFromFlag) await askExternals(args);
 }

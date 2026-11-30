@@ -1,3 +1,4 @@
+process.env.AI_DEV_KIT_EDITOR_DIRS = require("node:path").join(require("node:os").tmpdir(), "ai-dev-kit-test-editor", "extensions"); // keep tests out of the real editor folders
 const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');

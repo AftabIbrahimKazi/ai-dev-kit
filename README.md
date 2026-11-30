@@ -230,8 +230,17 @@ You do not need to read the code to use the kit. This section says what exists, 
 | Notes that grow without limit are flagged | A session-start hook runs `handover/size.js`, which stays silent unless `handover.md` is over 120 lines or has stacked session sections, or a `learnings.md` is over 30 bullets. | `handover` (pinned), Claude Code hook |
 | Replies are read aloud | A Stop hook keeps each reply; press Play to hear it (like claude.ai), or switch to auto to speak every reply | `narrate` add-on |
 | On-screen controls for narration and persona | A footer tray, sidebar and Play button in VS Code | `extensions/narrate-buttons` |
-| See which kit features fire (VS Code) | A `kit: N` status-bar counter and a short flash on first use of each feature; reads the usage log, no tokens | `extensions/kit-status` |
+| See which kit features fire (VS Code) | A `kit: N` status-bar counter and a short flash on first use of each feature; reads the usage log, no tokens. The installer puts it in when usage tracking is on | `extensions/kit-status` |
 | Replies are spoken in a chosen persona | A local model rewrites only the spoken text; the chat is unchanged and no Claude tokens are spent. An in-chat persona is opt-in per project (`--project on`) | `personality` and `narrate` add-ons |
+
+**If an editor extension did not install** (`kit-status`, `narrate-buttons`). The installer copies each into every editor it finds (VS Code, Insiders, Cursor, Windsurf, Antigravity, and their remote twins), checks every file, clears a stale uninstall mark and says so in the terminal. When there is no editor folder or the copy fails it prints the reason and the exact command; run it yourself, then fully quit and reopen the editor:
+
+```
+node extensions/kit-status/install.js
+node extensions/narrate-buttons/install.js
+```
+
+If an editor shows *Error loading webview … Could not register service worker*, that is the editor's own cache: close every window, delete the `Service Worker`, `Cache` and `CachedData` folders under its data folder (`%APPDATA%Code`, `%APPDATA%Antigravity`, `~/Library/Application Support/Code`, `~/.config/Code`), and start it again.
 
 **You ask for it**
 
@@ -461,7 +470,7 @@ Slash commands are shortcuts **you** type; the agent never runs them on its own.
 | `/plan-first` | The task is big or touches many files | `/plan-first add dark mode and a language switcher`. Gives a short file list and plan before any edit. |
 | `/pickup` | Starting a session | `/pickup`. Loads `handover.md` (current state, in-flight work, next step) so nothing has to be re-explained. Reads only; edits nothing. |
 | `/wrap-up` | Ending a session | `/wrap-up` or `/wrap-up next task is the pricing section`. Rewrites `handover.md` in place (no ever-growing log); the task you name goes first under Next steps. Does not commit. |
-| `/eta` | A task is taking a while, or is backgrounded, and you want its time estimate without asking in prose | `/eta`. Restates the current task's (and checkpoint's) time estimate — a judgment call, not a measurement; `plan-first` states it unprompted past 5 min or for background/parallel work. |
+| `/eta` | A task is taking a while, or is backgrounded, and you want its time estimate without asking in prose | `/eta`. Shows the current task's (and checkpoint's) time estimate, time spent and left, and whether it changed. A hook answers it from the estimate `plan-first` recorded, so it costs no tokens and stays out of the chat; the model is not called. `plan-first` still states estimates unprompted past 5 min or for background/parallel work. |
 | `/kit` | You forget which command to use | `/kit` writes a table (command, variants, what each variant does, purpose, examples) to an HTML page and prints one link to it; `/kit my build keeps failing` names the best command; `/kit role frontend` cuts the table down to one job role. `/kit --text` prints the same table as columns in the terminal. |
 | `/format` | You want answers as a table, bullets, one-liners or yes/no | `/format bullets`; `/format reset` returns to the default (a table where the data has structure). |
 
@@ -496,7 +505,7 @@ Slash commands are shortcuts **you** type; the agent never runs them on its own.
 | `/kaggle` | Runs a finished plan on a Kaggle GPU model, then reviews the result | `setup`, `plan <plan.md>`, `run <plan.md> [--via auto\|kaggle\|unified]`, `fetch`, `retry`, `status`, `stop`, `usage`, `review`, `learn` | `kaggle` |
 | `/api-mode <mode>` | Switches Claude Code between the free unified router and the subscription; applies from the next session, running sessions keep their backend | `free`, `claude`, none (current mode) | none; needs `UNIFIED_API_KEY` in `~/.ai-dev-kit/.env` for `free` |
 | `/kit` | This cheat sheet | optional: describe your situation | none |
-| `/eta` | Restates the active task's time estimate and checkpoint, no script | none | `plan-first` |
+| `/eta` | Shows the active task's recorded time estimate and checkpoint (read by `plan-first/eta.js`, answered by the help hook with no model call; without hooks the model restates it) | none | `plan-first` |
 | `/format <name>` | Sets the response shape for the session, no script | `table`, `bullets`, `oneline`, `bool`, `reset` | none |
 
 
@@ -522,7 +531,7 @@ Slash commands are shortcuts **you** type; the agent never runs them on its own.
 **Good to know**
 - **What is reliable and what is not.** Mechanical layers (the git hooks, the mods, the scripts) always run; skills load by the model's judgment. In live runs on haiku and Sonnet the new skills triggered reliably, but `debug-protocol` did not always (it loaded in roughly 1 of 3 runs on a failing build; the `debug-nudge` mod raises that). `pre-commit` loaded in 30 of 30 haiku runs whenever there was something to commit. Treat the contract and the mods as the guarantee, and skills as the judgment layer.
 - **New add-ons:** the `narrate` skill loaded on 6 of 6 prompts asking for spoken replies or dictation and the `personality` skill on 5 of 6 prompts asking to set up a persona (haiku), with no false trigger across 10 control runs.
-- **Tested:** all script-backed kit commands (`/pickup` and `/wrap-up` included) ran in Claude Code (`/audit` was last re-checked at script level after its `--no-fail` change); `/audit` also runs in OpenCode. `/eta` is untested (no script to run headless); `/figma` is covered by unit tests only, not a live run — it's a plain instruction template, same shape as `/kit`. In OpenCode (1.18, free `glm-5.3-flash-free` model) a clean kit install answered with the `[CX]` marker and loaded the right skill on 3 of 3 prompts (`optimize-assets`, `resolve-conflicts`, `responsive-check`) with no skill on a control question. Skills by name were checked for `/debug-protocol` in Claude Code only; Codex was not run.
+- **Tested:** all script-backed kit commands (`/pickup` and `/wrap-up` included) ran in Claude Code (`/audit` was last re-checked at script level after its `--no-fail` change); `/audit` also runs in OpenCode. `/eta` is covered by unit tests; `/figma` is covered by unit tests only, not a live run — it's a plain instruction template, same shape as `/kit`. In OpenCode (1.18, free `glm-5.3-flash-free` model) a clean kit install answered with the `[CX]` marker and loaded the right skill on 3 of 3 prompts (`optimize-assets`, `resolve-conflicts`, `responsive-check`) with no skill on a control question. Skills by name were checked for `/debug-protocol` in Claude Code only; Codex was not run.
 - **Free text vs options:** kit commands pass what you type to a script, so give them options, not sentences (`/audit focus on a11y` prints "unknown option"). Skills by name take plain sentences.
 - **`compact.js` vs the `output-compact` mod:** same compaction engine. The mod does it automatically for every Bash and PowerShell call in Claude Code; `compact.js` is the manual version for OpenCode, Codex, or a project without the mod.
 - **`prefilter-rank` mod:** automates `system1-prefilter`'s local-Laya narrowing after Grep/Glob (5-40 results) — adds a ranked read-order reminder, never removes a result. Loopback-only (`127.0.0.1`, checked in code, never the hosted-provider path), fails open if Laya isn't configured or reachable. If Laya is set up but not running, the first qualifying Grep/Glob starts it in the background (`laya-ctl.js start`, at most once per 5 minutes) and goes unranked; later ones are ranked. On CPU, Laya scores about 3 candidates a second (17 files in 5 to 6 s), so the ranking wait is up to 20 s; a GPU makes it near-instant. Needs the addon's local-Laya path already set up; `mod-setup` won't offer it before that.

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // UserPromptSubmit hook for the kit's read-only help commands. When the typed prompt is one of them (/kit, /role with no
 // name, /archive list|active|archived, /untrack list, /githooks, /api-mode with no argument, /perf, and the read-only forms of /ctx, /diagram, /e2e,
-// /optimize-assets, /responsive-check, /kaggle, /commit-check and /test; a failing /test is passed on to the model), this runs the script itself, files the
+// /eta (reads the recorded estimate), /optimize-assets, /responsive-check, /kaggle, /commit-check and /test; a failing /test is passed on to the model), this runs the script itself, files the
 // full output in <project>/.ai-dev-kit/outbox/ and blocks the prompt with a short message. The model is never called, so the
 // command costs no tokens and nothing is added to the session. The kit-status VS Code extension shows the outbox.
 //
@@ -34,6 +34,7 @@ export function route(prompt: string): Route | null {
     case 'untrack': return words.length === 1 && words[0] === 'list' ? { skill: 'untrack', file: 'hide.js', args: ['list'] } : null;
     case 'githooks': return words.length === 0 ? { skill: 'pre-commit', file: 'install-hook.js', args: ['status'] } : null;
     case 'api-mode': return words.length === 0 || (words.length === 1 && words[0] === '--doctor') ? { skill: 'skill-scope', file: 'api-mode.js', args: words } : null;
+    case 'eta': return words.length === 0 ? { skill: 'plan-first', file: 'eta.js', args: ['show'] } : null; // the estimate is recorded by `eta.js set`, so the answer needs no model
     case 'perf': return { skill: 'skill-scope', file: 'auto.js', args: ['run', 'perf-audit', 'weigh.js', '--summary', ...words] };
     // Read-only forms of the script commands. A form that writes files, asks the user something or needs judgment is not listed.
     case 'ctx': return words.length === 1 && ['status', 'detect'].includes(words[0]) ? { skill: 'project-context', file: 'layout.js', args: words } : null;

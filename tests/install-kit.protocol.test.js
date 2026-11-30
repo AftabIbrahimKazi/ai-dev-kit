@@ -1,3 +1,4 @@
+process.env.AI_DEV_KIT_EDITOR_DIRS = require("node:path").join(require("node:os").tmpdir(), "ai-dev-kit-test-editor", "extensions"); // keep tests out of the real editor folders
 // B3: which protocol file the installer touches, the exit code of a failed verify, the claude binary lookup, the mods marketplace
 // re-point, the nested-kit git exclude, and the gitignored-protocol warning. Fake homes and a stand-in claude; no network.
 const assert = require('node:assert');

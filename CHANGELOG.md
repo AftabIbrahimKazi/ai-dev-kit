@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-30 (install repair)
+
+- The installer now installs the VS Code-family extensions itself (`kit-status` with usage tracking, `narrate-buttons` with `narrate`) into every editor found, verifies each file, clears a stale `.obsolete` mark, registers them in `extensions.json`, and updates same-version files in place. With no editor or a failed copy it prints the reason and the command to run by hand (README has the same, plus the service-worker cache fix).
+- A command file already in the project that the kit did not write (another harness, or an older kit whose manifest is gone) is now replaced by the kit's command and the old file kept as `<name>.md.orig`, instead of silently skipping the command.
+- The context code and the project signature are asked again when standards or company rules are chosen (Enter keeps a random code and no signature; `--yes` and flags skip them).
+- `/eta` is answered by the help hook from the estimate `plan-first` records with `eta.js set`: no model call, nothing in the chat. Estimates are still stated as before.
+- Ticking `system1-prefilter` asks to set up Laya (or prints the one command); the prefilter error now says not to retry. The Unified router base URL is asked and written to `~/.ai-dev-kit/.env`.
+
 ## 2026-11-30 (command menu)
 
 - Six commands (`ctx`, `figma`, `format`, `kit`, `perf`, `resolve-conflicts`) had an unquoted `: ` in their description, which strict YAML rejects, so the menu could lose their hint and description. They are quoted now and `tests/commands.hint.test.js` fails on any new one.

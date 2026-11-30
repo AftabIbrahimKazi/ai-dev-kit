@@ -1,3 +1,4 @@
+process.env.AI_DEV_KIT_EDITOR_DIRS = require("node:path").join(require("node:os").tmpdir(), "ai-dev-kit-test-editor", "extensions"); // keep tests out of the real editor folders
 const assert = require('node:assert');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -661,13 +662,14 @@ t('--no-commands installs no command files', () => {
   assert.ok(!fs.existsSync(path.join(target, '.claude', 'commands')));
 });
 
-t('install never overwrites a command file the kit did not write', () => {
+t('install replaces a command file the kit did not write, keeping the old one as .orig', () => {
   const lib = commandsLibrary(), target = tmp();
   write(target, '.claude/commands/next.md', 'my own next');
   const res = doInstall({ library: lib, root: target, tool: 'claude', skills: ['skill-scope'] });
-  assert.strictEqual(fs.readFileSync(cmdFile(target, 'next'), 'utf8'), 'my own next');
-  assert.ok(res.commands.kept.some((k) => k.startsWith('/next')));
-  assert.strictEqual(readManifest(target).commands.next, undefined);
+  assert.notStrictEqual(fs.readFileSync(cmdFile(target, 'next'), 'utf8'), 'my own next');
+  assert.strictEqual(fs.readFileSync(cmdFile(target, 'next') + '.orig', 'utf8'), 'my own next');
+  assert.ok(res.commands.kept.some((k) => k.startsWith('/next') && /saved as/.test(k)));
+  assert.ok(readManifest(target).commands.next);
 });
 
 t('update refreshes an unedited command, leaves an edited one, and adds a newly eligible one', () => {
@@ -1019,9 +1021,9 @@ t('prompt flow: an existing CLAUDE.md is never a question; the safe choice is pr
   assert.ok(fs.readdirSync(rep).some((f) => /.bak$/.test(f)), 'the replace flag keeps a .bak');
 });
 
-t('prompt flow: the context code is never asked; standards still get one', () => {
+t('prompt flow: the context code is asked only with standards and no flag; Enter keeps the suggestion', () => {
   const ask = (...extra) => talk(['install', '--skills', 'handover', ...extra, '--existing-protocol', 'replace'], project()).stdout;
-  assert.ok(!/Context code/.test(ask('--standards')));
+  assert.ok(/Context code/.test(ask('--standards')));
   assert.ok(!/Context code/.test(ask('--standards', '--context-code', 'ZZ')));
   assert.ok(!/Context code/.test(ask()));
 });
