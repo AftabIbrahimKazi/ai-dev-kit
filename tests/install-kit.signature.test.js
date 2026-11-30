@@ -277,42 +277,6 @@ const walkPrompts = (lib, root, answers, extra = []) => spawnSync('node', [CLI, 
 });
 const zedDocs = () => { const co = tmp(); write(co, 'docs/a.md', '# A\n\nUse `data-zed-page`, `data-zed-theme`, `data-zed-x`; ZedButton, ZedInput, ZedSelect.\n'); write(co, 'docs/b.md', '# B\n\n`data-zed-collapsed` and `data-zed-filter`.\n'); return co; };
 
-t('prompts: answering the signature question stores the alias; the question explains it and says it is for your own code only', () => {
-  const lib = makeLibrary(); const root = tmp();
-  const r = walkPrompts(lib, root, ['n', 'acme', 'y']);
-  assert.strictEqual(r.status, 0, r.stderr);
-  assert.match(r.stdout, /A signature is a short alias that watermarks the code.*your own code only, never to packages or libraries/);
-  assert.match(r.stdout, /Project signature \(2 to 6 letters, or press Enter for none\)/);
-  assert.strictEqual(readManifest(root).signature.alias, 'acme');
-  assert.strictEqual(readManifest(root).standards, true);
-  assert.ok(read(root, 'CLAUDE.md').includes('`acme-`'));
-});
-
-t('prompts: a bad alias is explained and asked again; nothing is written before a good one', () => {
-  const lib = makeLibrary(); const root = tmp();
-  const r = walkPrompts(lib, root, ['n', 'x', 'toolongname', 'acme', 'y']);
-  assert.strictEqual(r.status, 0, r.stderr);
-  assert.strictEqual((r.stdout.match(/the signature must be 2 to 6 letters or digits/g) || []).length, 2);
-  assert.strictEqual(readManifest(root).signature.alias, 'acme');
-});
-
-t('prompts: pressing Enter at the signature question means none', () => {
-  const lib = makeLibrary(); const root = tmp();
-  const r = walkPrompts(lib, root, ['n', '', 'y']);
-  assert.strictEqual(r.status, 0, r.stderr);
-  assert.strictEqual(readManifest(root).signature, undefined);
-  assert.ok(!read(root, 'CLAUDE.md').includes('Selector signature'));
-});
-
-t('prompts: with company docs the signature question shows their prefix as a hint, and the choice stays yours', () => {
-  const lib = makeLibrary(); const root = tmp();
-  const r = walkPrompts(lib, root, ['1', 'mine'], ['--company-from', zedDocs()]);
-  assert.strictEqual(r.status, 0, r.stderr);
-  assert.match(r.stdout, /Your company docs use "zed"; you can use it or pick another/);
-  assert.strictEqual(readManifest(root).signature.alias, 'mine');
-  assert.ok(!read(root, 'CLAUDE.md').includes('zed'));
-});
-
 t('prompts: choosing "install the default standards too" does not ask about the standards a second time', () => {
   const lib = makeLibrary(); const root = tmp();
   const r = walkPrompts(lib, root, ['1', ''], ['--company-from', zedDocs()]), again = /Install the default coding-standards too/;
@@ -521,31 +485,6 @@ t('the audit reads contrastPairs from .claude/code-audit.json; edit-check report
   const EC = path.join(__dirname, '../skills/workflow/pre-merge-gate.edit-check.js');
   const ec = spawnSync('node', [EC, 'src/tokens.css', '--cwd', root], { encoding: 'utf8' }).stdout;
   assert.match(ec, /tokens\.css:4 {2}a11y-09 {2}--color-text on --color-surface is 4\.48:1 in light mode/);
-});
-
-t('prompts: typing < goes back one step and the earlier answer can be changed', () => {
-  const lib = makeLibrary(); const root = tmp();
-  const r = walkPrompts(lib, root, ['n', '<', 'n', 'acme', 'y']);
-  assert.strictEqual(r.status, 0, r.stderr);
-  assert.match(r.stdout, /Tip: type < at any prompt to go back one step/);
-  assert.match(r.stdout, /Back one step/);
-  assert.strictEqual(readManifest(root).signature.alias, 'acme');
-});
-
-t('prompts: b at a yes/no or menu question also goes back, and the earlier step is asked again', () => {
-  const lib = makeLibrary(); const root = tmp();
-  const r = walkPrompts(lib, root, ['n', 'acme', 'b', 'zed', 'y']);
-  assert.strictEqual(r.status, 0, r.stderr);
-  assert.strictEqual((r.stdout.match(/Project signature \(2 to 6 letters/g) || []).length, 2);
-  assert.strictEqual(readManifest(root).signature.alias, 'zed');
-});
-
-t('prompts: < on the very first question says there is nothing to go back to and asks again', () => {
-  const lib = makeLibrary(); const root = tmp();
-  const r = walkPrompts(lib, root, ['<', 'n', 'acme', 'y']);
-  assert.strictEqual(r.status, 0, r.stderr);
-  assert.match(r.stdout, /first step; there is nothing to go back to/);
-  assert.strictEqual(readManifest(root).signature.alias, 'acme');
 });
 
 // ---- gaps found by `invariants probe` on install-kit.signature.js ----

@@ -2052,7 +2052,11 @@ async function askOptionalDetails(args: CliArgs): Promise<void> {
       args.scriptStandard = fs.existsSync(path.join(args.root!, 'tsconfig.json')) || hasDependency(pkg, 'typescript') ? 'ts' : 'js';
     }
   }
-  if (args.company) { await askCompany(args, false); if (args.companyDefaults === 'drop') args.standards = false; }
+  if (args.company) {
+    await askCompany(args, false);
+    if (args.companyDefaults === 'drop') args.standards = false;
+    else if (args.companyDefaults && args.standards === undefined) args.standards = true; // keep or auto: the kit defaults were chosen in the company question
+  }
   if (chosen.has('std:comment') && !args.commentStyleLevel) {
     args.commentStyleLevel = await askSelect('Comment style:', [
       { title: `none ${green('(recommended)')} ${dim('-- no comments except rule-mandated ones')}`, value: 'none' },
