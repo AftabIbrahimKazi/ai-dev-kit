@@ -22,10 +22,8 @@ for (const [cmd, kinds] of [['audit', AUDIT]]) {
       assert.ok(!/\{\{|\}\}/.test(out.replace(/\{\{skill-root\}\}/g, '')), `${label}: leftover marker`);
       assert.ok(out.startsWith('---\n'), `${label}: frontmatter must stay first`);
       for (const k of names.filter((n) => !set.includes(n))) {
-        const m = cmd === 'audit' ? new RegExp(`(^|[\s(|\`])${k}(?=[\s|),\`])`, 'm').test(out.replace(/Under \d+ lines/g, '')) && k !== 'code' && k !== 'state' && k !== 'stale' : false;
         assert.ok(!kinds[k] || !out.includes(`run ${kinds[k]} `), `${label}: still runs ${kinds[k]}`);
         if (cmd === 'audit') assert.ok(!out.includes(`\`${k}\`:`), `${label}: still documents ${k}`);
-        void m;
       }
       const sh = /^!`(.*)`$/m.exec(out);
       assert.ok(sh, `${label}: no shell line`);
