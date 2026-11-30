@@ -1,5 +1,5 @@
 ---
-description: Cheat sheet: which kit command fits your situation (opens the full table, names the best match, or filters it to a job role)
+description: "Cheat sheet: which kit command fits your situation (opens the full table, names the best match, or filters it to a job role)"
 argument-hint: '[describe your situation | role <name>]  (none = open the full table)'
 disable-model-invocation: true
 allowed-tools: Bash(node:*)

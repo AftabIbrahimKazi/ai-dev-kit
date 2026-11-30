@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // UserPromptSubmit hook for the kit's read-only help commands. When the typed prompt is one of them (/kit, /role with no
-// name, /archive list, /untrack list, /githooks, /api-mode with no argument, /perf), this runs the script itself, files the
+// name, /archive list|active|archived, /untrack list, /githooks, /api-mode with no argument, /perf, and the read-only forms of /ctx, /diagram, /e2e,
+// /optimize-assets, /responsive-check, /kaggle, /commit-check and /test; a failing /test is passed on to the model), this runs the script itself, files the
 // full output in <project>/.ai-dev-kit/outbox/ and blocks the prompt with a short message. The model is never called, so the
 // command costs no tokens and nothing is added to the session. The kit-status VS Code extension shows the outbox.
 //
@@ -14,7 +15,10 @@ import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
-interface Route { skill: string; file: string; args: string[] }
+// timeout: ms the script may run (default 30 s). passThrough: output that needs the model (a failing /test names a subagent to start),
+// so the prompt goes on to the normal command instead of being blocked. okExit: exit codes that are an answer, not a failure.
+interface Route { skill: string; file: string; args: string[]; timeout?: number; passThrough?: RegExp; okExit?: number[] }
+const RUN = (skill: string, file: string, words: string[]): Route => ({ skill: 'skill-scope', file: 'auto.js', args: ['run', skill, file, ...words] });
 
 // A matched command: the script to run, or null when this form changes state (or is not handled) and must reach the model.
 export function route(prompt: string): Route | null {
@@ -26,11 +30,20 @@ export function route(prompt: string): Route | null {
   switch (cmd) {
     case 'kit': return { skill: 'skill-scope', file: 'kit.js', args: words }; // every form is read-only, `role <name>` included (it filters the table)
     case 'role': return words.length === 0 ? { skill: 'skill-scope', file: 'role.js', args: ['list'] } : null;
-    case 'archive': return words.length === 1 && words[0] === 'list' ? { skill: 'skill-scope', file: 'auto.js', args: ['archive', 'list'] } : null;
+    case 'archive': return words.length === 1 && ['list', 'active', 'archived'].includes(words[0]) ? { skill: 'skill-scope', file: 'auto.js', args: ['archive', words[0]] } : null;
     case 'untrack': return words.length === 1 && words[0] === 'list' ? { skill: 'untrack', file: 'hide.js', args: ['list'] } : null;
     case 'githooks': return words.length === 0 ? { skill: 'pre-commit', file: 'install-hook.js', args: ['status'] } : null;
     case 'api-mode': return words.length === 0 || (words.length === 1 && words[0] === '--doctor') ? { skill: 'skill-scope', file: 'api-mode.js', args: words } : null;
     case 'perf': return { skill: 'skill-scope', file: 'auto.js', args: ['run', 'perf-audit', 'weigh.js', '--summary', ...words] };
+    // Read-only forms of the script commands. A form that writes files, asks the user something or needs judgment is not listed.
+    case 'ctx': return words.length === 1 && ['status', 'detect'].includes(words[0]) ? { skill: 'project-context', file: 'layout.js', args: words } : null;
+    case 'diagram': return ['detect', 'check', 'icons'].includes(words[0]) ? { skill: 'diagram', file: 'cli.js', args: words, okExit: [0, 1] } : null; // exit 1 = nothing recognised / spec problems, printed as the answer
+    case 'e2e': return words.length === 0 || (words.length === 1 && ['status', 'drivers'].includes(words[0])) ? RUN('e2e-scaffold', 'init.js', words) : null;
+    case 'optimize-assets': return ['tools', 'refs'].includes(words[0]) ? RUN('optimize-assets', 'convert.js', words) : null;
+    case 'responsive-check': return words.includes('--detect') ? RUN('responsive-check', 'probes.js', words) : null;
+    case 'kaggle': return words.length === 1 && ['status', 'usage'].includes(words[0]) ? { skill: 'kaggle', file: 'cli.js', args: words } : null;
+    case 'commit-check': return /["']/.test(rest) ? null : { skill: 'pre-commit', file: 'check.js', args: ['--staged', '--no-fail', '--verdict', '--version-check', ...words] };
+    case 'test': return /["']/.test(rest) ? null : { skill: 'test-run', file: 'cli.js', args: words, timeout: 300000, passThrough: /NEEDS APPROVAL|DELEGATE to ONE/ };
     default: return null;
   }
 }
@@ -56,9 +69,10 @@ export function handle(prompt: string, cwd: string, here: string = __dirname): R
   if (!r) return null;
   const script = find(here, r.skill, r.file);
   if (!script) return null;
-  const run = spawnSync(process.execPath, [script, ...r.args], { cwd, encoding: 'utf8', timeout: 30000 });
+  const run = spawnSync(process.execPath, [script, ...r.args], { cwd, encoding: 'utf8', timeout: r.timeout ?? 30000 });
   const out = `${run.stdout ?? ''}`.trim();
-  if (run.status !== 0 || !out) return null;
+  if (!(r.okExit ?? [0]).includes(run.status ?? -1) || !out) return null;
+  if (r.passThrough && r.passThrough.test(out)) return null;
   const dir = path.join(cwd, '.ai-dev-kit', 'outbox');
   fs.mkdirSync(dir, { recursive: true });
   const name = `${new Date().toISOString().replace(/[:.]/g, '-')}-${prompt.trim().split(/\s+/)[0].slice(1)}.json`;

@@ -14,3 +14,14 @@ for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.md'))) {
     assert.ok(!/^\[/.test(m[1]) || /^'.*'$/.test(m[1]), 'a hint starting with [ must be single-quoted');
   });
 }
+
+// A plain YAML value holding ": " breaks strict parsers, and the command then loses its hint and description in the menu.
+for (const f of fs.readdirSync(dir).filter((n) => n.endsWith('.md'))) {
+  t(`${f}: frontmatter values with ": " are quoted`, () => {
+    const fm = (fs.readFileSync(path.join(dir, f), 'utf8').split(/^---\r?$/m)[1] || '');
+    for (const m of fm.matchAll(/^(description|argument-hint): (.+?)\r?$/gm)) {
+      if (/^['"]/.test(m[2])) continue;
+      assert.ok(!/: | #/.test(m[2]), `${m[1]} must be quoted (contains ": " or " #")`);
+    }
+  });
+}

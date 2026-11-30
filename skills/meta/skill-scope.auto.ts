@@ -184,13 +184,16 @@ function manualCmd(cmd0: string, rest0: string[]): void {
   let rest = rest0;
   if (cmd0 === 'archive') {
     const v = (rest0[0] || '').toLowerCase();
-    const VERB: Record<string, string> = { restore: 'add', add: 'add', back: 'add', unarchive: 'add', list: 'list', status: 'list', park: 'drop', drop: 'drop' };
+    const VERB: Record<string, string> = { restore: 'add', add: 'add', back: 'add', unarchive: 'add', list: 'list', status: 'list', active: 'active', archived: 'archived', park: 'drop', drop: 'drop' };
     cmd = VERB[v] ?? 'drop';
+    if (cmd === 'active' || cmd === 'archived') { rest0.push('--only', cmd); cmd = 'list'; }
     if (VERB[v]) rest = rest0.slice(1);
   }
   const ri = rest.indexOf('--root');
   const root = ri >= 0 ? rest[ri + 1] : findRoot(process.cwd()) ?? path.dirname(path.dirname(path.dirname(__dirname)));
-  const names = rest.filter((x, i) => !x.startsWith('--') && rest[i - 1] !== '--root');
+  const oi = rest.indexOf('--only');
+  const only = oi >= 0 ? rest[oi + 1] : '';
+  const names = rest.filter((x, i) => !x.startsWith('--') && rest[i - 1] !== '--root' && rest[i - 1] !== '--only');
   try {
     const manifest = readManifest(root);
     if (!manifest.tool && cmd !== 'pickup') throw new Error('no install manifest at ' + path.join(root, '.ai-dev-kit.json') + ' -- run install-kit first');
@@ -213,9 +216,14 @@ function manualCmd(cmd0: string, rest0: string[]): void {
         const w = Array.isArray(e) ? e : e ? e.triggers : [];
         return w.length ? ' [' + w.slice(0, 4).join('/') + ']' : '';
       };
-      console.log('active, archivable (' + act.length + '): ' + (act.join(', ') || 'none'));
-      console.log('archived (' + arch.length + '): ' + (arch.map((n) => n + words(n)).join(', ') || 'none'));
-      console.log('bring one back with /archive restore <name>, or all with /archive restore; the other skills are pinned and always active.');
+      // Plain list shows both sections, separated; active and archived show one. The kit hook prints this itself (no model turn),
+      // so the length costs no tokens.
+      const secA = 'active, archivable (' + act.length + '):\n' + (act.map((n) => '  ' + n).join('\n') || '  none');
+      const secB = 'archived (' + arch.length + '):\n' + (arch.map((n) => '  ' + n + words(n)).join('\n') || '  none');
+      const tail = 'bring one back with /archive restore <name>, or all with /archive restore; the other skills are pinned and always active.';
+      if (only === 'active') console.log(secA);
+      else if (only === 'archived') console.log(secB + '\n\n' + tail);
+      else console.log(secA + '\n\n' + secB + '\n\n' + tail);
       return;
     }
     if (cmd === 'add' || cmd === 'drop') {

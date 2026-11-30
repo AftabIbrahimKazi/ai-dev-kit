@@ -55,6 +55,7 @@ function checkSkillLayout(root: string, skillsDir: string, findings: Finding[]):
     const folder = path.join(abs, e.name);
     const skillFile = path.join(folder, 'SKILL.md');
     if (fs.existsSync(skillFile)) { names.push(e.name); continue; }
+    if (fs.existsSync(path.join(folder, 'GUIDE.md'))) continue; // a command-only skill: reached through its slash command, no SKILL.md by design
     // The standards are installed into this folder; it is a valid skill folder with or without its SKILL.md (the skill itself is optional).
     if (e.name === 'coding-standards' && (fs.existsSync(path.join(folder, 'index.md')) || fs.existsSync(path.join(folder, 'company')))) continue;
     // No SKILL.md directly inside: likely a leftover category folder (nested install bug) rather than a skill.

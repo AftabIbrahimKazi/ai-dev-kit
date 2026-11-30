@@ -167,7 +167,7 @@ t('drop archives only archivable skills; add restores; list and report show it',
   const d = run('drop', '--root', root, 'perf-audit', 'handover');
   assert.ok(/archived perf-audit/.test(d.stdout) && /pinned, not moved: handover/.test(d.stdout), d.stdout);
   assert.deepStrictEqual(active(root), ['handover', 'responsive-check']);
-  assert.ok(/archived \(1\): perf-audit/.test(run('list', '--root', root).stdout));
+  assert.ok(/archived \(1\):\s+perf-audit/.test(run('list', '--only', 'archived', '--root', root).stdout));
   const a = run('add', '--root', root, 'perf-audit');
   assert.ok(/restored perf-audit -- read .*perf-audit\/SKILL\.md now/.test(a.stdout), a.stdout);
   assert.ok(/not installed: nope/.test(run('add', '--root', root, 'nope').stdout));
@@ -311,10 +311,13 @@ t('run: bad skill or script names exit 2 with usage; a script that is not instal
 t('list names active and archived skills with their trigger words', () => {
   const root = makeProject(['perf-audit', 'security-audit']);
   run('apply', '--root', root, '--task', 'nothing relevant at all');
-  const out = run('list', '--root', root).stdout;
-  assert.match(out, /^active, archivable \(\d+\): /m);
-  assert.match(out, /^archived \(\d+\): /m);
+  const out = run('archive', 'archived', '--root', root).stdout;
+  assert.match(out, /^archived \(\d+\):\r?$/m);
   assert.match(out, /bring one back with \/archive restore <name>/);
+  assert.match(run('archive', 'active', '--root', root).stdout, /^active, archivable \(\d+\):\r?$/m);
+  const both = run('archive', 'list', '--root', root).stdout;
+  assert.match(both, /^active, archivable \(\d+\):\r?$/m);
+  assert.match(both, /\r?\n\r?\narchived \(\d+\):\r?$/m);
 });
 
 t('writeNext puts a blank line before a new section and none at the top of the file', () => {

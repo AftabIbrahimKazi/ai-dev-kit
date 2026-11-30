@@ -11,12 +11,12 @@ const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'kit-hook-'));
 const fire = (cwd, prompt) => spawnSync(process.execPath, [CLI], { input: JSON.stringify({ prompt, cwd }), encoding: 'utf8' });
 
 t('read-only help forms are routed', () => {
-  const cases = [['/kit', 'kit.js'], ['/kit the site is slow', 'kit.js'], ['/kit --text', 'kit.js'], ['/role', 'role.js'], ['/archive list', 'auto.js'], ['/untrack list', 'hide.js'], ['/githooks', 'install-hook.js'], ['/api-mode', 'api-mode.js'], ['/api-mode --doctor', 'api-mode.js'], ['/perf --dist build', 'auto.js'], ['  /KIT  ', 'kit.js']];
+  const cases = [['/kit', 'kit.js'], ['/kit the site is slow', 'kit.js'], ['/kit --text', 'kit.js'], ['/role', 'role.js'], ['/archive list', 'auto.js'], ['/archive active', 'auto.js'], ['/archive archived', 'auto.js'], ['/untrack list', 'hide.js'], ['/githooks', 'install-hook.js'], ['/api-mode', 'api-mode.js'], ['/api-mode --doctor', 'api-mode.js'], ['/perf --dist build', 'auto.js'], ['  /KIT  ', 'kit.js'], ['/ctx status', 'layout.js'], ['/ctx detect', 'layout.js'], ['/diagram detect', 'cli.js'], ['/diagram check s.json', 'cli.js'], ['/e2e', 'auto.js'], ['/e2e status', 'auto.js'], ['/e2e drivers', 'auto.js'], ['/optimize-assets tools', 'auto.js'], ['/optimize-assets refs a', 'auto.js'], ['/responsive-check --detect http://x', 'auto.js'], ['/kaggle status', 'cli.js'], ['/kaggle usage', 'cli.js'], ['/commit-check', 'check.js'], ['/test', 'cli.js'], ['/test login', 'cli.js']];
   for (const [p, f] of cases) assert.strictEqual(hook.route(p) && hook.route(p).file, f, p);
 });
 
 t('state-changing forms and everything else reach the model', () => {
-  for (const p of ['/role frontend', '/archive', '/archive restore seo', '/archive seo', '/untrack hide dist', '/untrack show a', '/githooks install', '/api-mode free', '/api-mode claude', '/next tsk-note x', '/commit-check', '/pickup', '/audit', '/kitchen sink', 'kit', 'please run /kit', '', '/'])
+  for (const p of ['/role frontend', '/archive', '/archive restore seo', '/archive seo', '/untrack hide dist', '/untrack show a', '/githooks install', '/api-mode free', '/api-mode claude', '/next tsk-note x', '/pickup', '/ctx', '/ctx init', '/ctx analyze', '/diagram build x.json', '/e2e init', '/e2e run', '/optimize-assets convert a.png', '/responsive-check http://x', '/kaggle run plan.md', '/commit-check --message "fix: x"', '/test "a b"', '/audit', '/kitchen sink', 'kit', 'please run /kit', '', '/'])
     assert.strictEqual(hook.route(p), null, p);
   assert.deepStrictEqual(hook.route('/kit role frontend').args, ['role', 'frontend']); // filtering the table is read-only
 });
@@ -74,5 +74,56 @@ t('a script that exits non-zero lets the prompt through and files nothing', () =
     fs.mkdirSync(path.join(fake, 'skill-scope'));
     assert.strictEqual(hook.handle('/kit', cwd, fake), null);
     assert.ok(!fs.existsSync(path.join(cwd, '.ai-dev-kit')));
+  } finally { fs.rmSync(cwd, { recursive: true, force: true }); fs.rmSync(fake, { recursive: true, force: true }); }
+});
+
+t('/commit-check keeps the script flags and the typed words', () => {
+  assert.deepStrictEqual(hook.route('/commit-check --message x').args, ['--staged', '--no-fail', '--verdict', '--version-check', '--message', 'x']);
+});
+
+t('/test: a passing run is shown by the hook; a failing run and a delegate request go on to the model', () => {
+  const cwd = tmp();
+  const fake = tmp();
+  try {
+    fs.mkdirSync(path.join(fake, 'test-run')); const here = path.join(fake, 'skill-scope'); fs.mkdirSync(here);
+    const cli = path.join(fake, 'test-run', 'cli.js');
+    fs.writeFileSync(cli, 'console.log("12 passed");');
+    const ok = hook.handle('/test', cwd, here);
+    assert.ok(ok && ok.reason.includes('12 passed'), 'a pass is answered by the hook');
+    fs.writeFileSync(cli, 'console.log("2 failed"); process.exit(1);');
+    assert.strictEqual(hook.handle('/test', cwd, here), null, 'a failure reaches the model');
+    fs.writeFileSync(cli, 'console.log("DELEGATE to ONE Claude subagent with model=haiku");');
+    assert.strictEqual(hook.handle('/test', cwd, here), null, 'a delegate request reaches the model');
+    fs.writeFileSync(cli, 'console.log("NEEDS APPROVAL before any agent starts");');
+    assert.strictEqual(hook.handle('/test', cwd, here), null, 'an approval request reaches the model');
+  } finally { fs.rmSync(cwd, { recursive: true, force: true }); fs.rmSync(fake, { recursive: true, force: true }); }
+});
+
+t('a script command routed through auto.js run runs the named skill script (fake layout)', () => {
+  const cwd = tmp();
+  const fake = tmp();
+  try {
+    fs.mkdirSync(path.join(fake, 'skill-scope')); const here = path.join(fake, 'skill-scope');
+    fs.writeFileSync(path.join(here, 'auto.js'), 'console.log("args:" + process.argv.slice(2).join(" "));');
+    fs.mkdirSync(path.join(fake, 'kaggle'));
+    fs.writeFileSync(path.join(fake, 'kaggle', 'cli.js'), 'console.log("kaggle " + process.argv.slice(2).join(" "));');
+    assert.strictEqual(hook.handle('/e2e drivers', cwd, here).reason, 'args:run e2e-scaffold init.js drivers');
+    assert.strictEqual(hook.handle('/optimize-assets tools', cwd, here).reason, 'args:run optimize-assets convert.js tools');
+    assert.strictEqual(hook.handle('/kaggle status', cwd, here).reason, 'kaggle status');
+    assert.strictEqual(hook.handle('/ctx status', cwd, here), null, 'a missing script fails open');
+  } finally { fs.rmSync(cwd, { recursive: true, force: true }); fs.rmSync(fake, { recursive: true, force: true }); }
+});
+
+t('/diagram: exit 1 with output is the answer ("nothing recognised"), other failures still reach the model', () => {
+  const cwd = tmp();
+  const fake = tmp();
+  try {
+    const here = path.join(fake, 'skill-scope'); fs.mkdirSync(here);
+    fs.mkdirSync(path.join(fake, 'diagram'));
+    const cli = path.join(fake, 'diagram', 'cli.js');
+    fs.writeFileSync(cli, 'console.log("nothing recognised"); process.exit(1);');
+    assert.ok(hook.handle('/diagram detect', cwd, here).reason.includes('nothing recognised'));
+    fs.writeFileSync(cli, 'console.log("crash"); process.exit(2);');
+    assert.strictEqual(hook.handle('/diagram detect', cwd, here), null);
   } finally { fs.rmSync(cwd, { recursive: true, force: true }); fs.rmSync(fake, { recursive: true, force: true }); }
 });

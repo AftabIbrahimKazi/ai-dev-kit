@@ -1,5 +1,5 @@
 ---
-description: Project context: init (create the project-context and findings folders) or analyze (read the project, fill the indexes). No argument shows both
+description: "Project context: init (create the project-context and findings folders) or analyze (read the project, fill the indexes). No argument shows both"
 argument-hint: '[init | analyze [folder] | status | add <folder> <file> | detect]'
 disable-model-invocation: true
 allowed-tools: Bash(node:*)

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-30 (command menu)
+
+- Six commands (`ctx`, `figma`, `format`, `kit`, `perf`, `resolve-conflicts`) had an unquoted `: ` in their description, which strict YAML rejects, so the menu could lose their hint and description. They are quoted now and `tests/commands.hint.test.js` fails on any new one.
+- `/figma` no longer shows a second `figma-code` entry in the slash menu. A skill marked `command-only: true` installs as `GUIDE.md` (no `SKILL.md`, no always-on description) and its command points to it; re-running install/update removes the old `SKILL.md`.
+- `/archive list` shows the active and archived skills as two separate sections; `/archive active` and `/archive archived` show one. The hook prints all three without a model turn, so they cost no tokens.
+
 ## 2026-11-30 (install questions)
 
 - The install questions now cover opt-in features only. The core kit (handover, plan-first, the gates, intent capture and the other pinned skills) installs on every project with no question. Optional features sit in one screen of groups, all unticked: stack skills, coding standards (with comment style and company rules), audits, testing, git helpers, memory, add-ons, MCP and cloud, model guidance, offloading work to other models, tracking and outside tools, kit authoring. Only a ticked group opens its own list and follow-ups.

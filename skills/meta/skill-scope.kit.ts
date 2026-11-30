@@ -162,7 +162,7 @@ const esc2 = (s: string): string => s.replace(/[&<>"]/g, (ch) => ({ '&': '&amp;'
 /** The catalog as one self-contained HTML page (no network, filter box, light and dark). */
 export function htmlPage(cmds: Cmd[], title = 'ai-dev-kit commands'): string {
   const body = cmds.map(fill).map((c) => c.variants.map(([v, d], i) => `<tr data-k="${esc2((c.cmd + ' ' + v + ' ' + d + ' ' + c.purpose).toLowerCase())}">${i === 0 ? `<th rowspan="${c.variants.length}" scope="rowgroup"><code>${esc2(c.cmd)}</code></th>` : ''}<td><code>${esc2(v)}</code></td><td>${esc2(d)}</td>${i === 0 ? `<td rowspan="${c.variants.length}">${esc2(c.purpose)}<div class="eg">${c.eg.map((e) => `<code>${esc2(e)}</code>`).join('')}</div></td>` : ''}</tr>`).join('')).join('\n');
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc2(title)}</title><style>
+  return `<!doctype html><html lang="en">${MARK}<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${esc2(title)}</title><style>
 :root{color-scheme:light dark;--bg:#fafafa;--fg:#1c1c1e;--mut:#6b6b70;--line:#d9d9de;--acc:#0a66d6;--code:#eef1f6}
 @media(prefers-color-scheme:dark){:root{--bg:#161618;--fg:#ececf0;--mut:#9a9aa2;--line:#323238;--acc:#6aa8ff;--code:#222228}}
 body{margin:0;padding:24px;background:var(--bg);color:var(--fg);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif}
@@ -186,6 +186,37 @@ export function openFile(file: string): void {
 export function linkLine(file: string, label: string, tty: boolean): string {
   const url = pathToFileURL(file).href;
   return tty ? `\x1b]8;;${url}\x07\x1b[34;4m${label}\x1b[0m\x1b]8;;\x07` : `[${label}](${url})`;
+}
+
+// The page goes in the project root, next to the install manifest (else the git root, else the current folder), and is rewritten
+// on every /kit. A file of that name the kit did not write is never overwritten: the page then gets a `.ai-dev-kit` suffix.
+const MARK = '<!-- ai-dev-kit generated -->';
+export function projectRoot(from: string = process.cwd()): string {
+  for (const marker of ['.ai-dev-kit.json', '.git']) {
+    let d = from;
+    for (;;) {
+      if (fs.existsSync(path.join(d, marker))) return d;
+      const up = path.dirname(d);
+      if (up === d) break;
+      d = up;
+    }
+  }
+  return from;
+}
+export function writePage(name: string, html: string, from: string = process.cwd()): string {
+  const root = projectRoot(from);
+  let file = path.join(root, name);
+  try { if (fs.existsSync(file) && !fs.readFileSync(file, 'utf8').includes(MARK)) file = path.join(root, name.replace(/\.html$/, '.ai-dev-kit.html')); } catch { /* write anyway */ }
+  fs.writeFileSync(file, html);
+  try { // keep the generated page out of git status, the way the hook does for .ai-dev-kit/
+    const ex = path.join(root, '.git', 'info', 'exclude');
+    if (fs.existsSync(path.dirname(ex))) {
+      const cur = fs.existsSync(ex) ? fs.readFileSync(ex, 'utf8') : '';
+      const add = ['kit*.html'].filter((l) => !cur.split(/\r?\n/).includes(l));
+      if (add.length && path.basename(file).startsWith('kit')) fs.appendFileSync(ex, (cur && !cur.endsWith('\n') ? '\n' : '') + add.join('\n') + '\n');
+    }
+  } catch { /* the page is written; only the git exclude failed */ }
+  return file;
 }
 
 // ---- /kit role <name>: the table cut down to one job role ------------------------------------------------------------------
@@ -239,9 +270,7 @@ function main(): void {
     const cmds = installed().filter((c) => found.commands.has(c.cmd));
     const title = `Commands for ${found.label}`;
     if (a.includes('--text')) { console.log(`${title}: ${cmds.length} commands\n\n` + textTable(cmds, Math.max(100, Math.min(process.stdout.columns || 140, 200)))); return; }
-    const file = path.join(os.tmpdir(), 'ai-dev-kit', `kit-${plain[1].toLowerCase()}.html`);
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, htmlPage(cmds, title));
+    const file = writePage(`kit-${plain[1].toLowerCase()}.html`, htmlPage(cmds, title));
     if (a.includes('--open')) openFile(file);
     console.log(linkLine(file, `${title}: ${cmds.length} commands, variants and examples`, !!process.stdout.isTTY));
     return;
@@ -253,9 +282,7 @@ function main(): void {
     const none = words ? 'No command matched that situation. ' : '';
     const cmds = installed();
     if (a.includes('--text')) { console.log((none ? none + 'The full table:\n\n' : '') + textTable(cmds, Math.max(100, Math.min(process.stdout.columns || 140, 200)))); return; }
-    const file = path.join(os.tmpdir(), 'ai-dev-kit', 'kit.html');
-    fs.mkdirSync(path.dirname(file), { recursive: true });
-    fs.writeFileSync(file, htmlPage(cmds));
+    const file = writePage('kit.html', htmlPage(cmds));
     if (a.includes('--open')) openFile(file);
     if (a.includes('--quiet') && !words) return; // the slash command prints nothing into the session: the page is the output
     console.log(none + linkLine(file, `Kit commands: ${cmds.length} commands, variants and examples`, !!process.stdout.isTTY));

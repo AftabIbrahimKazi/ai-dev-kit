@@ -6,7 +6,9 @@ const { ROWS, best, table } = require('../skills/meta/skill-scope.kit.js');
 
 const t = (name, fn) => { try { fn(); console.log('ok   ' + name); } catch (e) { console.log('FAIL ' + name + ': ' + e.message); process.exitCode = 1; } };
 const CLI = path.join(__dirname, '..', 'skills', 'meta', 'skill-scope.kit.js');
-const run = (...a) => spawnSync(process.execPath, [CLI, ...a], { encoding: 'utf8' });
+const os = require('node:os');
+const PROJ = fs.mkdtempSync(path.join(os.tmpdir(), 'kit-proj-')); // the page lands in the project root, so the tests run from a scratch one
+const run = (...a) => spawnSync(process.execPath, [CLI, ...a], { encoding: 'utf8', cwd: PROJ });
 const COMMANDS = path.join(__dirname, '..', 'skills', 'commands');
 // Skills the host also exposes as slash commands (/debug-protocol, /plan-first, /intent-capture): a skill file named like the command.
 const SKILLS = new Set(fs.readdirSync(path.join(__dirname, '..', 'skills'), { withFileTypes: true }).filter((d) => d.isDirectory()).flatMap((d) => fs.readdirSync(path.join(__dirname, '..', 'skills', d.name)).filter((f) => /^[a-z0-9-]+\.md$/.test(f)).map((f) => f.slice(0, -3))));
@@ -54,7 +56,6 @@ t('no match says so and links the table; no words links the table; --list prints
 
 // ---- detailed table: catalog, renderers, install filter, link ----
 const kit = require('../skills/meta/skill-scope.kit.js');
-const os = require('node:os');
 
 t('every command file the kit ships is in the catalog, and every catalog file entry exists', () => {
   const files = fs.readdirSync(COMMANDS).filter((f) => f.endsWith('.md')).map((f) => '/' + f.slice(0, -3));
@@ -125,13 +126,13 @@ t('the page is written and --text prints the table', () => {
 // ---- the slash command: print nothing into the session, the page is the output ----
 t('--quiet with no words prints nothing but still writes the page; with words it still prints the answer', () => {
   const env = { ...process.env, AI_DEV_KIT_NO_OPEN: '1' };
-  const q = spawnSync(process.execPath, [CLI, '--open', '--quiet'], { encoding: 'utf8', env });
+  const q = spawnSync(process.execPath, [CLI, '--open', '--quiet'], { encoding: 'utf8', env, cwd: PROJ });
   assert.strictEqual(q.status, 0);
   assert.strictEqual(q.stdout, '');
-  const fresh = fs.statSync(path.join(os.tmpdir(), 'ai-dev-kit', 'kit.html')).mtimeMs;
+  const fresh = fs.statSync(path.join(PROJ, 'kit.html')).mtimeMs;
   assert.ok(Date.now() - fresh < 20000, 'the page was not rewritten');
-  assert.match(spawnSync(process.execPath, [CLI, '--open', '--quiet', 'the site is slow'], { encoding: 'utf8', env }).stdout, /^Best fit: `\/perf`/);
-  assert.match(spawnSync(process.execPath, [CLI, '--open', '--quiet', 'zzzz qqqq'], { encoding: 'utf8', env }).stdout, /^No command matched that situation\. \[Kit commands:/);
+  assert.match(spawnSync(process.execPath, [CLI, '--open', '--quiet', 'the site is slow'], { encoding: 'utf8', env, cwd: PROJ }).stdout, /^Best fit: `\/perf`/);
+  assert.match(spawnSync(process.execPath, [CLI, '--open', '--quiet', 'zzzz qqqq'], { encoding: 'utf8', env, cwd: PROJ }).stdout, /^No command matched that situation\. \[Kit commands:/);
 });
 
 t('kit.md: silent script call, and the exact reply wording the measurements were run with', () => {
@@ -171,7 +172,7 @@ t('role filter: every role in roles.json resolves, and every command it names ex
 
 t('cli: role lists the roles, role <name> filters the table, an unknown role exits 2', () => {
   const env = { ...process.env, AI_DEV_KIT_NO_OPEN: '1' };
-  const go = (...a) => spawnSync(process.execPath, [CLI, ...a], { encoding: 'utf8', env });
+  const go = (...a) => spawnSync(process.execPath, [CLI, ...a], { encoding: 'utf8', env, cwd: PROJ });
   assert.match(go('role').stdout, /^frontend {7}Frontend:/m);
   const txt = go('role', 'frontend', '--text').stdout;
   assert.match(txt, /^Commands for Frontend: \d+ commands/);
@@ -182,4 +183,21 @@ t('cli: role lists the roles, role <name> filters the table, an unknown role exi
   const bad = go('role', 'nonsense');
   assert.strictEqual(bad.status, 2);
   assert.match(bad.stderr, /unknown role "nonsense"/);
+});
+
+t('the page goes in the project root, is rewritten each time, and a foreign kit.html is never overwritten', () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'kit-root-'));
+  fs.writeFileSync(path.join(root, '.ai-dev-kit.json'), '{}');
+  fs.mkdirSync(path.join(root, 'src', 'deep'), { recursive: true });
+  const go = () => spawnSync(process.execPath, [CLI, '--quiet'], { encoding: 'utf8', cwd: path.join(root, 'src', 'deep'), env: { ...process.env, AI_DEV_KIT_NO_OPEN: '1' } });
+  go();
+  const p = path.join(root, 'kit.html');
+  assert.ok(fs.readFileSync(p, 'utf8').includes('ai-dev-kit generated'), 'written in the root, not the cwd');
+  fs.writeFileSync(p, fs.readFileSync(p, 'utf8') + '<!-- zq9x -->');
+  go();
+  assert.ok(!fs.readFileSync(p, 'utf8').includes('zq9x'), 'rewritten on the next run');
+  fs.writeFileSync(p, '<html>my own page</html>');
+  go();
+  assert.strictEqual(fs.readFileSync(p, 'utf8'), '<html>my own page</html>');
+  assert.ok(fs.existsSync(path.join(root, 'kit.ai-dev-kit.html')));
 });

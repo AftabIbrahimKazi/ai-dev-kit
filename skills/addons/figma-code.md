@@ -1,5 +1,6 @@
 ---
 name: figma-code
+command-only: true
 description: Opt-in. Use to turn an exported Figma SVG into HTML and CSS, or pixel-check a page against a design export. Load BEFORE hand-writing markup or CSS from a design.
 ---
 

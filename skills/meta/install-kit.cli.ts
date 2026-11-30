@@ -515,10 +515,15 @@ export function installOneSkill(libraryRoot: string, absSkillRoot: string, catal
 
   const destDir = path.join(absSkillRoot, name);
   const srcSkillFile = path.join(libraryRoot, 'skills', entry.dir, name + '.md');
-  const destSkillFile = path.join(destDir, 'SKILL.md');
-
   let changed = false;
   let newBody = toInstalledPaths(applyVariants(fs.readFileSync(srcSkillFile, 'utf8'), opts.variantCtx), name === 'coding-standards');
+  // A skill whose frontmatter says `command-only: true` is reached through its slash command, so it installs as GUIDE.md: no SKILL.md,
+  // no second entry in the slash menu and no always-on description. The command tells the model when to read the guide.
+  const commandOnly = /^command-only:[ \t]*true[ \t]*\r?$/m.test(newBody.split(/^---\r?$/m)[1] ?? '');
+  const destSkillFile = path.join(destDir, commandOnly ? 'GUIDE.md' : 'SKILL.md');
+  if (commandOnly) newBody = newBody.replace(/^---\r?\n[\s\S]*?\r?\n---\r?\n/, '');
+  const staleSkillFile = path.join(destDir, 'SKILL.md');
+  if (commandOnly && fs.existsSync(staleSkillFile)) { fs.rmSync(staleSkillFile); changed = true; }
 
   if (name === 'comment-style') {
     const existing = fs.existsSync(destSkillFile) ? fs.readFileSync(destSkillFile, 'utf8') : null;
