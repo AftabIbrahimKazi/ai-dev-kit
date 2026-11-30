@@ -32,12 +32,12 @@ Some skills aren't universal, aren't stack-detectable, and aren't task-instance-
 
 ## Current classification
 
-### Permanent-pinned — universal (installed always, never scanned for)
-`skill-scope`, `handover`, `coding-standards`, `comment-style`, `session-budget`, `agent-usage`, `mode-kernel`, `pre-merge-gate`, `pre-commit`, `debug-protocol`, `intent-capture`, `plan-first`, `interpretation-checkpoint`
+### Permanent-pinned — universal (the core: installed always, never asked, never scanned for)
+`skill-scope`, `handover`, `session-budget`, `agent-usage`, `mode-kernel`, `pre-merge-gate`, `pre-commit`, `debug-protocol`, `intent-capture`, `plan-first`, `interpretation-checkpoint`
 
-`skill-scope` itself is pinned for a structural reason, not a task-agnostic-trigger reason: both `install-kit` and `handover` reference it by name at runtime in the target project, so its absence silently breaks both mechanisms. Never let it be deselected in Pick mode.
+`skill-scope` itself is pinned for a structural reason, not a task-agnostic-trigger reason: both `install-kit` and `handover` reference it by name at runtime in the target project, so its absence silently breaks both mechanisms. Never let it be deselected.
 
-Each fires on a task-agnostic event or is the mechanism doing the classifying itself — none can be predicted-absent from a stated next task.
+Each fires on a task-agnostic event or is the mechanism doing the classifying itself — none can be predicted-absent from a stated next task. `coding-standards` and `comment-style` are not in this list: they are opt-in, chosen in the install questions under "Coding standards".
 
 ### Permanent-pinned — conditional (install-kit scans for the signal shown, pins on match)
 | Skill | Signal to scan for |
@@ -46,9 +46,9 @@ Each fires on a task-agnostic event or is the mechanism doing the classifying it
 | `triforge` | `@triforge/*` dependency |
 | `shopify-toolkit-install` + its pulled-in Shopify skills | Shopify theme structure (`shopify.theme.toml`, `sections/`, `snippets/`), `.shopifycli` |
 | `memory-bank` | existing `memory-bank/` folder, or explicit user choice at install |
-| `fable-5-1` / `opus-5-5` / `sonnet-5-5` / `haiku-5-5` / `haiku-4-5` / `fable-5` / `opus-5` / `opus-4-8` / `sonnet-5` / `claude-all-models` / `opus-as-fable` | which model(s) the project states it's driven by (session-protocol file, or asked at install if not file-observable) |
+| `fable-5-1` / `opus-5-5` / `sonnet-5-5` / `haiku-5-5` / `claude-all-models` | which model(s) the project states it's driven by (session-protocol file, or asked at install if not file-observable) |
 | `models/opencode/*` (all) | presence of OpenCode config/usage, or asked at install |
-| *Exclusivity rule* | A project detected as **OpenCode-only** (`.opencode/`/`opencode.json` present, no `.claude/` or `CLAUDE.md`, user confirms) is a negative signal for the Claude model lineup — do not pin `fable-5`/`opus-4-8`/`sonnet-5`/`haiku-5-5`/`haiku-4-5`/`claude-all-models`/`opus-as-fable`/`hooks-enforcement`/`mod-writer`/`mod-setup` unless the user explicitly asks. Mirror: a Claude Code-only project does not pin `models/opencode/*`. A project using both pins both lineups. |
+| *Exclusivity rule* | A project detected as **OpenCode-only** (`.opencode/`/`opencode.json` present, no `.claude/` or `CLAUDE.md`, user confirms) is a negative signal for the Claude model lineup — do not pin `fable-5-1`/`opus-5-5`/`sonnet-5-5`/`haiku-5-5`/`claude-all-models`/`hooks-enforcement`/`mod-writer`/`mod-setup` unless the user explicitly asks. Mirror: a Claude Code-only project does not pin `models/opencode/*`. A project using both pins both lineups. |
 | `hooks-enforcement` | `.claude/settings.json` hooks already present, or asked at install |
 
 Re-scan trigger: only if the project's actual stack changes — never per-task or per-session.
@@ -58,7 +58,7 @@ The set and each skill's trigger words live in `skill-scope.triggers.json` (sing
 
 The full set is the keys of `skill-scope.triggers.json`; list it with `node <skill-root>/skill-scope/auto.js status` (no copy is kept here, so it cannot drift).
 
-**Manual-only skills** carry `disable-model-invocation: true`: `skill-writer`, `mod-writer`, `command-writer`, `cli-writer`, `skill-ablation` and the previous-generation model protocols (`opus-4-8`, `sonnet-5`, `opus-5`, `fable-5`, `haiku-4-5`, `opus-as-fable`). They are absent from the model's skill list (about 50 tokens each saved per turn) and run only when the user types `/<name>`. Measured with `/context`.
+**Manual-only skills** carry `disable-model-invocation: true`: `skill-writer`, `mod-writer`, `command-writer`, `cli-writer`, `skill-ablation`. They are absent from the model's skill list (about 50 tokens each saved per turn) and run only when the user types `/<name>`. Measured with `/context`.
 
 `install-kit` is no longer installed into a project at all (it runs from the library against `--root <target>`, per its own skill file), so it has nothing to archive and is not part of this set.
 

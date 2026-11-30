@@ -4,8 +4,8 @@ const os = require('node:os');
 const path = require('node:path');
 const {
   listSkills, doInstall, doUpdate, doUninstall, doArchive, doUnarchive, doMergeHooks, mergeHooks, extractCoreHooks,
-  readManifest, applyContextCode, stripTemplatePreamble, detectStackSignals, eligibleCatalogNames, STACK_PRESETS,
-  loadSkillPurposes, topCategory, orderedCategories, applyActiveStandards, STANDARD_ROW_LABELS, installStandards,
+  readManifest, applyContextCode, stripTemplatePreamble, detectStackSignals,
+  loadSkillPurposes, applyActiveStandards, STANDARD_ROW_LABELS, installStandards,
 } = require('../skills/meta/install-kit.cli.js');
 
 const t = (name, fn) => { try { fn(); console.log('ok   ' + name); } catch (e) { console.log('FAIL ' + name + ': ' + e.message); process.exitCode = 1; } };
@@ -417,32 +417,6 @@ t('detectStackSignals only matches hooks-enforcement for the claude tool, and on
   assert.deepStrictEqual(detectStackSignals(emptyHooksRoot, 'claude'), []);
 });
 
-t('STACK_PRESETS has no row for a stack without a real skill or coding-standards gap note', () => {
-  assert.deepStrictEqual(STACK_PRESETS.astro.skills, []);
-  assert.strictEqual(STACK_PRESETS.astro.gap, undefined);
-  assert.deepStrictEqual(STACK_PRESETS.nextjs.skills, []);
-  assert.ok(STACK_PRESETS.nextjs.gap);
-  assert.deepStrictEqual(STACK_PRESETS.laravel.skills, []);
-  assert.ok(STACK_PRESETS.laravel.gap);
-});
-
-t('eligibleCatalogNames drops addons/MCP and the opt-in meta skills, keeps everything else', () => {
-  const catalog = {
-    handover: { dir: 'workflow', companions: [] },
-    'coding-standards': { dir: 'standards', companions: [] },
-    'threejs-scene': { dir: 'stack', companions: [] },
-    narrate: { dir: 'addons', companions: [] },
-    'mcp-manager': { dir: 'mcp', companions: [] },
-    'mod-setup': { dir: 'meta', companions: [] },
-    'misfire-log': { dir: 'meta', companions: [] },
-    'skill-scope': { dir: 'meta', companions: [] },
-  };
-  assert.deepStrictEqual(
-    eligibleCatalogNames(catalog).sort(),
-    ['coding-standards', 'handover', 'skill-scope', 'threejs-scene'],
-  );
-});
-
 t('loadSkillPurposes parses the Skill/Purpose README tables and flattens nested markdown links', () => {
   const lib = tmp();
   write(
@@ -460,24 +434,6 @@ t('loadSkillPurposes parses the Skill/Purpose README tables and flattens nested 
 
 t('loadSkillPurposes returns {} when the README does not exist', () => {
   assert.deepStrictEqual(loadSkillPurposes(tmp()), {});
-});
-
-t('topCategory collapses a nested dir (models/claude) to its top-level segment', () => {
-  assert.strictEqual(topCategory('models/claude'), 'models');
-  assert.strictEqual(topCategory('models/opencode'), 'models');
-  assert.strictEqual(topCategory('workflow'), 'workflow');
-  assert.strictEqual(topCategory(''), '(uncategorized)');
-});
-
-t('orderedCategories puts known categories in install-kit.md\'s documented order, unknown ones alphabetically after', () => {
-  assert.deepStrictEqual(
-    orderedCategories(['mcp', 'addons', 'models', 'workflow']),
-    ['models', 'workflow', 'addons', 'mcp'],
-  );
-  assert.deepStrictEqual(
-    orderedCategories(['zzz', 'workflow', 'aaa']),
-    ['workflow', 'aaa', 'zzz'],
-  );
 });
 
 t('applyActiveStandards resolves the Script-standard placeholder to the chosen file', () => {
@@ -1045,38 +1001,27 @@ t('company already chosen with --company still asks for the folder, and a script
   assert.match(scripted.stdout, /"company":true/, scripted.stdout);
 });
 
-t('menu rows shorten a purpose longer than 80 characters to 79 plus an ellipsis, and leave 80 whole', () => {
-  const run = (n) => {
-    const r = runApi("console.log('R '+JSON.stringify(c.skillChoices({alpha:{}},{alpha:'x'.repeat(" + n + ")})[0].title));", '');
-    return r.stdout.split('R ')[1];
-  };
-  assert.ok(run(80).includes('x'.repeat(80)) && !run(80).includes('…'));
-  const long = run(81);
-  assert.ok(long.includes('x'.repeat(79) + '…') && !long.includes('x'.repeat(80)));
-});
-
 const LIBRARY = path.join(__dirname, '..');
 const talk = (args, root, input = '', env = {}) => runCli([...args, '--library', LIBRARY, '--root', root, '--tool', 'claude'], { AI_DEV_KIT_INTERACTIVE: '1', ...env }, input);
 const project = () => { const r = tmp(); write(r, 'package.json', '{}'); write(r, 'CLAUDE.md', '# mine\n'); return r; };
 
-t('prompt flow: an existing CLAUDE.md is asked about only with standards, and the flag answers it', () => {
+t('prompt flow: an existing CLAUDE.md is never a question; the safe choice is printed and the flag overrides it', () => {
   const none = talk(['install', '--skills', 'handover'], project());
   assert.ok(!/already exists in this project/.test(none.stdout), none.stdout);
-  const asked = talk(['install', '--skills', 'handover', '--standards'], project());
-  assert.match(asked.stdout, /CLAUDE\.md already exists in this project:/);
-  const flagged = talk(['install', '--skills', 'handover', '--standards', '--existing-protocol', 'append'], project());
-  assert.ok(!/already exists in this project/.test(flagged.stdout), flagged.stdout);
+  const quiet = talk(['install', '--skills', 'handover', '--standards'], project());
+  assert.ok(!/already exists in this project/.test(quiet.stdout), quiet.stdout);
+  assert.match(quiet.stdout, /kept and the kit protocol is appended/);
   const r = project();
-  talk(['install', '--skills', 'handover', '--standards', '--existing-protocol', 'append'], r);
-  assert.ok(fs.readFileSync(path.join(r, 'CLAUDE.md'), 'utf8').includes('# mine'), 'append keeps the old text');
+  talk(['install', '--skills', 'handover', '--standards'], r);
+  assert.ok(fs.readFileSync(path.join(r, 'CLAUDE.md'), 'utf8').includes('# mine'), 'the default keeps the old text');
   const rep = project();
-  talk(['install', '--skills', 'handover', '--standards'], rep, '\n\n\n\n\n\n');
-  assert.ok(fs.existsSync(path.join(rep, 'CLAUDE.md.bak')) || fs.readdirSync(rep).some((f) => /\.bak$/.test(f)), 'default answer replaces and keeps a .bak');
+  talk(['install', '--skills', 'handover', '--standards', '--existing-protocol', 'replace'], rep);
+  assert.ok(fs.readdirSync(rep).some((f) => /.bak$/.test(f)), 'the replace flag keeps a .bak');
 });
 
-t('prompt flow: the context code is asked only when standards are on and no code was given', () => {
+t('prompt flow: the context code is never asked; standards still get one', () => {
   const ask = (...extra) => talk(['install', '--skills', 'handover', ...extra, '--existing-protocol', 'replace'], project()).stdout;
-  assert.match(ask('--standards'), /Context code/);
+  assert.ok(!/Context code/.test(ask('--standards')));
   assert.ok(!/Context code/.test(ask('--standards', '--context-code', 'ZZ')));
   assert.ok(!/Context code/.test(ask()));
 });
@@ -1093,9 +1038,9 @@ t('prompt flow: update asks which skills only when some are installed and none w
 });
 
 t('colour: on in a forced interactive run, off with NO_COLOR', () => {
-  const on = talk(['install', '--skills', 'handover'], project());
+  const on = talk(['install'], project());
   assert.ok(on.stdout.includes('\x1b['), 'escape codes expected');
-  const off = talk(['install', '--skills', 'handover'], project(), '', { NO_COLOR: '1' });
+  const off = talk(['install'], project(), '', { NO_COLOR: '1' });
   assert.ok(!off.stdout.includes('\x1b['), 'NO_COLOR removes them');
 });
 

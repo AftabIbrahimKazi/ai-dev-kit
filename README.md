@@ -86,7 +86,7 @@ There is no project-level `coding-standards/` folder: the standards live inside 
 
    > read ai-dev-kit/skills/README.md and install
 
-3. Choose **everything**, **pick**, **auto-detect** (scans the project and cites the signal before pinning anything), or a **stack preset** (name the stack directly — Astro, Next.js, Laravel — no scan needed). The installer detects which coding tool you're in, copies the chosen skills to that tool's skill root (`.claude/skills/` for Claude Code, `.opencode/skills/` for OpenCode), wires the standards into that tool's session file (`CLAUDE.md` or `AGENTS.md` respectively), mechanically re-verifies the result, and reports what was installed — or exactly what still needs fixing before it's reported done. `install-kit` itself is never copied into your project — it always runs from wherever the library lives, against `--root <target>`, so there's nothing left behind to clean up afterward.
+3. The core installs with no question; then you tick only the optional groups you want (stack skills, coding standards, audits, testing, memory, add-ons, MCP and cloud, model guidance, and so on), and only a ticked group asks anything more. The installer detects which coding tool you're in, copies the chosen skills to that tool's skill root (`.claude/skills/` for Claude Code, `.opencode/skills/` for OpenCode), wires the standards into that tool's session file (`CLAUDE.md` or `AGENTS.md` respectively), mechanically re-verifies the result, and reports what was installed — or exactly what still needs fixing before it's reported done. `install-kit` itself is never copied into your project — it always runs from wherever the library lives, against `--root <target>`, so there's nothing left behind to clean up afterward.
 
 **How you answer those questions depends on where you're running it — pick based on that, not preference:**
 
@@ -199,18 +199,15 @@ Details, including per-skill manual installs: [skills/README.md → Installing i
 
 ### What an install costs
 
-Measured 2026-11-30 by installing each profile into an empty folder (`install --yes --standards`, then `verify`). Tokens are an estimate: characters of the always-loaded text (names and descriptions of the skills the model can invoke, command descriptions, and the `CLAUDE.md` file) divided by 4, times 1.5; no tokenizer was run. Command descriptions are counted although the kit's commands are manual-only and are probably not charged, so the figures lean high. Time is one run on one Windows machine, so read it as a rough order. Commands, files, size and time of the Current rows were measured again after the last commit (`/archive restore` replaced `/unarchive`); the token column was not recounted with the original method, and a simpler recount (names and descriptions only) gave 1,800, 2,074 and 3,833, the same order and gaps. "Published" is `origin/main` before this update (commit 057e33b); "Current" is this tree.
+Measured 2026-11-30 by installing each profile into an empty folder with the commands shown. Tokens are an estimate: characters of the always-loaded text (names and descriptions of the skills the model can invoke, command descriptions, and the `CLAUDE.md` file) divided by 4, times 1.5; no tokenizer was run. Command descriptions are counted although the kit's commands are manual-only and are probably not charged, so the figures lean high. Time is one run on one Windows machine, so read it as a rough order. Commands, files, size and time of the Current rows were measured again after the last commit (`/archive restore` replaced `/unarchive`); the token column was not recounted with the original method, and a simpler recount (names and descriptions only) gave 1,800, 2,074 and 3,833, the same order and gaps. "Published" is `origin/main` before this update (commit 057e33b); "Current" is this tree.
 
-| Profile | Version | Skills active / archived | Commands | Files | Size | Always-on tokens | Install time | `verify` |
-|---|---|---|---|---|---|---|---|---|
-| Lean: the 13 pinned skills only | Published | 13 / 0 | 16 | 166 | 740 KB | 3,470 | 0.55 s | pass |
-| Lean: the 13 pinned skills only | Current | 13 / 0 | 13 | 164 | 746 KB | 2,182 | 0.47 s | pass |
-| Default: every skill, fresh-install archiving | Published | 13 / 30 | 26 | 246 | 1,292 KB | 4,282 | 0.74 s | pass |
-| Default: every skill, fresh-install archiving | Current | 13 / 28 | 19 | 239 | 1,277 KB | 2,795 | 0.60 s | pass |
-| Full: every skill, `--keep-active` | Published | 43 / 0 | 26 | 246 | 1,291 KB | 5,958 | 0.66 s | pass |
-| Full: every skill, `--keep-active` | Current | 41 / 0 | 19 | 239 | 1,276 KB | 4,377 | 0.56 s | pass |
+| Profile | Skills active | Commands | Files | Size | Always-on tokens | Install time |
+|---|---|---|---|---|---|---|
+| Default: the core kit, nothing opt-in (`install --yes`) | 11 | 13 | 56 | 333 KB | 1,349 | 0.3 s |
+| Core plus the coding-standards system (`install --yes --standards`) | 11 | 13 | 163 | 739 KB | 2,021 | 0.5 s |
+| Everything the kit ships, `--keep-active` | 54 | 25 | 309 | 1,936 KB | 5,870 | 0.8 s |
 
-What the numbers say: the always-on cost fell 37% for the lean profile, 35% for the default and 27% for the full install. Most of it is the session-protocol file: `CLAUDE.md` went from about 5,400 characters to under 2,000 (the generated file leaves out rows still holding template placeholders, and states each rule once), and the kit's own budget note in `coding-standards/CLAUDE.example.md` keeps it there. The rest is fewer, shorter commands and the removal of skills the kit no longer ships. Archiving the optional set at install is worth about 1,600 tokens against the full install. The standards documents (about 410,000 characters) are not in these figures: they sit inside the `coding-standards` skill folder and load only for the file being edited, where a median file is about 1,350 tokens and no standards file is longer than before.
+What the numbers say: the default install now carries only the core, so its always-on cost is about 1,350 tokens, down from 2,795 for the earlier "every skill, archived at install" default (the old measurement counted the 13 pinned skills plus the archive index). Every optional feature, including coding standards and comment style, is chosen in the install questions and adds its own cost only when chosen. The standards system adds about 670 tokens, nearly all of it the `CLAUDE.md` protocol file. The full row is larger than the earlier full row (4,377) because it now includes the model guides and every add-on, not 41 skills. The standards documents (about 410,000 characters) are not in these figures: they sit inside the `coding-standards` skill folder and load only for the file being edited, where a median file is about 1,350 tokens.
 
 Correctness: all 85 test files in `tests/` pass on this tree (run 2026-11-30, Windows, Node; `AI_DEV_KIT_NO_OPEN=1 node tests/<name>.test.js` for one file). Verified: install, update, uninstall and `verify` into empty scratch folders; the `/kit` table and the help hook headlessly. Not verified: how the help hook's block message and `file://` link render in VS Code and in a terminal (only headless output was read), and the `[CX]` marker with the help hook and the AI-01 reminder hook running together (tested on haiku with a minimal `CLAUDE.md`, 2 to 6 runs per case).
 
@@ -259,7 +256,7 @@ Full catalog: [skills/README.md](skills/README.md)
 
 | Category | Covers | Representative skills |
 |---|---|---|
-| `models/claude/` | Protocols tuned to each Claude model's actual behavior | `fable-5-1`, `opus-5-5`, `sonnet-5-5`, `haiku-5-5` (current) plus `fable-5`, `opus-5`, `opus-4-8`, `sonnet-5`, `haiku-4-5` (previous gen), `claude-all-models` (fleet routing), `opus-as-fable`, `hooks-enforcement` (opt-in Claude Code hooks) |
+| `models/claude/` | Protocols tuned to each Claude model's actual behavior | `fable-5-1`, `opus-5-5`, `sonnet-5-5`, `haiku-5-5` (current) plus `claude-all-models` (fleet routing), `hooks-enforcement` (opt-in Claude Code hooks) |
 | `models/opencode/` | Open-weight fleet driven through OpenCode | `opencode-all-models` (routing), GLM, DeepSeek, Kimi, Qwen3-Coder, MiniMax, Devstral, MiMo, gpt-oss, `local-small-models` (≤32B self-hosted) |
 | `workflow/` | Session/process discipline, model-independent | `intent-capture` → `plan-first` → `interpretation-checkpoint` → `pre-merge-gate` / `pre-commit` pipeline; plus `handover`, `debug-protocol`, `session-budget`, `perf-audit`, `role-session` (parallel sessions), `e2e-scaffold`, `resolve-conflicts`, `responsive-check`, `optimize-assets`, `version-bump` |
 | `standards/` | Loads and enforces the coding-standards chain; audits a whole project against the script-checkable rules; sets comment volume | `coding-standards`, `code-audit`, `security-audit`, `ui-design`, `ux-theory`, `comment-style` (none / terse / descriptive — token-saving, asked at install) |
@@ -302,13 +299,7 @@ Every skill in the kit, by category, with what it is for. Click a category to op
 | [opus-5-5](skills/models/claude/opus-5-5.md) | Opus 5.5 — current flagship; always-on thinking, `medium` default effort, forced-tool-use ban |
 | [sonnet-5-5](skills/models/claude/sonnet-5-5.md) | Sonnet 5.5 — recalibrated effort, `between_tools` thinking-off, low-effort verification prompt |
 | [haiku-5-5](skills/models/claude/haiku-5-5.md) | Haiku 5.5 — first Haiku with adaptive thinking and effort, 1M context, fan-out/routing, breaking changes vs 4.5 |
-| [opus-5](skills/models/claude/opus-5.md) | Opus 5 (previous gen) — thinking-on default, verbosity/over-verification/subagent tuning |
-| [fable-5](skills/models/claude/fable-5.md) | Fable 5 (previous gen) — when its price pays off, always-on thinking, effort tuning |
-| [opus-4-8](skills/models/claude/opus-4-8.md) | Opus 4.8 (previous gen) — explicit adaptive thinking, fast mode, task budgets |
-| [sonnet-5](skills/models/claude/sonnet-5.md) | Sonnet 5 (previous gen) — near-Opus coding at Sonnet cost, literal instruction patterns |
-| [haiku-4-5](skills/models/claude/haiku-4-5.md) | Haiku 4.5 (previous gen) — fan-out/classification workhorse, legacy `budget_tokens` surface |
 | [claude-all-models](skills/models/claude/claude-all-models.md) | Fleet routing — right model per task, escalation rules, cost discipline |
-| [opus-as-fable](skills/models/claude/opus-as-fable.md) | Behavioral protocol pushing Opus 4.8 toward Fable-grade rigor |
 | [hooks-enforcement](skills/models/claude/hooks-enforcement.md) | Optional Claude Code hooks assisting AI-01–AI-03 mechanically — Claude Code only |
 
 </details>
@@ -337,7 +328,7 @@ Every skill in the kit, by category, with what it is for. Click a category to op
 
 Pipeline for a new, non-trivial ask: `intent-capture` (pin *what*) → `plan-first` (decide *how*) → `interpretation-checkpoint` (verify the parsed detail, wide-blast-radius tasks only) → edit → `pre-merge-gate` → `pre-commit`.
 
-**Baseline set** (install-kit installs these by default regardless of stack, unless declined): `handover`, `agent-usage`, `mode-kernel`, `session-budget`, `debug-protocol`, `intent-capture`, `plan-first`, `interpretation-checkpoint`, `pre-merge-gate`, `pre-commit`. Not baseline: `perf-audit`, `role-session`, `e2e-scaffold`, `resolve-conflicts`, `responsive-check`, `optimize-assets`, `version-bump` — situational, install-kit's Pick/Auto-detect catalog covers these on need.
+**Core set** (install-kit installs these on every project with no question): `handover`, `agent-usage`, `mode-kernel`, `session-budget`, `debug-protocol`, `intent-capture`, `plan-first`, `interpretation-checkpoint`, `pre-merge-gate`, `pre-commit`. Everything else, including `coding-standards` and `comment-style`, is opt-in.
 
 | Skill | Purpose |
 |---|---|
@@ -449,7 +440,7 @@ Free and local tools for any MCP-capable agent (Claude Code, OpenCode, others): 
 | [cli-writer](skills/meta/cli-writer.md) | Quality bar for CLI tools and installers — zero dependencies, prompts only on a TTY, safe re-runs, novice walkthrough first, cold-start tests. Used only when building the kit, never in normal dev work |
 | [mod-writer](skills/meta/mod-writer.md) | Quality bar for Claude Code mods — mod vs script vs hook, fail-open rules, validate/test loop, API traps. Claude Code only |
 | [mod-setup](skills/meta/mod-setup.md) | Opt-in installer for the kit's mods in [`mods/`](mods/) — version/surface check, review of what each mod touches, install, confirm. Claude Code only |
-| [install-kit](skills/meta/install-kit.md) | Install, update, uninstall, archive/unarchive or merge git hooks into any project — all at once, hand-picked, auto-detected, or by named stack preset (Astro/Next.js/Laravel); `cli.js` does the mechanical copy/move deterministically (tracked by a `.ai-dev-kit.json` manifest), `verify.js` mechanically re-checks the result before the install is reported done; click-to-answer in Claude Code, a plain numbered-menu prompt elsewhere (no package install needed); runs from the library, never copied into the target project |
+| [install-kit](skills/meta/install-kit.md) | Install, update, uninstall, archive/unarchive or merge git hooks into any project — the core by default, with optional features chosen from grouped questions; `cli.js` does the mechanical copy/move deterministically (tracked by a `.ai-dev-kit.json` manifest), `verify.js` mechanically re-checks the result before the install is reported done; click-to-answer in Claude Code, a plain numbered-menu prompt elsewhere (no package install needed); runs from the library, never copied into the target project |
 | [skill-scope](skills/meta/skill-scope.md) | Canonical pinned/conditional-pinned/archivable classification — install-kit and handover both read this, edited nowhere else Also maps twelve job roles (frontend, backend, seo, devops and more) to the skills, standards files and commands each needs (`role.js`, `/role`). |
 | [misfire-log](skills/meta/misfire-log.md) | Opt-in add-on — logs a misfire (a skill/mod/addon that should have fired but didn't, or got bypassed) the moment one is noticed; `misfire-log.report.js` ranks the repeat offenders for the next kit update |
 
@@ -521,7 +512,7 @@ Slash commands are shortcuts **you** type; the agent never runs them on its own.
 | Setup and authoring | `/install-kit`, `/mod-setup`, `/mod-writer`, `/command-writer`, `/cli-writer`, `/skill-scope`, `/skill-writer` | installing the kit or mods, writing a skill or mod |
 | Add-ons | `/project-context`, `/narrate`, `/personality`, `/diagram`, `/figma`, `/audit modern`, `/kaggle` | setting up that add-on |
 | Stack and tools | `/shopify-toolkit-install`, `/mcp-manager`, `/system1-prefilter`, `/strata-css`, `/triforge` | working in that stack or setting up that tool |
-| Claude models | `/claude-all-models`, `/fable-5-1`, `/fable-5`, `/opus-5-5`, `/opus-5`, `/opus-4-8`, `/opus-as-fable`, `/sonnet-5-5`, `/sonnet-5`, `/haiku-5-5`, `/haiku-4-5`, `/hooks-enforcement` | choosing or prompting a Claude model |
+| Claude models | `/claude-all-models`, `/fable-5-1`, `/opus-5-5`, `/sonnet-5-5`, `/haiku-5-5`, `/hooks-enforcement` | choosing or prompting a Claude model |
 | OpenCode models | `/opencode-all-models` (holds all the per-model protocols) | choosing or prompting an open-weight model |
 
 **Claude Code built-ins** (not part of the kit): `/help`, `/clear`, `/compact`, `/context`, `/model`, `/mcp`, `/plugin`, `/resume`, `/config`, and bundled skills such as `/code-review`, `/simplify`, `/security-review`, `/init`, `/loop` and `/schedule`. `/help` lists what your version has.

@@ -140,7 +140,8 @@ function fakeTerm(script) {
     const lib = path.join(__dirname, '..');
     const r = spawnSync(process.execPath, [path.join(lib, 'skills', 'meta', 'install-kit.cli.js'), 'install', '--yes', '--library', lib, '--root', root, '--tool', 'claude'], { input: '', encoding: 'utf8', timeout: 120000 });
     assert.strictEqual(r.status, 0, r.stderr);
-    assert.ok(fs.existsSync(path.join(root, '.claude', 'archived-skills', 'code-audit')), 'default skills installed (archivable ones start archived)');
+    assert.ok(fs.existsSync(path.join(root, '.claude', 'skills', 'handover')), 'the core kit is installed');
+    assert.ok(!fs.existsSync(path.join(root, '.claude', 'skills', 'code-audit')) && !fs.existsSync(path.join(root, '.claude', 'archived-skills', 'code-audit')), 'opt-in skills are not installed by default');
     assert.ok(fs.existsSync(path.join(root, '.ai-dev-kit.json')));
   });
 

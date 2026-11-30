@@ -1,6 +1,6 @@
 # cloud/
 
-**Rule:** any feature that calls an API or MCP server over the internet as its job lives under `cloud/<platform>/`. A platform with several services gets one subfolder each (`cloud/<platform>/<service>/`). Everything here is opt-in: the installer never offers it in Everything or Auto-detect, only when you ask.
+**Rule:** any feature that calls an API or MCP server over the internet as its job lives under `cloud/<platform>/`. A platform with several services gets one subfolder each (`cloud/<platform>/<service>/`). Everything here is opt-in: the installer never installs it by default; it appears only as an opt-in group.
 
 Local-only features stay where they are: Ollama on this machine, `local-vision`, Laya. A feature that only downloads files once (fonts, voices, icons) is not a cloud feature.
 

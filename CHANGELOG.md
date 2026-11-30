@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-11-30 (install questions)
+
+- The install questions now cover opt-in features only. The core kit (handover, plan-first, the gates, intent capture and the other pinned skills) installs on every project with no question. Optional features sit in one screen of groups, all unticked: stack skills, coding standards (with comment style and company rules), audits, testing, git helpers, memory, add-ons, MCP and cloud, model guidance, offloading work to other models, tracking and outside tools, kit authoring. Only a ticked group opens its own list and follow-ups.
+- No longer asked: library path, script standard, active-standards checklist, context code, signature, and the keep/replace choices for old skills and an existing protocol file (the safe choice is made and printed). Coding standards and comment style moved from core to opt-in.
+- `project-context/` is no longer created at install, so installing into an existing project cannot collide with its own folders. `/ctx init` creates it.
+- Model guides: the previous-generation protocols (`fable-5`, `opus-5`, `opus-4-8`, `sonnet-5`, `haiku-4-5`, `opus-as-fable`) are removed. `claude-all-models`, `fable-5-1`, `opus-5-5`, `sonnet-5-5` and `haiku-5-5` stay.
+- Install cost re-measured (README): the default install is about 1,350 always-on tokens.
+
 ## 2026-11-30
 
 ### Measured

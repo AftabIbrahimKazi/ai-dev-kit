@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 "use strict";
 Object.defineProperty(exports, "__esModule", { value: true });
-exports.__testApi = exports.AI_BACKENDS = exports.STANDARD_ROW_LABELS = exports.STACK_PRESETS = exports.ARCHIVABLE_SKILLS = exports.doUnarchive = exports.doArchive = exports.writeManifest = exports.readManifest = void 0;
+exports.__testApi = exports.AI_BACKENDS = exports.STANDARD_ROW_LABELS = exports.ARCHIVABLE_SKILLS = exports.doUnarchive = exports.doArchive = exports.writeManifest = exports.readManifest = void 0;
 exports.listCommands = listCommands;
 exports.tailorCommand = tailorCommand;
 exports.syncCommands = syncCommands;
@@ -51,11 +51,8 @@ exports.doUpdate = doUpdate;
 exports.parseRenameLedger = parseRenameLedger;
 exports.applyRenameMigrations = applyRenameMigrations;
 exports.doUninstall = doUninstall;
-exports.eligibleCatalogNames = eligibleCatalogNames;
 exports.detectStackSignals = detectStackSignals;
 exports.loadSkillPurposes = loadSkillPurposes;
-exports.topCategory = topCategory;
-exports.orderedCategories = orderedCategories;
 exports.setMenuIO = setMenuIO;
 // Mechanical half of install-kit: install/update/uninstall/archive/unarchive skills by moving files,
 // deterministically. Claude still decides WHAT to install (mode, stack, addon opt-ins, context-code
@@ -119,11 +116,11 @@ Object.defineProperty(exports, "doUnarchive", { enumerable: true, get: function 
 const { verify, ROOTS } = verifyModule;
 const EXCLUDE_DIRS = new Set(['commands']);
 const EXCLUDE_NAMES = new Set(['README.md']);
-// UNIVERSAL_SKILLS mirrors skill-scope.md's classification -- keep both in sync by hand. The archivable
-// list below is derived from skill-scope.triggers.json. Used only by the terminal interactive fallback (fillInteractive)
-// to build an Auto-detect default without dumping the full catalog as one typed multiselect.
+// UNIVERSAL_SKILLS is the core kit: installed on every project with no question. It mirrors skill-scope.md's universal list --
+// keep both in sync by hand. Everything else is an opt-in group (OPT_GROUPS below). The archivable list is derived from
+// skill-scope.triggers.json.
 const UNIVERSAL_SKILLS = [
-    'skill-scope', 'handover', 'coding-standards', 'comment-style', 'session-budget',
+    'skill-scope', 'handover', 'session-budget',
     'agent-usage', 'mode-kernel', 'pre-merge-gate', 'pre-commit', 'debug-protocol',
     'intent-capture', 'plan-first', 'interpretation-checkpoint',
 ];
@@ -327,21 +324,6 @@ function archiveRootOf(root, manifest) {
 // Categories skill-scope.md says are "never part of Everything/Pick/Auto-detect by default" --
 // excluded from both the Auto-detect default and the Everything preset; still reachable through
 // "Pick individually".
-const OPT_IN_DIR_PREFIXES = ['addons', 'mcp', 'cloud'];
-const OPT_IN_NAMES = new Set(['mod-setup', 'misfire-log']);
-exports.STACK_PRESETS = {
-    astro: { label: 'Astro', skills: [] },
-    nextjs: {
-        label: 'Next.js',
-        skills: [],
-        gap: 'no stack skill or coding-standards framework override exists for Next.js yet (App Router / Server-Component conventions aren\'t encoded anywhere in the kit) -- only the standard skill set applies',
-    },
-    laravel: {
-        label: 'Laravel',
-        skills: [],
-        gap: 'the kit has no PHP/Blade coding-standards layer yet (html-standards.md does not cover Blade syntax) -- only the standard skill set applies',
-    },
-};
 function isMeta(relDir, name) {
     return relDir === 'meta' && name.startsWith('install-kit');
 }
@@ -1315,20 +1297,13 @@ function doProbe(args) {
         installed: fs.existsSync(path.join(root, '.ai-dev-kit.json')),
     };
 }
-// Project files that belong to an installed skill: an empty handover.md for handover, the project-context/ and findings/ folders for
-// project-context. Created only when missing and empty or template text only, so nothing is overwritten and nothing costs tokens.
-function scaffoldProject(root, manifest, library) {
+// Project files that belong to an installed skill: an empty handover.md for handover. project-context/ is never made at install (an existing project may already have its own folders):
+// /ctx init creates it on request. Created only when missing and empty or template text only, so nothing is overwritten and nothing costs tokens.
+function scaffoldProject(root, manifest, _library) {
     const made = [];
     if (manifest.skills['handover'] && !fs.existsSync(path.join(root, 'handover.md'))) {
         fs.writeFileSync(path.join(root, 'handover.md'), '');
         made.push('handover.md');
-    }
-    if (manifest.skills['project-context']) {
-        try {
-            const layout = require(path.join(library, 'skills', 'addons', 'project-context.layout.js'));
-            made.push(...layout.init(root).created);
-        }
-        catch { /* the add-on's own /ctx init does the same later */ }
     }
     return made;
 }
@@ -1772,16 +1747,6 @@ function detectToolEvidence(root) {
         out.codex = '.agents/ or a bare AGENTS.md found';
     return out;
 }
-function isOptInOnly(entry, name) {
-    if (OPT_IN_NAMES.has(name))
-        return true;
-    return OPT_IN_DIR_PREFIXES.some((p) => entry.dir === p || entry.dir.startsWith(p + '/'));
-}
-// Everything, minus the categories skill-scope.md says never belong to Everything/Pick/Auto-detect
-// by default (addons, MCP, mod-setup, misfire-log) -- those stay reachable only via Pick individually.
-function eligibleCatalogNames(catalog) {
-    return Object.keys(catalog).filter((name) => !isOptInOnly(catalog[name], name));
-}
 function readJsonSafe(p) {
     try {
         return JSON.parse(fs.readFileSync(p, 'utf8'));
@@ -1895,17 +1860,6 @@ function yellow(s) {
 // chose on purpose, so red stays a reliable "something went wrong" signal.
 function red(s) {
     return COLOR_ENABLED ? `\x1b[31m${s}\x1b[39m` : s;
-}
-// Matches install-kit.md's nine Pick-mode categories (models/opencode and models/claude both
-// collapse to "models", the top-level grouping the skill scan already uses).
-const CATEGORY_ORDER = ['models', 'workflow', 'standards', 'memory', 'stack', 'libraries', 'meta', 'addons', 'mcp', 'cloud'];
-function topCategory(dir) {
-    return dir.split('/')[0] || '(uncategorized)';
-}
-function orderedCategories(present) {
-    const known = CATEGORY_ORDER.filter((c) => present.includes(c));
-    const rest = present.filter((c) => !CATEGORY_ORDER.includes(c)).sort();
-    return [...known, ...rest];
 }
 function randomContextCode() {
     const letters = 'ABCDEFGHJKLMNPQRSTUVWXYZ'; // skip I/O -- easily confused with 1/0
@@ -2030,7 +1984,6 @@ exports.__testApi = {
     askSelect: (m, c, i) => askSelect(m, c, i),
     askMultiselect: (m, c, o) => askMultiselect(m, c, o),
     askCompany: (a, ask) => askCompany(a, ask),
-    skillChoices: (cat, purposes) => skillChoices(cat, purposes),
 };
 function useMenus() {
     if (menuIOOverride)
@@ -2116,10 +2069,11 @@ async function askSelect(message, choices, initialIndex) {
     }
 }
 async function askMultiselect(message, choices, opts = {}) {
+    const pre = (opts.initial || []).filter((v) => choices.some((c) => c.value === v));
     if (autoYes)
-        return opts.defaultAll ? choices.map((c) => c.value) : [];
+        return opts.defaultAll ? choices.map((c) => c.value) : pre;
     if (useMenus())
-        return menuPick(message, choices, true, opts.defaultAll ? choices.map((_, i) => i) : []);
+        return menuPick(message, choices, true, opts.defaultAll ? choices.map((_, i) => i) : pre.map((v) => choices.findIndex((c) => c.value === v)));
     console.log(bold(message));
     choices.forEach((c, i) => console.log(`  ${i + 1}) ${c.title}`));
     const defaultWord = opts.defaultAll ? 'all' : 'none';
@@ -2128,7 +2082,7 @@ async function askMultiselect(message, choices, opts = {}) {
         const ans = (await ask('Your choice: ')).trim().toLowerCase();
         goBackIfAsked(ans);
         if (!ans)
-            return opts.defaultAll ? choices.map((c) => c.value) : [];
+            return opts.defaultAll ? choices.map((c) => c.value) : pre;
         if (ans === 'all')
             return choices.map((c) => c.value);
         if (ans === 'none')
@@ -2139,64 +2093,6 @@ async function askMultiselect(message, choices, opts = {}) {
         console.log(`Please type numbers from 1 to ${choices.length}, separated by commas, or "all".`);
     }
 }
-function skillChoices(catalog, purposes, exclude = new Set()) {
-    return Object.entries(catalog)
-        .filter(([name]) => !exclude.has(name))
-        .sort(([a], [b]) => a.localeCompare(b))
-        .map(([name, entry]) => {
-        const base = entry.dir ? `${name}  (${entry.dir})` : name;
-        const purpose = purposes[name];
-        return { title: purpose ? `${base} ${dim('— ' + truncate(purpose, 80))}` : base, value: name };
-    });
-}
-// Splits "Pick individually" into one category at a time instead of either a flat list of every
-// skill in the library, or a single upfront multi-pick of categories that then runs to completion
-// with no way back -- this loops: pick one category, pick skills from it, see the running tally
-// (in its own color, distinct from both plain names and dimmed purposes), then choose whether to
-// keep going. Finishing early states plainly which categories were never reviewed (skipped, not
-// silently installed), so "did picking stop because I'm done, or because something broke" never
-// has to be guessed at.
-async function pickSkillsByCategory(catalog, purposes, exclude = new Set()) {
-    const groups = {};
-    for (const [name, entry] of Object.entries(catalog)) {
-        if (exclude.has(name))
-            continue;
-        const cat = topCategory(entry.dir);
-        (groups[cat] = groups[cat] || []).push(name);
-    }
-    const allCategories = orderedCategories(Object.keys(groups));
-    if (!allCategories.length)
-        return [];
-    const picked = [];
-    const remaining = new Set(allCategories);
-    const DONE = '__done__';
-    for (;;) {
-        if (picked.length) {
-            console.log(cyan(`Selected so far (${picked.length}): ${picked.join(', ')}`));
-        }
-        if (!remaining.size)
-            break;
-        const info = `${remaining.size} ${remaining.size === 1 ? 'category' : 'categories'} not yet reviewed`;
-        const catChoices = allCategories
-            .filter((c) => remaining.has(c))
-            .map((c) => ({ title: `${c}  ${dim(`(${groups[c].length} skills)`)}`, value: c }));
-        catChoices.push({ title: picked.length ? 'Done -- finish picking' : 'Skip -- pick nothing', value: DONE });
-        const choice = await askSelect(`Pick a category ${dim(`(${info})`)}:`, catChoices, catChoices.length - 1);
-        if (choice === DONE) {
-            if (remaining.size)
-                console.log(yellow(`Not reviewed, so not installed: ${[...remaining].join(', ')}`));
-            break;
-        }
-        remaining.delete(choice);
-        const subCatalog = Object.fromEntries(groups[choice].map((n) => [n, catalog[n]]));
-        const sel = await askMultiselect(`${choice} skills:`, skillChoices(subCatalog, purposes));
-        picked.push(...sel);
-    }
-    return picked;
-}
-// Fills in only the flags actually missing, on a real terminal -- never overrides a flag the
-// caller already passed, and never fires for a --json or non-TTY (scripted/agent) call. See the
-// "Interactive mode" note at the top of the file.
 // Company standards questions: whether to add the folder, where its files come from, and what happens to the kit defaults.
 async function askCompany(args, ask) {
     if (args.company === undefined && ask) {
@@ -2323,32 +2219,6 @@ const askGoldfish = (args) => askBackends(args, 'goldfish', 'Goldfish plan revie
 const askImageGen = (args) => askBackends(args, 'image', 'Image generation: a model makes your site images, not Claude, so no Claude tokens are spent. Only the Unified API makes images here; your prompt goes to it. Nothing ticked: a labelled placeholder instead of an image.', 'May the Unified API generate your site images? (Space to tick, Enter to confirm)', ['unified']);
 const askCoding = (args) => askBackends(args, 'coding', 'Coding tasks from a finished plan: a model writes the files, Claude plans and reviews, so Claude spends far fewer tokens. Kaggle GPU: your own notebook, free about 30 hours a week, 5 minutes to start. Unified API: the free router from this machine, no setup beyond the key. Both are tried in that order, then Claude. The plan text leaves this machine, secrets masked. Nothing ticked: Claude writes the code.', 'Who writes the code for your plans? (Space to tick, Enter to confirm)', ['kaggle', 'unified']);
 const askTests = (args) => askBackends(args, 'tests', 'Test runs: a script runs your tests and Claude sees only a short digest. A model can first condense a long failure digest (free, slower), but only for a log with 5 or fewer distinct errors, which is rare: the digest is already grouped by cause. The ticked ones are tried in the order listed, then Claude. Kaggle and Unified send the digest off this machine, secrets masked. Nothing ticked: Claude only.', 'Who condenses long test-failure digests? (Space to tick, Enter to confirm)', ['ollama', 'kaggle', 'unified']);
-async function askSignature(args) {
-    if (args.signature !== undefined)
-        return;
-    let hint = '';
-    const dir = company.companyDir(args.root);
-    const src = args.companyFrom ? path.resolve(args.companyFrom) : dir;
-    const h = fs.existsSync(src) ? company.detectSignature(company.scanCompany(src).docs, src) : null;
-    if (h)
-        hint = ` Your company docs use "${h.alias}"; you can use it or pick another.`;
-    console.log(dim('A signature is a short alias that watermarks the code you write to the standards: abc- classes and ids, data-abc- data attributes, Abc shared components. It applies to your own code only, never to packages or libraries.' + hint));
-    for (;;) {
-        const v = (await askText('Project signature (2 to 6 letters, or press Enter for none)', '')).trim();
-        if (v === '') {
-            args.signature = 'none';
-            return;
-        }
-        try {
-            sig.normalizeAlias(v);
-            args.signature = v;
-            return;
-        }
-        catch (e) {
-            console.log(yellow(e.message));
-        }
-    }
-}
 function printCompany(r) {
     console.error(bold(`Company standards: ${r.files} files (~${r.tokens} tokens), ${r.routes} routes imported, defaults: ${r.mode}`));
     if (r.findings) {
@@ -2359,6 +2229,137 @@ function printCompany(r) {
     }
     for (const n of r.notes)
         console.error(yellow('  note: ' + n));
+}
+const plainItems = (names) => names.map((n) => ({ value: n, title: n, skills: [n] }));
+const OPT_GROUPS = [
+    { key: 'stack', title: 'Stack skills', hint: 'frameworks and libraries (matches found in this project are pre-ticked)', items: plainItems(['strata-css', 'triforge', 'modern-web', 'shopify-toolkit-install']) },
+    { key: 'standards', title: 'Coding standards', hint: 'the kit standards, comment style, your own company rules', items: [
+            { value: 'std:default', title: "Coding standards -- the kit's standards system and its rules" },
+            { value: 'std:comment', title: 'Comment style -- none, terse or descriptive', skills: ['comment-style'] },
+            { value: 'std:company', title: 'Company standards -- your own design system or style guide' },
+        ] },
+    { key: 'audits', title: 'Audits and quality', hint: 'code, security, performance, UX, README', items: plainItems(['code-audit', 'security-audit', 'implicit-state-audit', 'perf-audit', 'ux-theory', 'ui-design', 'readme-writer', 'responsive-check']) },
+    { key: 'testing', title: 'Testing and assets', hint: 'e2e scaffold, test runs, asset optimizer', items: plainItems(['e2e-scaffold', 'test-run', 'optimize-assets']) },
+    { key: 'git', title: 'Git and workflow helpers', hint: 'version bump, untrack, conflict resolver, role sessions', items: plainItems(['version-bump', 'untrack', 'resolve-conflicts', 'role-session']) },
+    { key: 'memory', title: 'Memory', hint: 'memory bank, gardener, skill ablation', items: plainItems(['memory-bank', 'memory-gardener', 'skill-ablation']) },
+    { key: 'addons', title: 'Add-ons', hint: 'diagram, figma, narrate, personality, web search ...', items: plainItems(['diagram', 'figma-code', 'invariants', 'narrate', 'personality', 'project-context', 'system1-prefilter', 'web-digest', 'web-search']) },
+    { key: 'mcp', title: 'MCP and cloud', hint: 'MCP manager, Kaggle GPU', items: plainItems(['mcp-manager', 'kaggle']) },
+    { key: 'models', title: 'Model guidance', hint: 'Claude, OpenCode, Claude Code hooks', items: [
+            { value: 'claude', title: 'Claude -- fleet routing plus Fable 5.1, Opus 5.5, Sonnet 5.5, Haiku 5.5', skills: ['claude-all-models', 'fable-5-1', 'opus-5-5', 'sonnet-5-5', 'haiku-5-5'] },
+            { value: 'opencode', title: 'OpenCode -- open-weight fleet routing', skills: ['opencode-all-models'] },
+            { value: 'hooks', title: 'Claude Code hooks -- optional mechanical enforcement', skills: ['hooks-enforcement'] },
+        ] },
+    { key: 'helpers', title: 'Offload work to other models', hint: 'plan review, test digests, images, coding on Ollama / Kaggle / Unified', items: [
+            { value: 'ai:review', title: 'Hidden-state review of UI code', skills: [AI_NEEDS.review] },
+            { value: 'ai:goldfish', title: 'Goldfish plan review', skills: [AI_NEEDS.goldfish] },
+            { value: 'ai:tests', title: 'Test-failure digests', skills: [AI_NEEDS.tests] },
+            { value: 'ai:image', title: 'Site image generation', skills: [AI_NEEDS.image] },
+            { value: 'ai:coding', title: 'Coding from a finished plan', skills: [AI_NEEDS.coding] },
+        ] },
+    { key: 'tools', title: 'Tracking and outside tools', hint: 'usage tracking, tools the kit links but never bundles', items: [
+            { value: 'x:usage', title: 'Feature usage tracking -- names only, local, no tokens' },
+            { value: 'x:external', title: 'Outside tools -- fetched once for the machine, never bundled' },
+        ] },
+    { key: 'authoring', title: 'Kit authoring', hint: 'skill, mod, command and CLI writers', items: plainItems(['skill-writer', 'mod-writer', 'command-writer', 'cli-writer', 'misfire-log', 'mod-setup']) },
+];
+let optInChosen = new Set();
+let skillsFromFlag = false; // --skills named the skills: a ticked-group answer does not exist, so each skill's own follow-ups still apply
+// The one place the opt-in questions are asked. Fills args.skills and the flags each ticked item implies.
+async function askOptional(args) {
+    skillsFromFlag = args.skills.length > 0;
+    if (skillsFromFlag)
+        return; // the caller named the skills with --skills
+    const catalog = listSkills(args.library);
+    const purposes = loadSkillPurposes(args.library);
+    const detected = detectStackSignals(args.root, args.tool).filter((d) => catalog[d.name]);
+    const chosen = new Set();
+    const core = UNIVERSAL_SKILLS.filter((n) => catalog[n]);
+    const skills = new Set(core);
+    console.log(dim(`Core kit (always installed, not asked): ${core.join(', ')}`));
+    if (detected.length) {
+        console.log(green('Matched to this project:'));
+        for (const d of detected) {
+            const pu = purposes[d.name];
+            console.log(pu ? `  ${d.name} ${dim(pu)}  ${green('(' + d.evidence + ')')}` : `  ${d.name} ${green('(' + d.evidence + ')')}`);
+        }
+        for (const d of detected)
+            skills.add(d.name);
+    }
+    const groupKeys = await askMultiselect('Optional features (the core kit installs regardless; Enter alone adds nothing):', OPT_GROUPS.map((g) => ({ title: `${g.title}  ${dim('-- ' + g.hint)}`, value: g.key })), { initial: detected.length ? ['stack'] : [] });
+    for (const g of OPT_GROUPS.filter((x) => groupKeys.includes(x.key))) {
+        const items = g.items.filter((i) => !i.skills || i.skills.every((n) => catalog[n]));
+        if (!items.length)
+            continue;
+        const picked = await askMultiselect(`${g.title}:`, items.map((i) => {
+            const pu = i.skills && i.skills.length === 1 && i.title === i.value ? purposes[i.skills[0]] : '';
+            return { title: pu ? `${i.title} ${dim('-- ' + truncate(pu, 80))}` : i.title, value: i.value };
+        }), { initial: g.key === 'stack' ? detected.map((d) => d.name) : [] });
+        if (g.key === 'stack')
+            for (const d of detected)
+                if (!picked.includes(d.name))
+                    skills.delete(d.name); // unticked after detection
+        for (const v of picked) {
+            chosen.add(v);
+            for (const n of items.find((i) => i.value === v)?.skills || [])
+                skills.add(n);
+        }
+    }
+    if (chosen.has('std:default')) {
+        skills.add('coding-standards');
+        args.standards = true;
+    }
+    else if (args.standards === undefined)
+        args.standards = false;
+    if (chosen.has('std:company'))
+        args.company = true;
+    args.skills = [...skills];
+    optInChosen = chosen;
+}
+// What an opted-in item still needs to know, asked only for ticked items. Plain defaults cover everything else.
+async function askOptionalDetails(args) {
+    const chosen = optInChosen;
+    if (args.standards || args.company) {
+        // Nothing here is a question: the context code is random, the signature is none, the script standard follows the project.
+        if (!args.contextCode)
+            args.contextCode = randomContextCode();
+        if (args.signature === undefined)
+            args.signature = 'none';
+        if (args.standards && !args.scriptStandard) {
+            const pkg = readJsonSafe(path.join(args.root, 'package.json'));
+            args.scriptStandard = fs.existsSync(path.join(args.root, 'tsconfig.json')) || hasDependency(pkg, 'typescript') ? 'ts' : 'js';
+        }
+    }
+    if (args.company) {
+        await askCompany(args, false);
+        if (args.companyDefaults === 'drop')
+            args.standards = false;
+    }
+    if (chosen.has('std:comment') && !args.commentStyleLevel) {
+        args.commentStyleLevel = await askSelect('Comment style:', [
+            { title: `none ${green('(recommended)')} ${dim('-- no comments except rule-mandated ones')}`, value: 'none' },
+            { title: `terse ${dim('-- one short line, only when the why is non-obvious')}`, value: 'terse' },
+            { title: `descriptive ${dim('-- up to 3 short plain-language lines for tricky parts')}`, value: 'descriptive' },
+        ], 0);
+    }
+    if (chosen.has('ai:review') || skillsFromFlag)
+        await askReviewer(args);
+    if (chosen.has('ai:goldfish') || skillsFromFlag)
+        await askGoldfish(args);
+    if (chosen.has('ai:tests') || skillsFromFlag)
+        await askTests(args);
+    if (chosen.has('ai:image') || skillsFromFlag)
+        await askImageGen(args);
+    if (chosen.has('ai:coding') || skillsFromFlag)
+        await askCoding(args);
+    if (args.skills.some((n) => parseSkillToken(n).name === 'mcp-manager')) {
+        await askMcpScope(args);
+        await askMcpPick(args);
+    }
+    if (chosen.has('x:usage') || skillsFromFlag)
+        await askUsage(args);
+    await askE2eDriver(args, args.skills.some((n) => parseSkillToken(n).name === 'e2e-scaffold') || !!(0, skill_scope_move_1.readManifest)(args.root).skills['e2e-scaffold']);
+    if (chosen.has('x:external') || skillsFromFlag)
+        await askExternals(args);
 }
 // Copy of the answers so far, so a step can be undone exactly (the arrays are copied, not shared).
 function snapshotArgs(a) {
@@ -2453,146 +2454,34 @@ async function fillInteractive(cmd, args) {
             steps.push(() => askCompany(args, false));
         if (cmd === 'install') {
             steps.push(async () => {
-                if (!args.tool) {
-                    const evidence = detectToolEvidence(args.root);
-                    const tools = Object.keys(ROOTS);
-                    const choices = tools.map((t) => ({ title: evidence[t] ? `${t}  ${green('— ' + evidence[t])}` : t, value: t }));
-                    const detectedIndex = tools.findIndex((t) => evidence[t]);
-                    args.tool = await askSelect('Target tool:', choices, detectedIndex >= 0 ? detectedIndex : 0);
-                }
-            });
-            steps.push(async () => {
-                if (!args.skills.length) {
-                    const catalog = listSkills(args.library);
-                    const purposes = loadSkillPurposes(args.library);
-                    const standard = Array.from(new Set([...UNIVERSAL_SKILLS, ...exports.ARCHIVABLE_SKILLS])).filter((n) => catalog[n]);
-                    const detected = detectStackSignals(args.root, args.tool).filter((d) => catalog[d.name]);
-                    const autoStats = detected.length
-                        ? `${standard.length} standard skills + ${detected.length} matched to this project`
-                        : `${standard.length} standard skills, no framework match found here`;
-                    const mode = await askSelect('Skills to install:', [
-                        { title: `Auto-detect ${green('(recommended)')} ${dim('-- ' + autoStats)}`, value: 'auto' },
-                        { title: `Everything ${dim('-- every skill in the library (addons/MCP/mods stay opt-in, asked separately)')}`, value: 'everything' },
-                        { title: 'Pick individually from the full catalog', value: 'pick' },
-                    ], 0);
-                    if (mode === 'everything') {
-                        args.skills = eligibleCatalogNames(catalog);
-                    }
-                    else if (mode === 'pick') {
-                        args.skills = await pickSkillsByCategory(catalog, purposes);
-                    }
-                    else {
-                        let extra = detected.map((d) => d.name);
-                        if (detected.length) {
-                            console.log(green('Matched to this project:'));
-                            for (const d of detected) {
-                                const purpose = purposes[d.name];
-                                console.log(purpose ? `  ${d.name} ${dim(purpose)}  ${green('(' + d.evidence + ')')}` : `  ${d.name} ${green('(' + d.evidence + ')')}`);
-                            }
-                        }
-                        else {
-                            const presetEntries = Object.entries(exports.STACK_PRESETS);
-                            const presetChoice = await askSelect('No framework signal detected -- pick a stack preset instead?', [
-                                ...presetEntries.map(([key, p]) => ({ title: p.label, value: key })),
-                                { title: `None ${dim('-- just the standard set')}`, value: 'none' },
-                            ], presetEntries.length);
-                            const preset = exports.STACK_PRESETS[presetChoice];
-                            if (preset) {
-                                extra = preset.skills.filter((n) => catalog[n]);
-                                if (preset.gap)
-                                    console.log(yellow(`Note: ${preset.gap}`));
-                            }
-                        }
-                        args.skills = Array.from(new Set([...standard, ...extra]));
-                        if (await askYesNo('Add any other skills on top of this set?', false)) {
-                            const picked = await pickSkillsByCategory(catalog, purposes, new Set(args.skills));
-                            args.skills = Array.from(new Set([...args.skills, ...picked]));
-                        }
-                    }
-                }
-            });
-            steps.push(() => askCompany(args, true));
-            steps.push(() => askSignature(args));
-            steps.push(async () => {
-                if (args.company && args.companyDefaults === 'drop')
-                    args.standards = false;
-                else if (args.company && args.companyDefaults && args.standards === undefined)
-                    args.standards = true; // keep or auto: the defaults were chosen in the company question
-                if (args.standards === undefined) {
-                    args.standards = await askYesNo(args.company ? 'Install the default coding-standards too (company rules win where they conflict)?' : 'Install the coding-standards system too?', false);
-                }
-            });
-            steps.push(async () => {
-                if (!args.standards)
+                if (args.tool)
                     return;
-                if (!args.scriptStandard) {
-                    const pkg = readJsonSafe(path.join(args.root, 'package.json'));
-                    const looksTs = fs.existsSync(path.join(args.root, 'tsconfig.json')) || hasDependency(pkg, 'typescript');
-                    args.scriptStandard = await askSelect('Script standard for this project (index.md: exactly one applies):', [
-                        { title: 'TypeScript only', value: 'ts' },
-                        { title: 'JavaScript only', value: 'js' },
-                        { title: 'JS and TS together', value: 'js-and-ts' },
-                    ], looksTs ? 0 : 1);
-                }
-            });
-            steps.push(async () => {
-                if (!args.standards)
+                const evidence = detectToolEvidence(args.root);
+                const tools = Object.keys(ROOTS);
+                const found = tools.filter((t) => evidence[t]);
+                if (found.length === 1) {
+                    args.tool = found[0];
+                    console.log(dim(`Target tool: ${found[0]} (${evidence[found[0]]})`));
                     return;
-                if (!args.activeStandardsKeys) {
-                    const choices = Object.entries(exports.STANDARD_ROW_LABELS).map(([key, label]) => ({ title: label, value: key }));
-                    args.activeStandardsKeys = await askMultiselect("Which of these apply to this project? Most projects keep all of them -- deselect only what genuinely doesn't apply (its row is then removed from the Active Standards table, not just left unchecked):", choices, { defaultAll: true });
                 }
+                const choices = tools.map((t) => ({ title: evidence[t] ? `${t}  ${green('— ' + evidence[t])}` : t, value: t }));
+                args.tool = await askSelect('Target tool:', choices, found.length ? tools.indexOf(found[0]) : 0);
             });
+            steps.push(() => askOptional(args));
+            steps.push(() => askOptionalDetails(args));
+            // A clash with an earlier install or an existing protocol file is never a question: the safe choice is made and printed.
             steps.push(async () => {
-                if (args.skills.some((s) => parseSkillToken(s).name === 'comment-style') && !args.commentStyleLevel) {
-                    args.commentStyleLevel = await askSelect('Comment style:', [
-                        { title: `none ${green('(recommended)')} ${dim('— no comments except rule-mandated ones')}`, value: 'none' },
-                        { title: `terse ${dim('— one short line, only when the why is non-obvious')}`, value: 'terse' },
-                        { title: `descriptive ${dim('— up to 3 short plain-language lines for tricky parts')}`, value: 'descriptive' },
-                    ], 0);
-                }
-            });
-            steps.push(async () => {
-                if (args.existingSkills)
-                    return;
                 const wanted = new Set(args.skills.map((s) => parseSkillToken(s).name));
                 const old = Object.keys((0, skill_scope_move_1.readManifest)(args.root).skills).filter((n) => !wanted.has(n));
-                if (!old.length)
-                    return;
-                args.existingSkills = await askSelect(`${old.length} skills from an earlier install are not in this selection (${old.slice(0, 6).join(', ')}${old.length > 6 ? ', ...' : ''}):`, [
-                    { title: 'Keep them ' + dim('— nothing is removed'), value: 'keep' },
-                    { title: 'Replace them with this selection ' + green('(recommended)') + ' ' + dim('— the old ones move to archived-skills/, restorable'), value: 'replace' },
-                ], 0);
-            });
-            steps.push(async () => {
-                if (!(args.standards || args.company) || args.existingProtocol)
-                    return;
-                const found = findExistingProtocols(args.root, ROOTS[args.tool]?.protocol || 'CLAUDE.md');
-                if (!found.length)
-                    return;
-                args.existingProtocol = await askSelect(path.basename(found[0]) + ' already exists in this project:', [
-                    { title: 'Replace it with the kit protocol ' + green('(recommended)') + ' ' + dim('— old copy saved as .bak'), value: 'replace' },
-                    { title: 'Append the kit protocol to the existing file ' + dim('— keeps your content'), value: 'append' },
-                ], 0);
-            });
-            steps.push(async () => {
-                // RULE AI-01 belongs to every standards path (defaults, company, both): the company-only path gets its own CX block.
-                if ((args.standards || args.company) && !args.contextCode) {
-                    const suggestion = randomContextCode();
-                    args.contextCode = await askText(`Context code (2-4 chars, or "none")`, suggestion);
+                if (!args.existingSkills && old.length) {
+                    args.existingSkills = 'keep';
+                    console.log(dim(`${old.length} skills from an earlier install are not in this selection; they are kept (nothing removed).`));
+                }
+                if (!args.existingProtocol && (args.standards || args.company) && findExistingProtocols(args.root, ROOTS[args.tool]?.protocol || 'CLAUDE.md').length) {
+                    args.existingProtocol = 'append';
+                    console.log(dim('An existing protocol file is kept and the kit protocol is appended to it.'));
                 }
             });
-            // last, so the questions above keep their order; the answer only writes a small file in the home folder
-            steps.push(() => askReviewer(args));
-            steps.push(() => askGoldfish(args));
-            steps.push(() => askTests(args));
-            steps.push(() => askImageGen(args));
-            steps.push(() => askCoding(args));
-            steps.push(() => askMcpScope(args));
-            steps.push(() => askMcpPick(args));
-            steps.push(() => askUsage(args));
-            steps.push(() => askE2eDriver(args, args.skills.some((s) => /^e2e-scaffold(\b|:)/.test(s)) || !!(0, skill_scope_move_1.readManifest)(args.root).skills['e2e-scaffold']));
-            steps.push(() => askExternals(args));
         }
         if (['update', 'uninstall', 'archive', 'unarchive'].includes(cmd) && !args.all && !args.skills.length) {
             steps.push(async () => {
