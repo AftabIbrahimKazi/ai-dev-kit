@@ -22,6 +22,8 @@ Apply `learnings.md` if the `learnings-inject` mod supplied it (never search). A
 | `precompress <paths>` | Writes `.gz` and `.br` copies of css, js, html, svg, json, wasm and fonts. No converter needed. |
 | `refs <assets>` | Lists the files and lines that mention each asset. |
 
+A second script, `node <skill-root>/optimize-assets/fit.js <image>...`, sizes a screenshot for an AI model to read: it finds the smallest text in the picture, shrinks only as far as that text stays readable, and prints the path of the copy (the original when nothing is gained). It never enlarges, never edits the original, writes to a cache folder, and needs no converter for PNG (ImageMagick covers jpg, webp, gif, bmp). `--json` adds sizes and the estimated token change; `--tiles` cuts a tall full-page capture into overlapping tiles that each keep the text readable, at a higher token cost.
+
 Options: `--quality N` (default 80), `--max-edge N` (longest side), `--crf N` (video), `--out DIR`, `--force`, `--keep-larger`, `--dry-run`, `--engine NAME`, `--preset vision|web`.
 
 ## Steps
@@ -34,7 +36,7 @@ Options: `--quality N` (default 80), `--max-edge N` (longest side), `--crf N` (v
 ## Rules
 1. **Pick the target by use.**
    - Web photos: `--to webp,avif`, with a `<picture>` fallback to the original. AVIF encodes slowly and needs sharp, or ImageMagick built with libheif.
-   - Screenshots and images for an AI model: `--preset vision` (JPEG, 1568 px longest side, quality 80; `claude` is an alias, and other models have their own limits). Image tokens scale with pixel count, so a smaller image costs fewer tokens.
+   - Screenshots and images for an AI model: run `fit.js` (sized to the smallest text, never above the model's own cap). With the opt-in `image-fit` mod, every image the model reads goes through it automatically; there is no off switch, so to read the original the user asks for full quality in the prompt ("full quality", "original resolution", "don't shrink"). The fixed `--preset vision` is the fallback when a fixed size is wanted (JPEG, 1568 px longest side, quality 80; `claude` is an alias, and other models have their own limits). Image tokens scale with pixel count, not file size, so converting format or compressing quality saves none; only fewer pixels do.
    - Animated GIF: `--to mp4` (or `webm`). The tool refuses image targets for a GIF, because they keep one frame. `--first-frame` overrides that on purpose.
    - Transparency: never `--to jpg` for a PNG that may have transparency. Use webp or avif.
 2. **A result that is not smaller is dropped.** The tool deletes it and reports `kept-original`. Keep it only with `--keep-larger`, for example when a format is required.

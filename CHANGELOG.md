@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-11-30 (image fit)
+
+- New `fit.js` in `optimize-assets`: finds the smallest text in a screenshot and shrinks the image only as far as that text stays readable, never above the model's own size cap and never enlarging. Plain Node, no dependencies; PNG is decoded natively (ImageMagick covers jpg, webp, gif, bmp). The original is never touched; the copy goes to a cache folder. A tall full-page capture whose text would be too small as one image can be cut into overlapping tiles with `--tiles`.
+- New opt-in `image-fit` mod (Claude Code): every image the model reads goes through `fit.js` first, with a one-line note. It is chosen at install (`--image-fit`, or in the Testing and assets list) and has no on/off command: to read the original, ask for full quality in the prompt.
+- Format and compression do not change image tokens (only pixel count does), so `fit.js` writes lossless PNG and does not recompress.
+
 ## 2026-11-30 (install repair)
 
 - The installer now installs the VS Code-family extensions itself (`kit-status` with usage tracking, `narrate-buttons` with `narrate`) into every editor found, verifies each file, clears a stale `.obsolete` mark, registers them in `extensions.json`, and updates same-version files in place. With no editor or a failed copy it prints the reason and the command to run by hand (README has the same, plus the service-worker cache fix).

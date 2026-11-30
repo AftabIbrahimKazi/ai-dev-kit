@@ -1506,6 +1506,16 @@ function doInstall(args) {
     const batchResult = args.batch !== undefined || batchPaired ? batchMod(args.root, args.library, batchPaired, args.batch) : undefined;
     if (batchResult?.warning)
         console.error(batchResult.warning);
+    // image-fit: opt-in at install, Claude Code only (a mod), and it needs the optimize-assets skill because fit.js lives there. There is no off switch here.
+    let imageFitResult;
+    if (args.imageFit) {
+        if (!Object.keys(manifest.skills).includes('optimize-assets'))
+            imageFitResult = { state: 'failed', warning: 'image-fit needs the optimize-assets skill (fit.js is part of it); install that skill, then run the install again with --image-fit.' };
+        else
+            imageFitResult = ensureMod('image-fit', 'project', args.root, args.library, () => modScope('image-fit', args.root) !== undefined);
+        if (imageFitResult.warning)
+            console.error(imageFitResult.warning);
+    }
     const webDigestResult = args.webDigest !== undefined || Object.keys(manifest.skills).includes('web-digest') ? webDigestMod(args.root, args.library, Object.keys(manifest.skills), args.webDigest) : undefined;
     if (webDigestResult?.error)
         console.error('web-digest: ' + webDigestResult.error);
@@ -1543,7 +1553,7 @@ function doInstall(args) {
         console.error(`note: the kit is cloned inside the project; added ${keptOut} to .git/info/exclude so it stays out of git status. Move it outside the project when you can.`);
     ensureHelpHook(args.root, args.tool, Object.keys((0, skill_scope_move_1.readManifest)(args.root).skills), args.library);
     const verifyResult = verify({ root: args.root, tool: args.tool });
-    return { scaffolded, archived: archivedNow, skills: results, standards: standardsResult, verify: verifyResult, commands: commandsResult, company: companyResult, signature: signatureResult, usage: usageResult, batch: batchResult, webDigest: webDigestResult, webSearch: webSearchResult, webSearchSift: siftResult, externals: externalsResult, e2eDrivers };
+    return { scaffolded, archived: archivedNow, skills: results, standards: standardsResult, verify: verifyResult, commands: commandsResult, company: companyResult, signature: signatureResult, usage: usageResult, batch: batchResult, imageFit: imageFitResult, webDigest: webDigestResult, webSearch: webSearchResult, webSearchSift: siftResult, externals: externalsResult, e2eDrivers };
 }
 const NEWS_CAP = 12;
 function parseChangelog(text) {
@@ -2340,7 +2350,10 @@ const OPT_GROUPS = [
             { value: 'std:company', title: 'Company standards -- your own design system or style guide' },
         ] },
     { key: 'audits', title: 'Audits and quality', hint: 'code, security, performance, UX, README', items: plainItems(['code-audit', 'security-audit', 'implicit-state-audit', 'perf-audit', 'ux-theory', 'ui-design', 'readme-writer', 'responsive-check']) },
-    { key: 'testing', title: 'Testing and assets', hint: 'e2e scaffold, test runs, asset optimizer', items: plainItems(['e2e-scaffold', 'test-run', 'optimize-assets']) },
+    { key: 'testing', title: 'Testing and assets', hint: 'e2e scaffold, test runs, asset optimizer, image fit', items: [
+            ...plainItems(['e2e-scaffold', 'test-run', 'optimize-assets']),
+            { value: 'x:image-fit', title: 'Image fit -- every screenshot the AI reads is shrunk to the smallest size that keeps its text readable (fewer image tokens; ask for "full quality" to read the original)', skills: ['optimize-assets'] },
+        ] },
     { key: 'git', title: 'Git and workflow helpers', hint: 'version bump, untrack, conflict resolver, role sessions', items: plainItems(['version-bump', 'untrack', 'resolve-conflicts', 'role-session']) },
     { key: 'memory', title: 'Memory', hint: 'memory bank, gardener, skill ablation', items: plainItems(['memory-bank', 'memory-gardener', 'skill-ablation']) },
     { key: 'addons', title: 'Add-ons', hint: 'diagram, figma, narrate, personality, web search ...', items: plainItems(['diagram', 'figma-code', 'invariants', 'narrate', 'personality', 'project-context', 'system1-prefilter', 'web-digest', 'web-search']) },
@@ -2413,6 +2426,8 @@ async function askOptional(args) {
         args.standards = false;
     if (chosen.has('std:company'))
         args.company = true;
+    if (chosen.has('x:image-fit'))
+        args.imageFit = true;
     args.skills = [...skills];
     optInChosen = chosen;
 }
@@ -2794,6 +2809,8 @@ function parseArgs(argv) {
             }
             a.batch = v;
         }
+        else if (k === '--image-fit')
+            a.imageFit = true;
         else if (k === '--purge-company' || k === '--purge')
             a.purgeCompany = true;
         else if (k === '--dry-run')

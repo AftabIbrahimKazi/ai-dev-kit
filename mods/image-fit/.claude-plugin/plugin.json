@@ -1,0 +1,8 @@
+{
+  "name": "image-fit",
+  "version": "0.1.0",
+  "description": "Before the model reads a screenshot or image (Read on png, jpg, webp, gif, bmp), runs the optimize-assets skill's fit.js and reads a smaller copy sized to the smallest text in the picture, so the image costs fewer tokens. Never edits the original; fails open to the original. A prompt that asks for full quality, the original or no shrinking reads the original for that turn. Reads env: USERPROFILE, HOME.",
+  "author": {
+    "name": "Aftab Ibrahim Kazi"
+  }
+}

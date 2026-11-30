@@ -1,0 +1,4 @@
+{
+  "description": "image-fit hooks module",
+  "modules": ["./register.ts"]
+}

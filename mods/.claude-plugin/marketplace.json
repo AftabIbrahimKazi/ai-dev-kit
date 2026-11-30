@@ -16,6 +16,11 @@
       "description": "Denies edits to secret files, lockfiles and .git, and destructive Bash or PowerShell commands (root-like recursive deletes, force push, deleting remote main, reset --hard, clean -f, publish, download piped into a shell). Config in .claude/guard.json."
     },
     {
+      "name": "image-fit",
+      "source": "./image-fit",
+      "description": "Before the model reads a screenshot or image, runs the optimize-assets skill's fit.js and reads a smaller copy sized to the smallest text in the picture, so it costs fewer image tokens. Opt-in at install; the original is never edited; a prompt asking for full quality reads the original."
+    },
+    {
       "name": "edit-check",
       "source": "./edit-check",
       "description": "After each Edit or Write, runs the pre-merge-gate skill's edit-check.js and shows the model only the problems (syntax, ESLint, Stylelint, coding-standards rules)."

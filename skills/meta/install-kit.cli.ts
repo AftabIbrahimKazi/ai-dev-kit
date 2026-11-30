@@ -857,6 +857,7 @@ export interface CliArgs {
   apply?: boolean; // mcp-scope: write and remove; without it the command only plans
   mcpServers?: string[]; // mcp-scope --servers a,b: register just these from the global list
   batch?: 'on' | 'off'; // the batch mod (mcp__batch__run): on installs it at project scope, off removes it
+  imageFit?: boolean; // the image-fit mod: install-time opt-in only, no later switch (to read an original, the user asks for full quality in the prompt)
   yes?: boolean; // --yes: accept every default, ask nothing
   ai?: Partial<Record<AiFeature, AiBackend[]>>; // outside models allowed per feature (--ai review=code+ollama, --reviewer legacy)
   signature?: string; // project signature: an alias of 2 to 6 letters, or "none"
@@ -868,7 +869,7 @@ export interface CliArgs {
   json?: boolean;
 }
 
-export interface DoInstallResult { scaffolded?: string[]; archived?: string[]; skills: InstallOneResult[]; standards: StandardsResult | null; verify: ReturnType<typeof verify>; commands?: CommandsResult; company?: company.CompanyResult; signature?: sig.SignatureResult; usage?: UsageResult; batch?: BatchResult; webDigest?: WebDigestResult; webSearch?: WebDigestResult; webSearchSift?: SiftResult; externals?: ExternalsResult; e2eDrivers?: E2eDriversResult }
+export interface DoInstallResult { scaffolded?: string[]; archived?: string[]; skills: InstallOneResult[]; standards: StandardsResult | null; verify: ReturnType<typeof verify>; commands?: CommandsResult; company?: company.CompanyResult; signature?: sig.SignatureResult; usage?: UsageResult; batch?: BatchResult; imageFit?: { state: 'enabled' | 'installed' | 'failed'; warning?: string }; webDigest?: WebDigestResult; webSearch?: WebDigestResult; webSearchSift?: SiftResult; externals?: ExternalsResult; e2eDrivers?: E2eDriversResult }
 
 // Browser drivers for the Playwright suite (e2e-scaffold/drive.js). Both are opt-in. The choice is a small project file; Obscura, when chosen, is
 // a machine-wide external tool and is fetched only if missing. With both chosen Obscura runs first and Chrome (the project's own browser) is the fallback.
@@ -1316,6 +1317,13 @@ export function doInstall(args: CliArgs): DoInstallResult {
   const batchPaired = Object.keys(manifest.skills).includes('session-budget');
   const batchResult = args.batch !== undefined || batchPaired ? batchMod(args.root!, args.library, batchPaired, args.batch) : undefined;
   if (batchResult?.warning) console.error(batchResult.warning);
+  // image-fit: opt-in at install, Claude Code only (a mod), and it needs the optimize-assets skill because fit.js lives there. There is no off switch here.
+  let imageFitResult: { state: 'enabled' | 'installed' | 'failed'; warning?: string } | undefined;
+  if (args.imageFit) {
+    if (!Object.keys(manifest.skills).includes('optimize-assets')) imageFitResult = { state: 'failed', warning: 'image-fit needs the optimize-assets skill (fit.js is part of it); install that skill, then run the install again with --image-fit.' };
+    else imageFitResult = ensureMod('image-fit', 'project', args.root!, args.library, () => modScope('image-fit', args.root!) !== undefined);
+    if (imageFitResult.warning) console.error(imageFitResult.warning);
+  }
   const webDigestResult = args.webDigest !== undefined || Object.keys(manifest.skills).includes('web-digest') ? webDigestMod(args.root!, args.library, Object.keys(manifest.skills), args.webDigest) : undefined;
   if (webDigestResult?.error) console.error('web-digest: ' + webDigestResult.error);
   if (webDigestResult?.warning) console.error(webDigestResult.warning);
@@ -1341,7 +1349,7 @@ export function doInstall(args: CliArgs): DoInstallResult {
   if (keptOut) console.error(`note: the kit is cloned inside the project; added ${keptOut} to .git/info/exclude so it stays out of git status. Move it outside the project when you can.`);
   ensureHelpHook(args.root!, args.tool, Object.keys(readManifest(args.root!).skills), args.library);
   const verifyResult = verify({ root: args.root!, tool: args.tool! });
-  return { scaffolded, archived: archivedNow, skills: results, standards: standardsResult, verify: verifyResult, commands: commandsResult, company: companyResult, signature: signatureResult, usage: usageResult, batch: batchResult, webDigest: webDigestResult, webSearch: webSearchResult, webSearchSift: siftResult, externals: externalsResult, e2eDrivers };
+  return { scaffolded, archived: archivedNow, skills: results, standards: standardsResult, verify: verifyResult, commands: commandsResult, company: companyResult, signature: signatureResult, usage: usageResult, batch: batchResult, imageFit: imageFitResult, webDigest: webDigestResult, webSearch: webSearchResult, webSearchSift: siftResult, externals: externalsResult, e2eDrivers };
 }
 
 export interface MigrationEntry { oldName: string; newName: string; applied: boolean }
@@ -2043,7 +2051,10 @@ const OPT_GROUPS: OptGroup[] = [
     { value: 'std:company', title: 'Company standards -- your own design system or style guide' },
   ] },
   { key: 'audits', title: 'Audits and quality', hint: 'code, security, performance, UX, README', items: plainItems(['code-audit', 'security-audit', 'implicit-state-audit', 'perf-audit', 'ux-theory', 'ui-design', 'readme-writer', 'responsive-check']) },
-  { key: 'testing', title: 'Testing and assets', hint: 'e2e scaffold, test runs, asset optimizer', items: plainItems(['e2e-scaffold', 'test-run', 'optimize-assets']) },
+  { key: 'testing', title: 'Testing and assets', hint: 'e2e scaffold, test runs, asset optimizer, image fit', items: [
+    ...plainItems(['e2e-scaffold', 'test-run', 'optimize-assets']),
+    { value: 'x:image-fit', title: 'Image fit -- every screenshot the AI reads is shrunk to the smallest size that keeps its text readable (fewer image tokens; ask for "full quality" to read the original)', skills: ['optimize-assets'] },
+  ] },
   { key: 'git', title: 'Git and workflow helpers', hint: 'version bump, untrack, conflict resolver, role sessions', items: plainItems(['version-bump', 'untrack', 'resolve-conflicts', 'role-session']) },
   { key: 'memory', title: 'Memory', hint: 'memory bank, gardener, skill ablation', items: plainItems(['memory-bank', 'memory-gardener', 'skill-ablation']) },
   { key: 'addons', title: 'Add-ons', hint: 'diagram, figma, narrate, personality, web search ...', items: plainItems(['diagram', 'figma-code', 'invariants', 'narrate', 'personality', 'project-context', 'system1-prefilter', 'web-digest', 'web-search']) },
@@ -2104,6 +2115,7 @@ async function askOptional(args: CliArgs): Promise<void> {
   if (chosen.has('std:default')) { skills.add('coding-standards'); args.standards = true; }
   else if (args.standards === undefined) args.standards = false;
   if (chosen.has('std:company')) args.company = true;
+  if (chosen.has('x:image-fit')) args.imageFit = true;
   args.skills = [...skills];
   optInChosen = chosen;
 }
@@ -2359,6 +2371,7 @@ function parseArgs(argv: string[]): CliArgs {
       if (v !== 'on' && v !== 'off') { console.error(red('error: --batch must be on or off')); process.exit(2); }
       a.batch = v;
     }
+    else if (k === '--image-fit') a.imageFit = true;
     else if (k === '--purge-company' || k === '--purge') a.purgeCompany = true;
     else if (k === '--dry-run') a.dryRun = true;
     else if (k === '--force') a.force = true;
