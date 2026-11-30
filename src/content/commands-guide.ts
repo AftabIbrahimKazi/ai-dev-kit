@@ -14,7 +14,7 @@ export const COMMANDS_GUIDE: ModuleGuide = {
       more: [
         "Every command file is marked so that only you can start it. The model never runs one on its own.",
         "Most commands need the skill that owns their script. A command whose skill is not installed has nothing to run.",
-        "Two commands run no script at all: /format sets the response shape and /eta restates the current time estimate.",
+        "One command runs no script at all: /format sets the response shape. /eta reads the estimate plan-first recorded and a hook answers it with no model call, so it stays out of the chat.",
       ],
     },
   ],
@@ -46,7 +46,7 @@ export const COMMANDS_GUIDE: ModuleGuide = {
         { label: "/next", hl: "name:next", act: "does", text: "Queues the next task with tsk-note or starts it with tsk-start, archives the skills it does not need and records the moves in handover.md. With no mode word and task it moves nothing. Needs skill-scope." },
         { label: "/role", hl: "name:role", act: "does", text: "Picks a job role such as frontend, backend, SEO or DevOps and restores that role's archived skills; it names the standards files to read. With no argument it lists the twelve roles. Needs skill-scope." },
         { label: "/archive", hl: "name:archive", act: "does", text: "One command, three forms. /archive parks skills you do not need this session (no names: every archivable skill; a pinned skill stays), /archive restore brings them back (no names: all of them), /archive list shows the active and the parked skills as two sections (/archive active or /archive archived shows one); these list forms run without a model turn. Needs skill-scope." },
-        { label: "/eta", hl: "name:eta", act: "does", text: "Restates the active task's time estimate and its next checkpoint. No script. Needs plan-first." },
+        { label: "/eta", hl: "name:eta", act: "does", text: "Shows the active task's recorded time estimate, time spent and left, and its checkpoint. A hook answers it from the estimate plan-first recorded: no model call, nothing added to the chat. Needs plan-first." },
       ],
     },
     {
