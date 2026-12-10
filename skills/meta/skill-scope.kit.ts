@@ -178,8 +178,8 @@ ${body}
 
 export function openFile(file: string): void {
   if (process.env.AI_DEV_KIT_NO_OPEN) return; // tests and headless runs
-  const [cmd, args]: [string, string[]] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '""', file]] : process.platform === 'darwin' ? ['open', [file]] : ['xdg-open', [file]];
-  try { spawn(cmd, args, { detached: true, stdio: 'ignore', windowsVerbatimArguments: process.platform === 'win32' }).unref(); } catch { /* the link still works */ }
+  const [cmd, args]: [string, string[]] = process.platform === 'win32' ? ['explorer', [file]] : process.platform === 'darwin' ? ['open', [file]] : ['xdg-open', [file]];
+  try { spawn(cmd, args, { detached: true, stdio: 'ignore' }).unref(); } catch { /* the link still works */ }
 }
 
 /** One line: a clickable link. On a terminal it is an OSC 8 link in blue; piped (a slash command) it is a markdown link. */
