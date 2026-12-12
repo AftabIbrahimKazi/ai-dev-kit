@@ -10,6 +10,29 @@ test('the expected marker follows the Context code row, and a placeholder row do
   expect(expectedMarker('no protocol here')).toBeNull()
 })
 
+test('a bracketed Context code reads the same as a bare one, and the reply must still carry it', () => {
+  const bracketed = '1. Begin every response with `[CX <Context code>]`\n| Context code | [Z2] |\n'
+  expect(expectedMarker(bracketed)).toBe('[CX Z2]')
+  expect(check(bracketed, '[CX Z2] ok')).toBeNull()
+  expect(check(bracketed, '[CX] ok')).toContain('missing [CX Z2]')
+  expect(check(bracketed, 'ok')).toContain('missing [CX Z2]')
+})
+
+test('each way a marker can be wrong gets its own message', () => {
+  const coded = '1. `[CX <Context code>]`\n| Context code | x001w |\n'
+  const none = '1. `[CX]`\n| Context code | none |\n'
+  expect(expectedMarker(coded)).toBe('[CX x001w]')
+  expect(expectedMarker(none)).toBe('[CX]')
+  expect(check(coded, '[CX x001w] ok')).toBeNull()
+  expect(check(coded, 'ok')).toContain('missing [CX x001w]')
+  expect(check(coded, '[CX] ok')).toContain('without the Context code')
+  expect(check(coded, '[CX Q9] ok')).toContain('used the code "Q9"')
+  expect(check(coded, '[CX x001w ok')).toContain('broken marker')
+  expect(check(coded, '[CXx001w] ok')).toContain('broken marker')
+  expect(check(none, '[CX Q9] ok')).toContain('sets no Context code')
+  expect(check(none, '[CX] ok')).toBeNull()
+})
+
 test('a reply that starts with the marker passes, even after leading whitespace', () => {
   expect(hasMarker('[CX X7] done', '[CX X7]')).toBe(true)
   expect(hasMarker('\n[CX] done', '[CX]')).toBe(true)
