@@ -27,7 +27,10 @@ Approach: <the how, 1–3 lines — the decision points, not the obvious steps>
 Files: <path> (new|edit|delete) — <one clause each>
 Won't do: <adjacent things deliberately out of scope, if any>
 Verify by: <how I'll prove it works>
+Agents: <only when the plan uses one: count x type — task — why inline or a free route cannot do it>
 ```
+
+No `Agents:` line means no agents. Approving the plan approves exactly the agents listed there (`agent-usage`); one not listed needs a new question.
 
 Then: "Proceeding unless you redirect" for routine work, or an explicit question when a genuine fork exists (present the fork as 2 options with a recommendation, not an open question).
 

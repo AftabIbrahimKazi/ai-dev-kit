@@ -60,7 +60,7 @@ Budget: the installed result is read every session, so it stays under 2,000 char
 - Shape follows the data: table for 2+ items with 2+ attributes, else one line (AI-18)
 - File references are markdown links (AI-17); reuse existing CSS tokens (AI-19); stay at the project root, no `cd` (AI-20)
 - A task over 5 minutes: one line first with a range ("~8-12 min")
-- No invented rules: flag gaps. Token efficiency and correct results first; no Agent tool unless asked (`agent-usage`)
+- No invented rules: flag gaps. Token efficiency and correct results first; no Agent tool unless asked; ask before any agent, and a plan lists its agents (`agent-usage`)
 - Full rules: the AI standard above
 
 ## Skill Triggers

@@ -20,7 +20,7 @@ Some tools offer a mode that biases toward acting without pausing for clarifying
 
 ## Planning modes
 
-Some tools' planning phase defaults to launching research/exploration subagents as part of its own built-in instructions — a direct, named push toward agent use, not just a general bias. It is overridden the same way: `agent-usage`'s default-never rule and its Exception 1/2 gating apply inside planning too. Explore inline (read/search directly) during planning; only invoke a planning phase's own research subagents when Exception 1 (explicit user request) or Exception 2 (judged need, approval-gated) actually applies — not because the mode's own text suggests it by default.
+Some tools' planning phase defaults to launching research/exploration subagents as part of its own built-in instructions — a direct, named push toward agent use, not just a general bias. It is overridden the same way: `agent-usage`'s default-never rule and its Exception 1/2 gating apply inside planning too. Explore inline (read/search directly) during planning; only invoke a planning phase's own research subagents when Exception 1 (explicit user request) or Exception 2 (judged need, approval-gated) actually applies — not because the mode's own text suggests it by default. The plan must ask for any agent it intends to use, in its `Agents:` line, before it runs; no line means no agents.
 
 Other gates (`debug-protocol`, `coding-standards`, `perf-audit`) are rarely reached mid-planning, since planning is read-only — no adjustment needed beyond the agent-usage point above.
 

@@ -25,9 +25,19 @@ Only evaluated when Exception 1 doesn't apply. Judge both cases against the sess
 - **Case 1 — forced compaction.** Continuing inline would push this session to the point of requiring compaction to proceed. Delegating here avoids a worse outcome, not just spends tokens differently.
 - **Case 2 — disposable context.** The work's intermediate context is, per the session's stated scope, very unlikely to be needed again by the main session. Anchor this to scope, not a guess: in-scope work defaults to "will be needed again, don't delegate"; clearly tangential/out-of-scope work is the safe case. Being wrong is recoverable — see the Reporting contract below — but the call should still be scope-anchored.
 
-## Approval gate
+## Ask before every dispatch
 
-Before acting on either Exception-2 case, stop and ask the user. State which case applies, and for any multi-node pattern, the node count and why collapsing further isn't possible. Do not ask "should I use an agent?" as a vague check-in — name the specific reason and shape.
+No Agent call is made until the user has answered a question about that call, unless Exception 1 applies (they already asked for it by name). This holds in every mode, planning included.
+
+The question names all of these:
+- the task the agent would do
+- the exception, or the Case (1 or 2), that applies
+- why inline work and the free routes (`test-run`, `web-digest`, `web-search`, `system1-prefilter`) cannot do it
+- the agent type, and for a multi-node pattern the node count and why collapsing further isn't possible
+
+Do not ask "should I use an agent?" as a vague check-in. Silence, a general "go ahead" on the task, or approval of the work is not approval of an agent. An answer covers only the agents it names: a different or extra agent needs a new question.
+
+**In plan mode the plan carries the question.** A plan that uses an agent has an `Agents:` line (see `plan-first`), and the user's approval of the plan covers exactly the agents listed there. A planning phase's own research subagents are not listed, so they do not run. Exploration happens inline.
 
 Gate behavior across session modes (autonomous/no-pause modes, planning modes, background/non-interactive runs): see `mode-kernel`.
 

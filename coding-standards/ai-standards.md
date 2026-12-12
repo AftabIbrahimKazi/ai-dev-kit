@@ -233,7 +233,7 @@ Session-start reads happen in a fixed, consistent order every session: project s
 
 ## RULE AI-16 — Delegate bulk reads
 
-Fan-out reading (searching many files, per-item checks across a list, bulk classification) is delegated to cheaper subagents where the tooling supports it, passing each worker only the slice of context it needs. The main session receives conclusions, not raw file contents.
+Fan-out reading (searching many files, per-item checks across a list, bulk classification) is done inline or through the kit's free routes (`test-run`, `web-digest`, `web-search`). A Claude subagent is used only after the user has been asked and agreed (`agent-usage`), and then each worker gets only the slice of context it needs. The main session receives conclusions, not raw file contents.
 
 ---
 
