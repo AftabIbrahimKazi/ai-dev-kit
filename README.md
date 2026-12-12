@@ -108,6 +108,15 @@ node skills/meta/install-kit.cli.js install
 
 It uses the folder above the clone as your project, prints that assumption, and asks the rest as numbered questions (`<` goes back one step).
 
+**Optional, after the install: the `learnings-inject` mod.** The installer copies skills only and never installs mods. Many skills end by appending a lesson to a project-local `learnings.md`, and their start-of-skill step reads that file only when this mod supplied it. Without the mod, the file is never read back. Run these two commands in a terminal, replacing `<path-to-ai-dev-kit>` with the full path of your clone:
+
+```shell
+claude plugin marketplace add "<path-to-ai-dev-kit>/mods"
+claude plugin install learnings-inject@ai-dev-kit-mods --scope user
+```
+
+> **What this does, exactly.** The first command registers this kit's `mods/` folder as a local Claude Code marketplace named `ai-dev-kit-mods` (skip it if you already added it). The second installs one mod from it. The mod runs when a skill loads: it adds that skill's `learnings.md` (if one exists) to the result, once per skill per session, capped at 3000 characters. It observes and adds context only, never blocks, and fails open; it reads the `USERPROFILE` and `HOME` environment variables and makes no network calls. `--scope user` enables it for every project; use `--scope project` for the current project only. Mods run with your permissions, so read [`mods/learnings-inject`](mods/learnings-inject) first. Remove it with `claude plugin uninstall learnings-inject@ai-dev-kit-mods`. Requires Claude Code only. Other mods and the guided review: say `set up mods` ([`mod-setup`](skills/meta/mod-setup.md)).
+
 <details>
 <summary><strong>Every <code>install-kit.cli.js</code> command and flag</strong></summary>
 
