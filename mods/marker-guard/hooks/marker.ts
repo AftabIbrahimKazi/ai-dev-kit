@@ -3,10 +3,11 @@
 export const PROTOCOL_FILES = ['CLAUDE.md', 'AGENTS.md']
 
 // The marker the project's protocol file defines, or null when it defines none.
-// A set Context code (a table row holding 2-4 letters/digits) makes it `[CX <code>]`; otherwise `[CX]`.
+// A set Context code (a table row holding 2-4 letters/digits, bare or in square brackets) makes it `[CX <code>]`; otherwise `[CX]`.
+// A placeholder such as `[2-4 chars you choose]` is not a code, and the reply must still start with the exact marker.
 export function expectedMarker(protocol: string): string | null {
   if (!protocol.includes('[CX')) return null
-  const row = /\|\s*Context code\s*\|\s*([A-Za-z0-9]{2,4})\s*\|/.exec(protocol)
+  const row = /\|\s*Context code\s*\|\s*\[?([A-Za-z0-9]{2,4})\]?\s*\|/.exec(protocol)
   return row ? `[CX ${row[1]}]` : '[CX]'
 }
 

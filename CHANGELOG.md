@@ -1,5 +1,9 @@
 # Changelog
 
+## 2026-12-12 (marker-guard)
+
+- Fixed: `marker-guard` ignored a Context code written in square brackets (`| Context code | [Z2] |`), fell back to `[CX]`, and warned on every correct `[CX Z2]` reply. It now reads the code bare or bracketed. A reply must still start with the exact marker the protocol file defines, and a placeholder row such as `[2-4 chars you choose]` still does not count as a code.
+
 ## 2026-12-12 (mods in the installer)
 
 - Fixed: registering the `prefilter` MCP server in a project wrote a `.mcp.json` entry pointing at `~/.ai-dev-kit/mcp/prefilter.js`, a file nothing installed, so the server failed to connect. `mcp-scope` now copies `prefilter.js`, `ladder.js` and `laya-ctl.js` from the add-on into that folder when they are missing (never overwriting), and skips the entry, with a note, when a script in that folder is still absent. `migrate` leaves such a server in user scope instead of removing it.

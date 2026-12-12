@@ -10,6 +10,14 @@ test('the expected marker follows the Context code row, and a placeholder row do
   expect(expectedMarker('no protocol here')).toBeNull()
 })
 
+test('a bracketed Context code reads the same as a bare one, and the reply must still carry it', () => {
+  const bracketed = '1. Begin every response with `[CX <Context code>]`\n| Context code | [Z2] |\n'
+  expect(expectedMarker(bracketed)).toBe('[CX Z2]')
+  expect(check(bracketed, '[CX Z2] ok')).toBeNull()
+  expect(check(bracketed, '[CX] ok')).toContain('missing [CX Z2]')
+  expect(check(bracketed, 'ok')).toContain('missing [CX Z2]')
+})
+
 test('a reply that starts with the marker passes, even after leading whitespace', () => {
   expect(hasMarker('[CX X7] done', '[CX X7]')).toBe(true)
   expect(hasMarker('\n[CX] done', '[CX]')).toBe(true)
