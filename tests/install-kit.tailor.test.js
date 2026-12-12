@@ -7,7 +7,7 @@ const { tailorCommand, listCommands } = require('../skills/meta/install-kit.cli.
 
 const t = (name, fn) => { try { fn(); console.log('ok   ' + name); } catch (e) { console.log('FAIL ' + name + ': ' + e.message); process.exitCode = 1; } };
 const lib = path.join(__dirname, '..');
-const body = (name) => fs.readFileSync(path.join(lib, 'skills', 'commands', name + '.md'), 'utf8');
+const body = (name) => fs.readFileSync(path.join(lib, 'skills', 'commands', name + '.md'), 'utf8').replace(/\r\n/g, '\n');
 const mf = (skills) => ({ skills: Object.fromEntries(skills.map((s) => [s, {}])), archived: {} });
 const subsets = (all) => { const out = []; for (let m = 1; m < 1 << all.length; m++) out.push(all.filter((_, i) => m & (1 << i))); return out; };
 
