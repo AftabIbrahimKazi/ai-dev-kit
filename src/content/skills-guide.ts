@@ -99,11 +99,11 @@ export const GUIDE_TYPES: readonly GuideType[] = [
       },
       {
         name: "agent-usage",
-        does: "A default-never policy for the Agent tool, with two scope-anchored exceptions and an approval gate.",
+        does: "A default-never policy for the Agent tool, with two scope-anchored exceptions. Claude asks before every agent call, and a plan lists the agents it needs.",
         when: "An agent or subagent call is being considered.",
         mode: "auto",
-        you: "Approve when asked.",
-        ai: "Works inline unless an exception applies and you approve.",
+        you: "Approve each agent when asked.",
+        ai: "Works inline unless you asked for an agent; otherwise it asks first and uses only the agents you approve.",
       },
       {
         name: "mode-kernel",
