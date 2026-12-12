@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Kit scripts that ship with the site branch are plain CommonJS, not site code.
+    ".claude/**",
   ]),
 ]);
 
