@@ -26,6 +26,7 @@ export const MODS_GUIDE: ModuleGuide = {
       more: [
         "The mod-setup skill checks your Claude Code version, lets you pick mods, validates each one and shows what it can touch. You say yes per mod.",
         "Add the kit marketplace once with claude plugin marketplace add <path-to-ai-dev-kit>/mods, then install by name with claude plugin install <name>@ai-dev-kit-mods.",
+        "The installer can install them for you: install-kit.cli.js install --mods recommended, or mods --root <project> --mods <name>,<name> for a project that is already installed. It installs a mod only with the skills, standards or context code it needs, pulls in the skills a named mod needs, and asks about each mod right after you pick the skill it pairs with.",
         "Several mods run a script that ships with a skill. A mod whose skill is missing loads fine but does nothing, by design.",
         "Start with the mods that block mistakes (precommit-gate, guard, standards-chain); add the others as you need them. Turn one off in /plugin, or start with --safe-mode to turn them all off for a session.",
       ],
