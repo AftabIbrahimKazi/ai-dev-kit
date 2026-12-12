@@ -4,6 +4,7 @@ exports.catalogFile = exports.userConfigFile = void 0;
 exports.kitServerNames = kitServerNames;
 exports.plan = plan;
 exports.readCatalog = readCatalog;
+exports.provision = provision;
 exports.register = register;
 exports.migrate = migrate;
 // Moves the kit's MCP servers from user scope (loaded into every session of every project, so they cost tokens everywhere) to the
@@ -75,6 +76,37 @@ function saveCatalog(entries, home) {
     fs.mkdirSync(path.dirname(f), { recursive: true });
     fs.writeFileSync(f, JSON.stringify({ servers: cur }, null, 2) + '\n');
 }
+// The prefilter server runs from ~/.ai-dev-kit/mcp, but the kit ships its files inside the add-on. Copy any that are missing, so the entry
+// never points at a script that is not there. Never overwrites a file already present.
+const SERVER_FILES = {
+    prefilter: [['prefilter-mcp', 'prefilter'], ['ladder', 'ladder'], ['laya-ctl', 'laya-ctl']],
+};
+function provision(name, library, home) {
+    const dir = path.dirname((0, exports.catalogFile)(home));
+    const done = [];
+    for (const [from, to] of SERVER_FILES[name] || []) {
+        const dest = path.join(dir, `${to}.js`);
+        const src = path.join(library, 'skills', 'addons', `system1-${name}.${from}.js`);
+        if (fs.existsSync(dest) || !fs.existsSync(src))
+            continue;
+        fs.mkdirSync(dir, { recursive: true });
+        fs.copyFileSync(src, dest);
+        done.push(`${to}.js`);
+    }
+    return done;
+}
+// a script the entry runs from the global mcp folder that is still missing, or null
+function missingScript(e, home) {
+    const dir = path.resolve(path.dirname((0, exports.catalogFile)(home)));
+    for (const a of e.args || []) {
+        if (!/\.(c|m)?js$/.test(a))
+            continue;
+        const abs = path.resolve(a);
+        if (path.dirname(abs) === dir && !fs.existsSync(abs))
+            return abs;
+    }
+    return null;
+}
 // Register chosen servers from the list (or, failing that, from user scope) in the project. Removes nothing.
 function register(root, library, names, home) {
     const p = plan(root, library, home);
@@ -93,6 +125,15 @@ function register(root, library, names, home) {
         if (!src) {
             res.failed.push(name);
             res.notes.push(`${name}: not in the list (${(0, exports.catalogFile)(home)}); set it up with mcp-manager first`);
+            continue;
+        }
+        const copied = provision(name, library, home);
+        if (copied.length)
+            res.notes.push(`${name}: installed ${copied.join(', ')} in ${path.dirname((0, exports.catalogFile)(home))}`);
+        const gone = missingScript(src, home);
+        if (gone) {
+            res.failed.push(name);
+            res.notes.push(`${name}: not registered, its script is missing (${gone}) and the kit has no copy to install`);
             continue;
         }
         const s = scrub(src);
@@ -124,9 +165,19 @@ function migrate(root, library, o) {
     const file = path.join(root, '.mcp.json');
     const cur = readJson(file) || {};
     cur.mcpServers = cur.mcpServers || {};
+    const skipped = new Set();
     for (const name of p.toMove) {
         if (cur.mcpServers[name]) {
             res.notes.push(`${name}: already in the project, kept as it is`);
+            continue;
+        }
+        const copied = provision(name, library, o.home);
+        if (copied.length)
+            res.notes.push(`${name}: installed ${copied.join(', ')} in ${path.dirname((0, exports.catalogFile)(o.home))}`);
+        const gone = missingScript(user[name], o.home);
+        if (gone) {
+            skipped.add(name);
+            res.notes.push(`${name}: not moved, its script is missing (${gone}) and the kit has no copy to install`);
             continue;
         }
         const s = scrub(user[name]);
@@ -137,10 +188,11 @@ function migrate(root, library, o) {
     res.wrote = file;
     res.applied = true;
     const listed = {};
-    for (const name of p.toMove)
+    const moved = p.toMove.filter((n) => !skipped.has(n));
+    for (const name of moved)
         listed[name] = scrub(user[name]).entry;
     saveCatalog(listed, o.home); // the list keeps every moved server, so removing it from user scope loses nothing
-    for (const name of p.toMove)
+    for (const name of moved)
         (o.remove(name) ? res.removed : res.failed).push(name);
     res.needEnv = [...new Set(res.needEnv)];
     if (res.needEnv.length)

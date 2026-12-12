@@ -2,6 +2,7 @@
 
 ## 2026-12-12 (mods in the installer)
 
+- Fixed: registering the `prefilter` MCP server in a project wrote a `.mcp.json` entry pointing at `~/.ai-dev-kit/mcp/prefilter.js`, a file nothing installed, so the server failed to connect. `mcp-scope` now copies `prefilter.js`, `ladder.js` and `laya-ctl.js` from the add-on into that folder when they are missing (never overwriting), and skips the entry, with a note, when a script in that folder is still absent. `migrate` leaves such a server in user scope instead of removing it.
 - The installer can now install Claude Code mods with the skills they need: `--mods recommended|all|none|a,b` and `--mods-scope project|user` on `install`, and `mods --root <project> --mods ...` for a project that is already installed. Before this only five mods had an install flag; the other fifteen needed a hand-run `claude plugin install`.
 - Needs are data, not code: `skills/meta/install-kit.mods.json` lists, for every mod, the skills, standards, context code or file it needs. A mod whose needs are not met is skipped with the exact fix; a named mod pulls in the skills it needs; a skill a chosen mod needs is kept active instead of archived by the lean start; `prefilter-rank` waits for Laya.
 - The interactive install asks about mods right after the skills are chosen (recommended ones ticked, the rest unticked, an unticked mod is remembered and not offered again). A non-interactive install installs nothing without `--mods` and prints the mods that pair with what it installed.

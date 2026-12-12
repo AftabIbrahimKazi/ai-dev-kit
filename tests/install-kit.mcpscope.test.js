@@ -110,3 +110,33 @@ t('a name that is not in the list is reported, not invented', () => {
   assert.deepStrictEqual(r.failed, ['nope']);
   assert.ok(r.notes[0].includes('not in the list'));
 });
+
+
+const listHome = (script) => {
+  const home = tmp();
+  fs.mkdirSync(path.join(home, '.ai-dev-kit', 'mcp'), { recursive: true });
+  fs.writeFileSync(path.join(home, '.ai-dev-kit', 'mcp', 'servers.json'), JSON.stringify({ servers: { prefilter: { type: 'stdio', command: 'node', args: [path.join(home, '.ai-dev-kit', 'mcp', script)] } } }));
+  return home;
+};
+
+t('register installs the prefilter files the entry points at, then registers it', () => {
+  const home = listHome('prefilter.js'); const root = tmp();
+  const r = register(root, LIB, ['prefilter'], home);
+  for (const f of ['prefilter.js', 'ladder.js', 'laya-ctl.js']) assert.ok(fs.existsSync(path.join(home, '.ai-dev-kit', 'mcp', f)), f);
+  assert.deepStrictEqual(r.failed, []);
+  assert.ok(JSON.parse(fs.readFileSync(path.join(root, '.mcp.json'), 'utf8')).mcpServers.prefilter);
+});
+
+t('register never overwrites a file already in the global mcp folder', () => {
+  const home = listHome('prefilter.js'); const f = path.join(home, '.ai-dev-kit', 'mcp', 'prefilter.js');
+  fs.writeFileSync(f, '// mine');
+  register(tmp(), LIB, ['prefilter'], home);
+  assert.strictEqual(fs.readFileSync(f, 'utf8'), '// mine');
+});
+
+t('register skips a server whose global script is missing and the kit has no copy of', () => {
+  const home = listHome('nothere.js'); const root = tmp();
+  const r = register(root, LIB, ['prefilter'], home);
+  assert.deepStrictEqual(r.failed, ['prefilter']);
+  assert.ok(!fs.existsSync(path.join(root, '.mcp.json')));
+});
