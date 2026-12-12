@@ -44,6 +44,7 @@ exports.ensureMod = ensureMod;
 exports.skillPairedMod = skillPairedMod;
 exports.webDigestMod = webDigestMod;
 exports.webSearchMod = webSearchMod;
+exports.doMods = doMods;
 exports.setWebSearchSift = setWebSearchSift;
 exports.setUsageTracking = setUsageTracking;
 exports.doProbe = doProbe;
@@ -80,7 +81,9 @@ exports.setMenuIO = setMenuIO;
 //   node install-kit.cli.js signature <set <alias>|remove|show> --root <target> [--dry-run]   (install takes --signature <alias|none>)
 //   install also takes --usage on|off and --usage-notify on|off: the feature-usage switch (which skills, commands and scripts get used, kept by a script)
 //   node install-kit.cli.js mcp-scope --root <project> [--library <kit>] [--apply]   plan (or with --apply do) moving the kit's user-level MCP servers into the project; install and update take --mcp-scope project|off
-//   node install-kit.cli.js mods --root <target> [--library <kit>] [--batch on|off]   (install also takes --batch)
+//   node install-kit.cli.js mods --root <target> [--library <kit>] [--mods recommended|all|a,b] [--mods-scope project|user] [--batch on|off]   (install also takes --batch)
+//     --mods installs Claude Code mods together with what they need: a mod named on the command line pulls in its skills (install) or refuses with the exact fix (mods command);
+//     recommended = the mods whose skills, standards or context code are really there; all = every mod whose needs are met; none = skip. Table: install-kit.mods.json
 //     the batch mod (one read-only tool, mcp__batch__run): reports whether it is enabled (user or project settings), offers the install,
 //     warns when it is enabled without the session-budget skill; --batch on|off runs claude plugin install|uninstall batch@ai-dev-kit-mods --scope project
 //
@@ -111,6 +114,7 @@ const mcpscope = require("./install-kit.mcpscope");
 const sig = require("./install-kit.signature");
 const variants = require("./install-kit.variants");
 const ext = require("./install-kit.external");
+const modsLib = require("./install-kit.mods");
 const skill_scope_move_1 = require("./skill-scope.move");
 Object.defineProperty(exports, "readManifest", { enumerable: true, get: function () { return skill_scope_move_1.readManifest; } });
 Object.defineProperty(exports, "writeManifest", { enumerable: true, get: function () { return skill_scope_move_1.writeManifest; } });
@@ -1268,6 +1272,141 @@ function webSearchMod(root, library, installed, want) {
         r.tools = 'No UNIFIED_API_KEY (shell or ~/.ai-dev-kit/.env), so every search falls through to Claude.';
     return r;
 }
+let modTableCache;
+function modTable() { return (modTableCache ??= modsLib.loadModTable(__dirname)); }
+function layaReady() { return fs.existsSync(path.join(process.env.LAYA_HOME || path.join(kitFolder(), 'laya'), 'venv')); }
+function modCtx(root, skills, standards, contextCode, declined = [], layaPlanned = false) {
+    return {
+        skills: new Set(skills),
+        standards,
+        marker: !!contextCode && !/^\W*none\W*$/i.test(contextCode),
+        hasFile: (rel) => fs.existsSync(path.join(root, rel)),
+        enabled: (name) => modScope(name, root) !== undefined,
+        declined: new Set(declined),
+        ready: (what) => what === 'laya' && (layaReady() || layaPlanned),
+    };
+}
+function manifestModCtx(root, manifest) {
+    return modCtx(root, Object.keys(manifest.skills), manifest.standards, manifest.contextCode, manifest.mods?.declined);
+}
+// A mod named in --mods sets the flag that already owns it (usage, batch, image-fit, web-digest, web-search), so each keeps its own checks and result.
+function applyModFlags(args, names, table) {
+    for (const n of names) {
+        const flag = table[n]?.flag;
+        if (flag === 'imageFit')
+            args.imageFit = true;
+        else if (flag === 'batch')
+            args.batch ??= 'on';
+        else if (flag === 'usage')
+            args.usage ??= 'on';
+        else if (flag === 'webDigest')
+            args.webDigest ??= 'on';
+        else if (flag === 'webSearch')
+            args.webSearch ??= 'on';
+    }
+}
+// Runs before any file is written: names the mods to install, pulls in the skills a named mod needs, and refuses an unknown name.
+function planMods(args, manifest, catalog, allowPull = true) {
+    if (args.mods === undefined)
+        return undefined;
+    const req = modsLib.parseModsFlag(args.mods);
+    if (req.kind === 'none')
+        return undefined;
+    if (args.tool !== 'claude')
+        throw new Error('--mods installs Claude Code mods; this install targets ' + args.tool);
+    const table = modTable();
+    const picked = args.skills.map((s) => parseSkillToken(s).name);
+    const ctx = modCtx(args.root, [...picked, ...Object.keys(manifest.skills)], !!args.standards || manifest.standards, args.contextCode || manifest.contextCode);
+    const res = modsLib.resolveRequest(table, req, ctx, (s) => allowPull && !!catalog[s]);
+    if (res.unknown.length)
+        throw new Error(`unknown mod ${res.unknown.join(', ')} (known: ${Object.keys(table).join(', ')})`);
+    for (const s of res.pull)
+        args.skills.push(s);
+    if (res.pull.length)
+        console.error(`mods: also installing the skill${res.pull.length > 1 ? 's' : ''} ${res.pull.join(', ')} so the mod${res.pull.length > 1 ? 's do' : ' does'} something`);
+    applyModFlags(args, res.names, table);
+    return { req, res };
+}
+// After the skills are in: install every named mod that has no flag of its own, only when what it needs is really there.
+function installPlannedMods(args, manifest, plan) {
+    const out = { requested: args.mods, installed: [], viaFlag: [], failed: [], skipped: plan ? [...plan.res.skipped] : [], pulled: plan ? plan.res.pull : [], offers: [], gaps: [] };
+    if (!plan)
+        return out;
+    const table = modTable();
+    const scope = args.modsScope || 'project';
+    const ctx = modCtx(args.root, Object.keys(manifest.skills), manifest.standards || !!args.standards, args.contextCode || manifest.contextCode);
+    for (const name of plan.res.names) {
+        const spec = table[name];
+        if (spec.flag) {
+            out.viaFlag.push(name);
+            continue;
+        }
+        const why = modsLib.unmetNeeds(spec, ctx);
+        const wait = modsLib.notReady(spec, ctx);
+        if (why.length || wait) {
+            out.skipped.push({ name, reason: [...why, ...(wait ? [wait] : [])].join('; ') });
+            continue;
+        }
+        const m = ensureMod(name, scope, scope === 'user' ? os.homedir() : args.root, args.library, () => modScope(name, args.root) !== undefined);
+        if (m.state === 'failed')
+            out.failed.push({ name, warning: m.warning || 'install failed' });
+        else
+            out.installed.push({ name, state: m.state, scope: modScope(name, args.root) || scope });
+    }
+    return out;
+}
+// What is still open once everything is written: mods that pair with an installed skill but are not enabled, and enabled mods whose skill is gone.
+function reportMods(res, root, manifest, args) {
+    if (args.tool !== 'claude' && manifest.tool !== 'claude')
+        return;
+    const table = modTable();
+    const ctx = manifestModCtx(root, manifest);
+    for (const d of args.modsDeclined || [])
+        ctx.declined.add(d);
+    res.offers = modsLib.hintList(table, ctx, UNIVERSAL_SKILLS);
+    res.gaps = modsLib.gaps(table, ctx);
+    for (const f of res.failed)
+        console.error(`mod ${f.name} NOT installed: ${f.warning}`);
+    for (const s of res.skipped)
+        console.error(`mod ${s.name} skipped: ${s.reason}`);
+    if (res.offers.length)
+        console.error(`Mods that pair with what is installed here: ${res.offers.join(', ')}. Install them with: node install-kit.cli.js mods --root "${root}" --mods ${res.offers.join(',')}  (or --mods recommended)`);
+    for (const g of res.gaps)
+        console.error(`mod ${g.name} is enabled but cannot work here: ${g.reason}`);
+}
+function recordMods(manifest, res, args) {
+    const names = [...res.installed.map((m) => m.name), ...res.viaFlag];
+    const scopes = Object.fromEntries(names.map((n) => [n, modScope(n, args.root)]).filter(([, s]) => s !== undefined));
+    const declined = [...new Set([...(manifest.mods?.declined || []), ...(args.modsDeclined || [])])].filter((n) => !names.includes(n));
+    if (Object.keys(scopes).length || declined.length || manifest.mods)
+        manifest.mods = { installed: { ...(manifest.mods?.installed || {}), ...scopes }, declined };
+}
+// The `mods` command: installs mods for a project that is already installed, with the same needs checks as the install step.
+function doMods(args) {
+    const manifest = (0, skill_scope_move_1.readManifest)(args.root);
+    args.tool = args.tool || manifest.tool || 'claude';
+    const plan = planMods(args, manifest, {}, false);
+    const res = installPlannedMods(args, manifest, plan);
+    const skills = Object.keys(manifest.skills);
+    const flagged = {};
+    for (const n of res.viaFlag) {
+        const f = modTable()[n].flag;
+        if (f === 'batch')
+            flagged[n] = batchMod(args.root, args.library, skills.includes('session-budget'), 'on');
+        else if (f === 'webDigest')
+            flagged[n] = webDigestMod(args.root, args.library, skills, 'on');
+        else if (f === 'webSearch')
+            flagged[n] = webSearchMod(args.root, args.library, skills, 'on');
+        else if (f === 'usage')
+            flagged[n] = ensureUsageMod(args.library);
+        else if (f === 'imageFit')
+            flagged[n] = ensureMod('image-fit', 'project', args.root, args.library, () => modScope('image-fit', args.root) !== undefined);
+    }
+    recordMods(manifest, res, args);
+    (0, skill_scope_move_1.writeManifest)(args.root, manifest);
+    reportMods(res, args.root, manifest, args);
+    return { ...res, flagged };
+}
 // The scripts' rule: AI_DEV_KIT_HOME IS the kit folder (default ~/.ai-dev-kit).
 const kitFolder = () => process.env.AI_DEV_KIT_HOME || path.join(os.homedir(), '.ai-dev-kit');
 function unifiedKeySet() {
@@ -1379,6 +1518,7 @@ function doInstall(args) {
     manifest.tool = args.tool;
     manifest.skillRoot = tool.skills;
     manifest.protocolFile = tool.protocol;
+    const modPlan = planMods(args, manifest, catalog);
     const knownBefore = new Set([...Object.keys(manifest.skills), ...Object.keys(manifest.archived)]);
     const results = [];
     for (const token of args.skills || []) {
@@ -1502,6 +1642,7 @@ function doInstall(args) {
         if (!envHas('UNIFIED_API_BASE'))
             console.error('Unified API: UNIFIED_API_BASE is not set, so scripts use http://127.0.0.1:31415. If your router is elsewhere, add UNIFIED_API_BASE=<url> to ~/.ai-dev-kit/.env.');
     }
+    const modsResult = installPlannedMods(args, manifest, modPlan);
     const batchPaired = Object.keys(manifest.skills).includes('session-budget');
     const batchResult = args.batch !== undefined || batchPaired ? batchMod(args.root, args.library, batchPaired, args.batch) : undefined;
     if (batchResult?.warning)
@@ -1541,19 +1682,23 @@ function doInstall(args) {
     // /next <task>, /role, /archive restore <name> or a command that needs one brings it back. A skill the project already had (active or archived) keeps its state.
     let archivedNow;
     if (!args.keepActive) {
-        const fresh = results.filter((r) => !r.error && exports.ARCHIVABLE_SKILLS.includes(r.name) && !knownBefore.has(r.name)).map((r) => r.name);
+        const modKeep = new Set(modsLib.skillsNeededBy(modTable(), modPlan?.res.names || []));
+        const fresh = results.filter((r) => !r.error && exports.ARCHIVABLE_SKILLS.includes(r.name) && !knownBefore.has(r.name) && !modKeep.has(r.name)).map((r) => r.name);
         if (fresh.length)
             archivedNow = (0, skill_scope_move_1.doArchive)({ root: args.root, skills: fresh, by: 'auto' }).archived;
     }
     const leaned = (0, skill_scope_move_1.readManifest)(args.root);
     leaned.lean = true;
+    recordMods(leaned, modsResult, args);
     (0, skill_scope_move_1.writeManifest)(args.root, leaned);
+    if (leaned.tool === 'claude')
+        reportMods(modsResult, args.root, leaned, args);
     const keptOut = excludeKitFromGit(args.root, args.library);
     if (keptOut)
         console.error(`note: the kit is cloned inside the project; added ${keptOut} to .git/info/exclude so it stays out of git status. Move it outside the project when you can.`);
     ensureHelpHook(args.root, args.tool, Object.keys((0, skill_scope_move_1.readManifest)(args.root).skills), args.library);
     const verifyResult = verify({ root: args.root, tool: args.tool });
-    return { scaffolded, archived: archivedNow, skills: results, standards: standardsResult, verify: verifyResult, commands: commandsResult, company: companyResult, signature: signatureResult, usage: usageResult, batch: batchResult, imageFit: imageFitResult, webDigest: webDigestResult, webSearch: webSearchResult, webSearchSift: siftResult, externals: externalsResult, e2eDrivers };
+    return { scaffolded, archived: archivedNow, skills: results, standards: standardsResult, verify: verifyResult, commands: commandsResult, company: companyResult, signature: signatureResult, usage: usageResult, batch: batchResult, imageFit: imageFitResult, webDigest: webDigestResult, webSearch: webSearchResult, webSearchSift: siftResult, mods: modsResult, externals: externalsResult, e2eDrivers };
 }
 const NEWS_CAP = 12;
 function parseChangelog(text) {
@@ -2267,6 +2412,22 @@ async function askMcpPick(args) {
 function mcpScopeRun(args, apply) {
     return mcpscope.migrate(args.root, args.library, { apply, remove: (name) => spawnClaude(['mcp', 'remove', name, '--scope', 'user'], args.root).status === 0 });
 }
+// Offered right after the skills are chosen, so a skill and the mod that enforces it are decided together. feature-usage and image-fit have their own questions.
+async function askMods(args) {
+    if (args.mods !== undefined || args.tool !== 'claude' || autoYes)
+        return;
+    const manifest = (0, skill_scope_move_1.readManifest)(args.root);
+    const table = modTable();
+    const have = args.skills.map((n) => parseSkillToken(n).name);
+    const ctx = modCtx(args.root, [...have, ...Object.keys(manifest.skills)], !!args.standards || manifest.standards, args.contextCode || manifest.contextCode, manifest.mods?.declined, !!args.laya);
+    const offer = modsLib.offerable(table, ctx).filter((n) => n !== 'feature-usage' && n !== 'image-fit');
+    if (!offer.length)
+        return;
+    console.log(dim('Claude Code mods that pair with what you picked. A mod is code that runs on matching actions with your permissions, so none installs unless ticked. Enabled for this project only (use --mods-scope user for every project).'));
+    const picked = await askMultiselect('Mods to install with them:', offer.map((n) => ({ title: n + ' ' + dim('-- ' + table[n].touches), value: n })), { initial: offer.filter((n) => table[n].auto) });
+    args.mods = picked.length ? picked.join(',') : 'none';
+    args.modsDeclined = offer.filter((n) => !picked.includes(n));
+}
 async function askUsage(args) {
     if (args.usage !== undefined || autoYes)
         return; // --yes alone is no request for tracking: it must not install the mod
@@ -2604,6 +2765,7 @@ async function fillInteractive(cmd, args) {
             });
             steps.push(() => askOptional(args));
             steps.push(() => askOptionalDetails(args));
+            steps.push(() => askMods(args));
             // A clash with an earlier install or an existing protocol file is never a question: the safe choice is made and printed.
             steps.push(async () => {
                 const wanted = new Set(args.skills.map((s) => parseSkillToken(s).name));
@@ -2811,6 +2973,16 @@ function parseArgs(argv) {
         }
         else if (k === '--image-fit')
             a.imageFit = true;
+        else if (k === '--mods')
+            a.mods = argv[++i] || '';
+        else if (k === '--mods-scope') {
+            const v = argv[++i];
+            if (v !== 'project' && v !== 'user') {
+                console.error(red('error: --mods-scope must be project or user'));
+                process.exit(2);
+            }
+            a.modsScope = v;
+        }
         else if (k === '--purge-company' || k === '--purge')
             a.purgeCompany = true;
         else if (k === '--dry-run')
@@ -2899,11 +3071,14 @@ async function main() {
         }
         else if (cmd === 'mods') {
             if (!args.root) {
-                console.error(red('usage: install-kit.cli.js mods --root <target> [--library <kit>] [--batch on|off] [--web-digest on|off] [--web-search on|off] [--web-search-sift router|off]'));
+                console.error(red('usage: install-kit.cli.js mods --root <target> [--library <kit>] [--mods recommended|all|a,b] [--mods-scope project|user] [--batch on|off] [--web-digest on|off] [--web-search on|off] [--web-search-sift router|off]'));
                 process.exit(2);
                 return;
             }
-            res = { batch: batchMod(args.root, args.library, Object.keys((0, skill_scope_move_1.readManifest)(args.root).skills).includes('session-budget'), args.batch), webDigest: webDigestMod(args.root, args.library, Object.keys((0, skill_scope_move_1.readManifest)(args.root).skills), args.webDigest), webSearch: webSearchMod(args.root, args.library, Object.keys((0, skill_scope_move_1.readManifest)(args.root).skills), args.webSearch), webSearchSift: args.webSearchSift ? setWebSearchSift(args.webSearchSift) : undefined };
+            if (args.mods !== undefined)
+                res = { mods: doMods(args) };
+            else
+                res = { batch: batchMod(args.root, args.library, Object.keys((0, skill_scope_move_1.readManifest)(args.root).skills).includes('session-budget'), args.batch), webDigest: webDigestMod(args.root, args.library, Object.keys((0, skill_scope_move_1.readManifest)(args.root).skills), args.webDigest), webSearch: webSearchMod(args.root, args.library, Object.keys((0, skill_scope_move_1.readManifest)(args.root).skills), args.webSearch), webSearchSift: args.webSearchSift ? setWebSearchSift(args.webSearchSift) : undefined };
         }
         else if (cmd === 'list')
             res = listSkills(args.library);
@@ -2943,6 +3118,15 @@ async function main() {
         console.error(red('error: ' + e.message));
         process.exit(1);
         return;
+    }
+    if (['uninstall', 'archive', 'update'].includes(cmd) && args.root && fs.existsSync(path.join(args.root, skill_scope_move_1.MANIFEST_NAME))) {
+        const m = (0, skill_scope_move_1.readManifest)(args.root);
+        const g = m.tool === 'claude' ? modsLib.gaps(modTable(), manifestModCtx(args.root, m)) : [];
+        if (g.length) {
+            res.modGaps = g;
+            for (const x of g)
+                console.error(`mod ${x.name} is enabled but cannot work now: ${x.reason}. Disable it with: claude plugin uninstall ${x.name}@ai-dev-kit-mods, or restore what it needs.`);
+        }
     }
     console.log(JSON.stringify(res, null, 2));
     const vr = res.verify;

@@ -1,0 +1,26 @@
+{
+  "_note": "What each Claude Code mod needs to do anything. needs.skills must be active in the project, needs.standards means the kit coding standards are installed, needs.marker means a context code is set, needs.file is a project file. ready is a machine-level fact checked before a non-flag mod installs. flag names the existing install flag that owns the mod. auto marks the recommended set.",
+  "mods": {
+    "guard": { "auto": true, "touches": "denies edits to secret files, lockfiles and .git, and destructive shell commands" },
+    "marker-guard": { "auto": true, "needs": { "marker": true }, "touches": "adds one warning line when a reply lacks the context-code marker" },
+    "standards-chain": { "auto": true, "needs": { "standards": true }, "touches": "denies the first edit of a file until its standards chain was read" },
+    "precommit-gate": { "auto": true, "needs": { "skills": ["pre-commit"] }, "touches": "blocks leaked secrets, bad commit messages and --no-verify on git commit and push" },
+    "edit-check": { "auto": true, "needs": { "skills": ["pre-merge-gate"] }, "touches": "runs syntax, lint and standards checks after each edit; shows only problems" },
+    "output-compact": { "auto": true, "needs": { "skills": ["session-budget"] }, "touches": "shortens long shell output before the model reads it; failures survive" },
+    "debug-nudge": { "auto": true, "needs": { "skills": ["debug-protocol"] }, "touches": "one reminder at the first failed build or test and one at the second failed fix" },
+    "eta-nudge": { "auto": true, "needs": { "skills": ["plan-first"] }, "touches": "reminds the agent to state a time estimate when a call is backgrounded" },
+    "state-audit": { "auto": true, "needs": { "skills": ["implicit-state-audit"] }, "touches": "scans edited UI code for hidden-state patterns; shows only findings" },
+    "design-audit-offer": { "needs": { "skills": ["ui-design"] }, "touches": "after two UI edits in a project with a design source, one line offering a UI/UX audit" },
+    "image-fit": { "flag": "imageFit", "needs": { "skills": ["optimize-assets"] }, "touches": "shrinks every image the model reads to the smallest size that keeps its text readable" },
+    "batch": { "flag": "batch", "needs": { "skills": ["session-budget"] }, "touches": "adds one read-only tool that runs up to 25 lookups in a single call" },
+    "feature-usage": { "flag": "usage", "touches": "records which skills load and scripts run, names only, in a local file" },
+    "web-digest": { "flag": "webDigest", "needs": { "skills": ["web-digest"] }, "touches": "answers WebFetch with a short digest (needs Obscura to do anything)" },
+    "web-search": { "flag": "webSearch", "needs": { "skills": ["web-search"] }, "touches": "answers WebSearch with a compact hit list (needs UNIFIED_API_KEY to do anything)" },
+    "prefilter-rank": { "needs": { "skills": ["system1-prefilter"] }, "ready": "laya", "touches": "ranks large Grep and Glob results with the local Laya model" },
+    "aiignore-guard": { "needs": { "file": ".aiignore" }, "touches": "denies reads of paths listed in .aiignore, another role's paths and out-of-scope folders" },
+    "skill-hint": { "needs": { "skills": ["skill-scope"] }, "touches": "attaches one line naming skills that may apply to the typed prompt" },
+    "learnings-inject": { "touches": "adds a skill's learnings.md to the skill result once per session" },
+    "gap-log": { "touches": "logs STANDARDS GAP lines from answers to .claude/standards-gaps.jsonl" },
+    "session-journal": { "touches": "keeps a scrubbed journal of each session outside the project" }
+  }
+}

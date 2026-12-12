@@ -45,6 +45,8 @@ export interface Manifest {
   scopeLog?: ScopeEvent[];
   // Timestamp of the last `report --mark` (run by /wrap-up); the report lists events after it.
   scopeMark?: string;
+  // Claude Code mods the installer put in place (name to scope) and mods the user turned down, so they are not offered again.
+  mods?: { installed?: Record<string, 'user' | 'project'>; declined?: string[] };
 }
 
 function logScope(manifest: Manifest, a: ScopeEvent['a'], n: string[], by: 'auto' | 'manual' | undefined): void {

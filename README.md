@@ -147,6 +147,8 @@ Run as `node <path-to-ai-dev-kit>/skills/meta/install-kit.cli.js <command> [flag
 | `--agent-ready` | Switches on rule UI-BTN-19: a button that deletes, pays or sends carries `data-agent-confirm`, and `code-audit` checks it (`"agentReady": true` in `.claude/code-audit.json`). |
 | `--ai review=code+ollama`, `--ai goldfish=unified`, `--ai tests=ollama+unified`, `--ai image=unified`, `--ai coding=kaggle+unified` | Which outside models may do a job, so Claude spends fewer tokens: `code` is the free hidden-state scan, then `ollama`, `kaggle`, `unified` (tried in that order, Claude last). `none` is an empty list; `--yes` ticks nothing. Written to `.claude/ai-backends.json`. `--reviewer auto\|ollama\|static` still works and maps to the review list. |
 | `--usage on\|off`, `--usage-notify on\|off` | Feature-usage tracking and its one-line notices. `on` also installs and enables the `feature-usage` mod; if that step fails the install prints the two commands to run by hand. |
+| `--mods recommended\|all\|none\|a,b` | Installs Claude Code mods together with the skills they need, so a skill and the mod that enforces it are never left half installed. `recommended` is every mod whose skills, standards or context code are really in this install (`guard`, `precommit-gate`, `edit-check`, `output-compact`, `debug-nudge`, `eta-nudge`, `state-audit`, plus `standards-chain` with the standards and `marker-guard` with a context code); `all` adds every other mod whose needs are met; `none` installs nothing. A named mod pulls in the skills it needs; one that needs standards, a context code or a ready Laya is skipped with the exact fix and nothing is half installed. Needs the `claude` command; Claude Code only. The table of needs is [`install-kit.mods.json`](skills/meta/install-kit.mods.json). Without it the interactive install asks right after the skills are chosen, and a non-interactive install prints which mods pair with what was installed. |
+| `--mods-scope project\|user` | Where the mods from `--mods` are enabled. Default project. |
 | `--batch on\|off` | Installs or removes the `batch` mod at project scope. |
 | `--web-digest on\|off` | Installs or removes the `web-digest` mod at project scope (needs the `web-digest` add-on; Obscura and the free router make it work, anything missing leaves Claude's own fetch in charge). |
 | `--web-search on\|off` | Installs or removes the `web-search` mod at project scope (needs the `web-search` add-on and `UNIFIED_API_KEY`; anything missing leaves Claude's own search in charge). |
@@ -260,7 +262,7 @@ If an editor shows *Error loading webview … Could not register service worker*
 | Slash commands | type them: `/audit`, `/commit-check`, `/pickup`, `/wrap-up`, `/next tsk-note <task>` and more ([full list](#slash-commands)) |
 | A skill on purpose | type `/<skill-name>` (for example `/debug-protocol`) |
 | Optional MCP tools | say `set up MCP servers` |
-| Claude Code mods | say `set up mods` |
+| Claude Code mods | pick them in the install questions, `--mods recommended`, or say `set up mods` |
 | Git hooks for every tool | type `/githooks` |
 
 ## What's in the kit
@@ -572,7 +574,7 @@ Two opt-in add-ons, never installed by default. `narrate` reads Claude's replies
 
 ## Claude Code mods (all twenty)
 
-Mods are small, optional Claude Code plug-ins in [`mods/`](mods/). They run in code, so unlike skills they fire every time. Each one fails open (if it breaks, your work continues), none depends on another, and nothing in the kit needs them. Install them by saying `set up mods`; [`mod-setup`](skills/meta/mod-setup.md) reviews what each one touches first. Claude Code only.
+Mods are small, optional Claude Code plug-ins in [`mods/`](mods/). They run in code, so unlike skills they fire every time. Each one fails open (if it breaks, your work continues), none depends on another, and nothing in the kit needs them. The install offers each mod right after you choose the skill it pairs with (`--mods recommended` does the same without questions), and `node skills/meta/install-kit.cli.js mods --root <project> --mods recommended` adds them to a project that is already installed. A mod whose skill, standards or context code is missing is skipped with the fix, the skill a mod needs stays active instead of being archived, and the installer reports any enabled mod whose skill is later removed. You can still say `set up mods`; [`mod-setup`](skills/meta/mod-setup.md) reviews what each one touches first. Claude Code only.
 
 | Mod | What it does | Kind | Needs or pairs with |
 |---|---|---|---|
