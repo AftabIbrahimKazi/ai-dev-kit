@@ -41,7 +41,7 @@ export const KIT_MODULES: readonly KitModule[] = [
     source: "kit repository mods/ folder",
     parts: [
       "aiignore-guard", "batch", "debug-nudge", "design-audit-offer", "edit-check", "eta-nudge", "feature-usage", "guard",
-      "gap-log", "image-fit", "learnings-inject", "marker-guard", "output-compact", "precommit-gate", "prefilter-rank", "session-journal", "skill-hint", "standards-chain", "state-audit", "web-digest", "web-search",
+      "gap-log", "image-fit", "learnings-inject", "marker-guard", "output-compact", "precommit-gate", "prefilter-rank", "session-journal", "skill-hint", "standards-chain", "state-audit", "style-guard", "ui-cards", "output-vault", "narrate-mod", "web-digest", "web-search",
     ],
   },
   {
@@ -70,7 +70,7 @@ export const KIT_MODULES: readonly KitModule[] = [
     summary: "Opt-in extras: reply personas, read-aloud, project docs, the prefilter, diagrams, a legacy-web scan, a Kaggle GPU executor, a media job planner, 3D simulators and rules proven able to fail.",
     metaDescription: "Opt-in AI Dev Kit extras: reply personas, read-aloud, project docs, the prefilter, diagrams and web lookups. Install only the ones you need.",
     source: "kit repository skills/addons/ and extensions/ folders",
-    parts: ["personality", "narrate", "project-context", "system1-prefilter", "diagram", "figma-code", "modern-web", "kaggle", "invariants", "web-digest", "web-search", "narrate-buttons"],
+    parts: ["personality", "narrate", "blender", "project-context", "system1-prefilter", "diagram", "figma-code", "modern-web", "kaggle", "invariants", "web-digest", "web-search", "narrate-buttons"],
   },
   {
     slug: "libraries",

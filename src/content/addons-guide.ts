@@ -170,6 +170,17 @@ export const ADDONS_GUIDE: ModuleGuide = {
       ],
     },
     {
+      id: "blender",
+      name: "Blender",
+      hl: "group:skills-addons",
+      line: "Build, check, bake and export 3D assets through one warm Blender, in a few lines per reply.",
+      rows: [
+        { label: "Does", text: "A CLI keeps one headless Blender running between calls (about 0.3 s a call instead of 12 s) and keeps the scene. It builds from a JSON spec, previews four angles in one image, audits against a game, web or app budget, bakes materials to one PBR atlas, exports GLB, and runs any Blender Python or add-on operator on request. No MCP, so nothing enters the context until a command runs." },
+        { label: "You", text: "Tick Blender in the installer's add-on list. It asks for Blender's path only when it is not found. Needs Python 3." },
+        { label: "AI", text: "Writes a short spec instead of a full bpy script. Measured on Haiku, a treasure chest asset, 3 runs per arm: 2,523 output tokens against 3,969 (-36%), all six passed the same game budget, and the audit caught a base off the origin plane in two of the spec runs." },
+      ],
+    },
+    {
       id: "web-digest",
       name: "Web digest",
       hl: "group:skills-addons",
@@ -198,6 +209,7 @@ export const ADDONS_GUIDE: ModuleGuide = {
     { situation: "The project comes with requirements, brand and Figma notes", item: "project-context", hl: "name:project-context" },
     { situation: "You want fewer file reads before work starts", item: "system1-prefilter", hl: "name:system1-prefilter" },
     { situation: "You want an architecture or structure diagram for a README", item: "diagram", hl: "group:skills-addons" },
+    { situation: "You want a 3D asset built, checked and exported", item: "blender", hl: "group:skills-addons" },
     { situation: "You want a quick answer about a web page or a search", item: "web-digest", hl: "group:skills-addons" },
   ],
 };
