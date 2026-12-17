@@ -1,0 +1,8 @@
+{
+  "name": "style-guard",
+  "version": "0.1.0",
+  "description": "Makes three written rules mechanical. (1) While the comment-style skill's level is none, denies an Edit or Write that adds code comments (AI-11), letting through tool directives such as ts-expect-error and eslint-disable, and never judging comments already in the file. (2) Adds one reminder line to the prompt at the first prompt, after a compaction and every 8th prompt: file mentions are markdown links with the short name as text (AI-17), no code comments, and, when the project has a Playwright config, UI testing uses Playwright rather than computer use or a browser pane (QA-E2E-06). Config in .claude/style-guard.json: comments off, reminder off, every N. Deliberate deny; fails open on its own errors. Reads no env.",
+  "author": {
+    "name": "Aftab Ibrahim Kazi"
+  }
+}

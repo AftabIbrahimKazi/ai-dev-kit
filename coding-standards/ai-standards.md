@@ -239,7 +239,7 @@ Fan-out reading (searching many files, per-item checks across a list, bulk class
 
 ## RULE AI-17 — File references are clickable links
 
-Where the tool renders links (IDE panels such as the VS Code extension), write every file or location a response mentions as a markdown link with a root-relative path, for example `[ai-standards.md:220](coding-standards/ai-standards.md#L220)`, never as a bare or inline-code path. A bare path stays correct in code blocks, shell commands, output quoted from a script, and tools that show plain text.
+Where the tool renders links (IDE panels such as the VS Code extension), write every file or location a response mentions as a markdown link with a root-relative path, for example `[ai-standards.md:220](coding-standards/ai-standards.md#L220)`, never as a bare or inline-code path. The link text is the short name (file name plus line), not the full path; the full path goes only in the link target. Backticks or plain text around a path render grey and are not clickable, so they are a violation in prose, tables and lists. A bare path stays correct in code blocks, shell commands, output quoted from a script, and tools that show plain text.
 
 ---
 

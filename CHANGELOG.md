@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-17 (style-guard)
+
+- Added: the `style-guard` mod makes three rules that models kept ignoring mechanical. While `comment-style` is `none` it denies an Edit or Write that adds code comments (RULE AI-11), letting through tool directives (`@ts-expect-error`, `eslint-disable`, `prettier-ignore`) and never judging comments already in the file. It also adds one reminder line at the first prompt, after a compaction and every 8th prompt: file mentions are markdown links, no code comments, and, only when the project has a Playwright config, UI testing uses Playwright. Config in `.claude/style-guard.json` (`comments: off`, `reminder: off`, `every: N`).
+- Added: RULE QA-E2E-06 in `e2e-testing.md`: Playwright is the default for UI and browser testing; computer use, Claude desktop, the built-in browser pane and the Chrome extension are used only when the user names them, and a missing Playwright install is reported, not worked around.
+- Fixed: RULE AI-17 now says the link text is the short name and the full path belongs only in the link target, and that backticks or plain text around a path are a violation (they render grey and are not clickable).
+
 ## 2026-12-12 (ask before agents)
 
 - Changed: `agent-usage` now makes Claude ask before every Agent call, in every mode, unless the user asked for that agent by name. The question names the task, the exception or case, why inline work and the free routes (`test-run`, `web-digest`, `web-search`, `system1-prefilter`) cannot do it, and the agent type and node count. A general go-ahead is not approval of an agent, and an answer covers only the agents it names.

@@ -4,6 +4,7 @@
     "guard": { "auto": true, "touches": "denies edits to secret files, lockfiles and .git, and destructive shell commands" },
     "marker-guard": { "auto": true, "needs": { "marker": true }, "touches": "adds one warning line when a reply lacks the context-code marker" },
     "standards-chain": { "auto": true, "needs": { "standards": true }, "touches": "denies the first edit of a file until its standards chain was read" },
+    "style-guard": { "auto": true, "needs": { "skills": ["comment-style"] }, "touches": "denies edits that add code comments while comment-style is none; one short reminder for links, comments and Playwright" },
     "precommit-gate": { "auto": true, "needs": { "skills": ["pre-commit"] }, "touches": "blocks leaked secrets, bad commit messages and --no-verify on git commit and push" },
     "edit-check": { "auto": true, "needs": { "skills": ["pre-merge-gate"] }, "touches": "runs syntax, lint and standards checks after each edit; shows only problems" },
     "output-compact": { "auto": true, "needs": { "skills": ["session-budget"] }, "touches": "shortens long shell output before the model reads it; failures survive" },

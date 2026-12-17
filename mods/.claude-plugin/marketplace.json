@@ -36,6 +36,11 @@
       "description": "Denies the first Edit or Write of a file until its coding-standards chain (index, discipline file, role partial, framework file) has been read, and again after a compaction. Does nothing without a coding-standards/ folder."
     },
     {
+      "name": "style-guard",
+      "source": "./style-guard",
+      "description": "Makes three written rules mechanical: denies an Edit or Write that adds code comments while comment-style is none, and adds one short reminder (file mentions as markdown links, no comments, Playwright for UI tests when the project has a Playwright config) at the first prompt, after a compaction and every 8th prompt. Config in .claude/style-guard.json."
+    },
+    {
       "name": "output-compact",
       "source": "./output-compact",
       "description": "Runs the session-budget skill's compact.js on every Bash/PowerShell result before the model reads it: drops noise, keeps every failure line, no-ops below its own savings floor or when the engine is missing."

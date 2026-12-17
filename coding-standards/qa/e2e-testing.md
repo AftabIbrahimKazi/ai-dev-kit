@@ -79,6 +79,12 @@ as leftover debug artifacts (`branch-gates.md` RULE QA-GATE-01).
 
 ---
 
+## RULE QA-E2E-06 — Playwright is the default for UI and browser testing
+
+Claude drives UI and browser checks with Playwright (`/e2e`, or the project's own test scripts) without being told. Computer use, Claude desktop, the built-in browser pane and the Chrome extension are used only when the user names them for the task. If Playwright is not installed, say so and ask to install it; do not fall back to those tools silently.
+
+---
+
 ## RULE QA-E2E-05 — Ephemeral run output is never committed
 
 Playwright's own run artifacts — `test-results/`, traces, run-scoped

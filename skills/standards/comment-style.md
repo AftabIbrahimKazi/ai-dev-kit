@@ -15,6 +15,8 @@ Apply `learnings.md` if the `learnings-inject` mod supplied it (never search). A
 
 Read the line above before writing any code; it is the only setting. `install-kit` writes it at install; the user changes it later by stating so in-session ("set comment style to terse") — the AI edits that line and confirms in one sentence. Never change it on inference.
 
+The optional `style-guard` mod enforces level `none` mechanically: it denies an edit that adds comments, because a written rule alone is not reliably followed.
+
 ## The three levels
 
 | Level | Rule |
