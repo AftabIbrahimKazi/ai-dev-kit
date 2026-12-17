@@ -1,0 +1,8 @@
+{
+  "name": "narrate-mod",
+  "version": "0.1.0",
+  "description": "Reads each finished reply aloud by running the narrate add-on's speak.js at turn end, with a compact control tray above the prompt (play, pause, stop, speed, pitch, volume, voice). Sends nothing to the model. Runs only that script.",
+  "author": {
+    "name": "Aftab Ibrahim Kazi"
+  }
+}

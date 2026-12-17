@@ -1,0 +1,14 @@
+{
+  "name": "crate",
+  "materials": {
+    "wood": { "color": [0.45, 0.28, 0.12], "roughness": 0.7 },
+    "metal": { "color": [0.6, 0.62, 0.65], "roughness": 0.35, "metallic": 1 }
+  },
+  "objects": [
+    { "name": "body", "type": "cube", "size": [1, 1, 1], "loc": [0, 0, 0.5], "material": "wood", "modifiers": [{ "type": "bevel", "width": 0.04, "segments": 2 }] },
+    { "name": "band", "type": "cube", "size": [1.04, 0.12, 1.04], "loc": [0, 0, 0.5], "material": "metal" },
+    { "name": "ball", "type": "sphere", "size": [0.3, 0.3, 0.3], "loc": [1.1, 0.3, 0.15], "material": "metal", "smooth": true }
+  ],
+  "lights": [{ "type": "sun", "energy": 3, "rot": [50, 0, 35] }],
+  "camera": { "loc": [3.2, -3.2, 2.2], "target": [0.3, 0, 0.5] }
+}

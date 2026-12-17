@@ -1,5 +1,13 @@
 # Changelog
 
+## 2026-12-17 (ui-cards, output-vault, narrate-mod, blender)
+
+- Added: the `ui-cards` mod draws charts, a what-if card and table views from short fenced blocks, a pass/fail strip under test output, and adds a short format hint. Measured on Haiku, all answers correct: 142 output tokens per answer with the hint against 177 without.
+- Added: the `output-vault` mod keeps long shell output in `~/.ai-dev-kit/vault` (3-day prune) and gives the model a digest; lines your prompt names come back once.
+- Added: the `narrate-mod` mod speaks each reply at turn end through the `narrate` add-on's `speak.js`, with a control tray above the prompt; no tokens.
+- Added: the `blender` add-on, a CLI that keeps one headless Blender warm (about 0.3 s a call) with spec builds, budget audits, baking and GLB export.
+- Changed: the installer's add-on list offers `blender` and asks for Blender's path only when it is not found; the three mods appear in the mod question with their needs.
+
 ## 2026-12-17 (style-guard)
 
 - Added: the `style-guard` mod makes three rules that models kept ignoring mechanical. While `comment-style` is `none` it denies an Edit or Write that adds code comments (RULE AI-11), letting through tool directives (`@ts-expect-error`, `eslint-disable`, `prettier-ignore`) and never judging comments already in the file. It also adds one reminder line at the first prompt, after a compaction and every 8th prompt: file mentions are markdown links, no code comments, and, only when the project has a Playwright config, UI testing uses Playwright. Config in `.claude/style-guard.json` (`comments: off`, `reminder: off`, `every: N`).

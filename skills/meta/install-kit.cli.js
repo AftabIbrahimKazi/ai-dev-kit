@@ -2517,7 +2517,7 @@ const OPT_GROUPS = [
         ] },
     { key: 'git', title: 'Git and workflow helpers', hint: 'version bump, untrack, conflict resolver, role sessions', items: plainItems(['version-bump', 'untrack', 'resolve-conflicts', 'role-session']) },
     { key: 'memory', title: 'Memory', hint: 'memory bank, gardener, skill ablation', items: plainItems(['memory-bank', 'memory-gardener', 'skill-ablation']) },
-    { key: 'addons', title: 'Add-ons', hint: 'diagram, figma, narrate, personality, web search ...', items: plainItems(['diagram', 'figma-code', 'invariants', 'narrate', 'personality', 'project-context', 'system1-prefilter', 'web-digest', 'web-search']) },
+    { key: 'addons', title: 'Add-ons', hint: 'blender, diagram, figma, narrate, personality, web search ...', items: plainItems(['blender', 'diagram', 'figma-code', 'invariants', 'narrate', 'personality', 'project-context', 'system1-prefilter', 'web-digest', 'web-search']) },
     { key: 'mcp', title: 'MCP and cloud', hint: 'MCP manager, Kaggle GPU', items: plainItems(['mcp-manager', 'kaggle']) },
     { key: 'models', title: 'Model guidance', hint: 'Claude, OpenCode, Claude Code hooks', items: [
             { value: 'claude', title: 'Claude -- fleet routing plus Fable 5.1, Opus 5.5, Sonnet 5.5, Haiku 5.5', skills: ['claude-all-models', 'fable-5-1', 'opus-5-5', 'sonnet-5-5', 'haiku-5-5'] },
@@ -2592,6 +2592,15 @@ async function askOptional(args) {
     args.skills = [...skills];
     optInChosen = chosen;
 }
+const BLENDER_PLACES = ['C:/Program Files/Blender Foundation', '/Applications/Blender.app/Contents/MacOS/Blender', '/usr/bin/blender', '/snap/bin/blender'];
+// The blender add-on needs the Blender program; one question only when it is not in a usual place and BLENDER_EXE is unset.
+async function askBlender() {
+    if (envHas('BLENDER_EXE') || BLENDER_PLACES.some((p) => fs.existsSync(p)))
+        return;
+    const exe = (await askText('Path to the Blender program (written to ~/.ai-dev-kit/.env as BLENDER_EXE; Enter skips, install Blender from blender.org first)', '')).trim();
+    if (exe)
+        console.log(dim('wrote BLENDER_EXE to ' + writeEnvKey('BLENDER_EXE', exe)));
+}
 // What an opted-in item still needs to know, asked only for ticked items. Plain defaults cover everything else.
 async function askOptionalDetails(args) {
     const chosen = optInChosen;
@@ -2653,6 +2662,8 @@ async function askOptionalDetails(args) {
         if (base)
             console.log(dim('wrote UNIFIED_API_BASE to ' + writeEnvKey('UNIFIED_API_BASE', base)));
     }
+    if (args.skills.some((n) => parseSkillToken(n).name === 'blender') && !autoYes)
+        await askBlender();
     await askE2eDriver(args, args.skills.some((n) => parseSkillToken(n).name === 'e2e-scaffold') || !!(0, skill_scope_move_1.readManifest)(args.root).skills['e2e-scaffold']);
     if (chosen.has('x:external') || skillsFromFlag)
         await askExternals(args);

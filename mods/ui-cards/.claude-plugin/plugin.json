@@ -1,0 +1,8 @@
+{
+  "name": "ui-cards",
+  "version": "0.1.0",
+  "description": "Draws charts, a what-if sim card and table-to-chart views from short fenced blocks in the reply, plus a pass/fail strip and bar chart under long test and build output, and adds a short format hint to the system prompt. Runs no process and reads no env.",
+  "author": {
+    "name": "Aftab Ibrahim Kazi"
+  }
+}

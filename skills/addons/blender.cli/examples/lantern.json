@@ -1,0 +1,24 @@
+{
+  "name": "beach_lantern",
+  "target": "game",
+  "finish": true,
+  "materials": {
+    "iron": { "color": [0.12, 0.12, 0.13], "roughness": 0.55, "metallic": 0.9 },
+    "glass": { "color": [0.75, 0.9, 1.0], "roughness": 0.1, "alpha": 0.3 },
+    "flame": { "color": [1.0, 0.55, 0.12], "emission": [1.0, 0.5, 0.1], "emission_strength": 8 },
+    "wood": { "color": [0.42, 0.26, 0.12], "roughness": 0.8 }
+  },
+  "objects": [
+    { "name": "plate", "type": "cylinder", "segments": 16, "size": [0.3, 0.3, 0.05], "loc": [0, 0, 0.025], "material": "wood", "modifiers": [{ "type": "bevel", "width": 0.008, "segments": 1 }] },
+    { "name": "post_a", "type": "cylinder", "segments": 8, "size": [0.022, 0.022, 0.4], "loc": [0.11, 0.11, 0.25], "material": "iron" },
+    { "name": "post_b", "type": "cylinder", "segments": 8, "size": [0.022, 0.022, 0.4], "loc": [-0.11, 0.11, 0.25], "material": "iron" },
+    { "name": "post_c", "type": "cylinder", "segments": 8, "size": [0.022, 0.022, 0.4], "loc": [0.11, -0.11, 0.25], "material": "iron" },
+    { "name": "post_d", "type": "cylinder", "segments": 8, "size": [0.022, 0.022, 0.4], "loc": [-0.11, -0.11, 0.25], "material": "iron" },
+    { "name": "glass", "type": "cylinder", "segments": 16, "size": [0.2, 0.2, 0.36], "loc": [0, 0, 0.23], "material": "glass" },
+    { "name": "flame", "type": "sphere", "segments": 10, "size": [0.07, 0.07, 0.13], "loc": [0, 0, 0.17], "material": "flame", "smooth": true },
+    { "name": "roof", "type": "cone", "segments": 16, "size": [0.34, 0.34, 0.12], "loc": [0, 0, 0.51], "material": "iron", "modifiers": [{ "type": "bevel", "width": 0.006, "segments": 1 }] },
+    { "name": "ring", "type": "torus", "segments": 12, "size": [0.1, 0.1, 0.03], "loc": [0, 0, 0.59], "material": "iron" }
+  ],
+  "lights": [{ "type": "sun", "energy": 3, "rot": [50, 0, 35] }],
+  "camera": { "loc": [1.25, -1.25, 0.95], "target": [0, 0, 0.3], "lens": 50 }
+}

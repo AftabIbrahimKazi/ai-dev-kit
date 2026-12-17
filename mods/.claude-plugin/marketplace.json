@@ -114,6 +114,21 @@
       "name": "web-search",
       "source": "./web-search",
       "description": "Answers a WebSearch call with a compact hit list: the web-search skill script sends the query to the free router's /v1/search and trims title, url and a short snippet per hit in code (no model). Any failure, no router key or an extended search lets Claude's own WebSearch run unchanged. Needs the web-search skill and UNIFIED_API_KEY; does nothing without them."
+    },
+    {
+      "name": "ui-cards",
+      "source": "./ui-cards",
+      "description": "Draws charts, a what-if sim card and table-to-chart views from short fenced blocks in a reply, and a pass/fail strip with a bar chart under long test and build output. Adds one short format hint to the system prompt (about 20% fewer output tokens in the kit's measurement). Runs no process, reads no env."
+    },
+    {
+      "name": "output-vault",
+      "source": "./output-vault",
+      "description": "Keeps long Bash and PowerShell output on disk in ~/.ai-dev-kit/vault (pruned after 3 days) and gives the model a short digest. When your next prompt names lines of that output, only those lines are added back. Reads env: USERPROFILE, HOME."
+    },
+    {
+      "name": "narrate-mod",
+      "source": "./narrate-mod",
+      "description": "Reads each finished reply aloud by running the narrate add-on's speak.js at turn end, with a compact control tray above the prompt. Sends nothing to the model. Needs the narrate add-on installed; does nothing without it."
     }
   ]
 }
