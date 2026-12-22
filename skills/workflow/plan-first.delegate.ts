@@ -13,7 +13,7 @@ import path = require('node:path');
 
 const { spawnSync } = childProcess;
 
-export const MODELS: Record<string, string> = { haiku: 'claude-haiku-5-5', sonnet: 'claude-sonnet-5-5', opus: 'claude-opus-5-5' };
+export const MODELS: Record<string, string> = { haiku: 'claude-haiku-5-5', sonnet: 'claude-sonnet-5-6', opus: 'claude-opus-5-6' };
 const TOOLS = 'Bash,Read,Edit,Write,Glob,Grep';
 // The plan header says "do not commit"; these make it a rule the CLI enforces, not a request.
 const DENIED = ['Bash(git commit:*)', 'Bash(git push:*)'];

@@ -28,7 +28,7 @@ console.log(JSON.stringify({ result: 'did it. model=' + args[args.indexOf('--mod
 const plan = (d, text = 'step 1: do it\n') => { const p = path.join(d, 'plan.md'); fs.writeFileSync(p, text); return p; };
 
 t('tiers map to the current model ids', () => {
-  assert.deepStrictEqual(MODELS, { haiku: 'claude-haiku-5-5', sonnet: 'claude-sonnet-5-5', opus: 'claude-opus-5-5' });
+  assert.deepStrictEqual(MODELS, { haiku: 'claude-haiku-5-5', sonnet: 'claude-sonnet-5-6', opus: 'claude-opus-5-6' });
 });
 t('dry run shows the exact command and runs nothing', () => {
   const d = repo(); const cli = fakeCli(d);
@@ -50,10 +50,10 @@ t('a run reports cost, tokens, new changed files and the executor report; plan g
   fs.writeFileSync(path.join(d, 'a.txt'), 'edited before the run\n'); // already dirty: must not count as the executor's work
   const r = run({ planFile: plan(d, '12345'), tier: 'sonnet', cwd: d, cliPath: fakeCli(d), home });
   assert.strictEqual(r.code, 0, r.text);
-  assert.ok(r.text.includes('sonnet (claude-sonnet-5-5, effort low) exit 0'), r.text);
+  assert.ok(r.text.includes('sonnet (claude-sonnet-5-6, effort low) exit 0'), r.text);
   assert.ok(r.text.includes('cost $0.0052') && r.text.includes('out 1,796') && r.text.includes('cache r 144,739'), r.text);
   assert.ok(r.text.includes('changed: out.txt (1 file(s) changed by this run)') && !r.text.includes('a.txt'), r.text);
-  assert.ok(r.text.includes('model=claude-sonnet-5-5 effort=low planBytes=5'), r.text);
+  assert.ok(r.text.includes('model=claude-sonnet-5-6 effort=low planBytes=5'), r.text);
   assert.ok(r.text.includes('not proof'));
 });
 t('a file that was already dirty and is edited again by the executor is reported', () => {

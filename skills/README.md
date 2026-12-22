@@ -13,9 +13,9 @@ Portable, self-improving skills for AI coding agents — Claude Code natively, o
 ### models/claude/ — the Claude lineup
 | Skill | Purpose |
 |---|---|
-| [fable-5-1](models/claude/fable-5-1.md) | Fable 5.1 protocol — when its price pays off, preserved-thinking rules, progress updates, autonomy/scope prompts |
-| [opus-5-5](models/claude/opus-5-5.md) | Opus 5.5 — current flagship; always-on thinking, `medium` default effort, forced-tool-use ban |
-| [sonnet-5-5](models/claude/sonnet-5-5.md) | Sonnet 5.5 — recalibrated effort, `between_tools` thinking-off, low-effort verification prompt |
+| [fable-5-2](models/claude/fable-5-2.md) | Fable 5.2 protocol — when its price pays off, preserved-thinking rules, progress updates, autonomy/scope prompts |
+| [opus-5-6](models/claude/opus-5-6.md) | Opus 5.6 — current flagship; always-on thinking, `medium` default effort, forced-tool-use ban |
+| [sonnet-5-6](models/claude/sonnet-5-6.md) | Sonnet 5.6 — thinking always on, `medium` default effort, schema failure stop reason |
 | [haiku-5-5](models/claude/haiku-5-5.md) | Haiku 5.5 — first Haiku with adaptive thinking and effort, 1M context, fan-out/routing, breaking changes vs 4.5 |
 | [claude-all-models](models/claude/claude-all-models.md) | Fleet routing — right model per task, escalation rules, cost discipline |
 | [hooks-enforcement](models/claude/hooks-enforcement.md) | Optional Claude Code hooks assisting AI-01–AI-03 mechanically — Claude Code only |

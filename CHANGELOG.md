@@ -1,5 +1,11 @@
 # Changelog
 
+## 2026-12-22 (model guides for 5.6 and Fable 5.2)
+
+- Added: `opus-5-6`, `sonnet-5-6` and `fable-5-2` model guides.
+- Changed: `claude-all-models`, the installer list, the model triggers and the delegated-plan executor IDs use the new models.
+- Removed: `opus-5-5`, `sonnet-5-5` and `fable-5-1`; `update` offers to migrate them.
+
 ## 2026-12-17 (ui-cards, output-vault, narrate-mod, blender)
 
 - Added: the `ui-cards` mod draws charts, a what-if card and table views from short fenced blocks, a pass/fail strip under test output, and adds a short format hint. Measured on Haiku, all answers correct: 142 output tokens per answer with the hint against 177 without.

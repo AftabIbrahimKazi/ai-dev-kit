@@ -51,7 +51,7 @@ Every question in this skill defaults to the `AskUserQuestion` tool, not a typed
 - **Memory**: `memory-bank`, `memory-gardener`, `skill-ablation`.
 - **Add-ons**: `diagram`, `figma-code`, `invariants`, `narrate`, `personality`, `project-context`, `system1-prefilter`, `web-digest`, `web-search`, each with its own Setup section.
 - **MCP and cloud**: `mcp-manager` (then the server pick), `kaggle`.
-- **Model guidance**: Claude (`claude-all-models`, `fable-5-1`, `opus-5-5`, `sonnet-5-5`, `haiku-5-5`), OpenCode (`opencode-all-models`), Claude Code hooks (`hooks-enforcement`).
+- **Model guidance**: Claude (`claude-all-models`, `fable-5-2`, `opus-5-6`, `sonnet-5-6`, `haiku-5-5`), OpenCode (`opencode-all-models`), Claude Code hooks (`hooks-enforcement`).
 - **Offload work to other models**: hidden-state review, goldfish plan review, test digests, image generation, coding from a plan. Each ticked item adds its skill and asks its backend question (Ollama, Kaggle, Unified API).
 - **Tracking and outside tools**: feature-usage tracking (`--usage on`), outside tools fetched once for the machine (`--external <id>`).
 - **Kit authoring**: `skill-writer`, `mod-writer`, `command-writer`, `cli-writer`, `misfire-log`, `mod-setup`.

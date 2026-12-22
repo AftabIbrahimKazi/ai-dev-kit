@@ -227,9 +227,9 @@ ${body}
 function openFile(file) {
     if (process.env.AI_DEV_KIT_NO_OPEN)
         return; // tests and headless runs
-    const [cmd, args] = process.platform === 'win32' ? ['cmd', ['/c', 'start', '""', file]] : process.platform === 'darwin' ? ['open', [file]] : ['xdg-open', [file]];
+    const [cmd, args] = process.platform === 'win32' ? ['explorer', [file]] : process.platform === 'darwin' ? ['open', [file]] : ['xdg-open', [file]];
     try {
-        (0, node_child_process_1.spawn)(cmd, args, { detached: true, stdio: 'ignore', windowsVerbatimArguments: process.platform === 'win32' }).unref();
+        (0, node_child_process_1.spawn)(cmd, args, { detached: true, stdio: 'ignore' }).unref();
     }
     catch { /* the link still works */ }
 }

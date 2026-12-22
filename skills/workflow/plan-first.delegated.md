@@ -4,7 +4,7 @@ Read only in plan mode or for a big, repetitive task with defined rules.
 
 Applies only when the session is in plan mode, or the user asks for a plan on a big or repetitive task with defined rules. Do not use it for small fixes or ordinary `plan-first` runs: execute those directly.
 
-**1. Pick the tiers.** The thinking model is the active model (read its name from the system prompt). Pecking order: Fable 5.1 > Opus 5.5 > Sonnet 5.5 > Haiku 5.5. The executor is the next tier down. Go two tiers down only if every step is atomic and has a concrete check. If the active model is Haiku, not a Claude model, or unknown, do not delegate: execute directly.
+**1. Pick the tiers.** The thinking model is the active model (read its name from the system prompt). Pecking order: Fable 5.2 > Opus 5.6 > Sonnet 5.6 > Haiku 5.5. The executor is the next tier down. Go two tiers down only if every step is atomic and has a concrete check. If the active model is Haiku, not a Claude model, or unknown, do not delegate: execute directly.
 
 **2. Delegate only if the plan has 5 or more steps, or the executor must write a lot of code or text.** Otherwise execute directly. Each executor run has a fixed startup cost (about 140K cached tokens), so small plans lose the saving.
 

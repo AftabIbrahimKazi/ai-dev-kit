@@ -277,7 +277,7 @@ Full catalog: [skills/README.md](skills/README.md)
 
 | Category | Covers | Representative skills |
 |---|---|---|
-| `models/claude/` | Protocols tuned to each Claude model's actual behavior | `fable-5-1`, `opus-5-5`, `sonnet-5-5`, `haiku-5-5` (current) plus `claude-all-models` (fleet routing), `hooks-enforcement` (opt-in Claude Code hooks) |
+| `models/claude/` | Protocols tuned to each Claude model's actual behavior | `fable-5-2`, `opus-5-6`, `sonnet-5-6`, `haiku-5-5` (current) plus `claude-all-models` (fleet routing), `hooks-enforcement` (opt-in Claude Code hooks) |
 | `models/opencode/` | Open-weight fleet driven through OpenCode | `opencode-all-models` (routing), GLM, DeepSeek, Kimi, Qwen3-Coder, MiniMax, Devstral, MiMo, gpt-oss, `local-small-models` (≤32B self-hosted) |
 | `workflow/` | Session/process discipline, model-independent | `intent-capture` → `plan-first` → `interpretation-checkpoint` → `pre-merge-gate` / `pre-commit` pipeline; plus `handover`, `debug-protocol`, `session-budget`, `perf-audit`, `role-session` (parallel sessions), `e2e-scaffold`, `resolve-conflicts`, `responsive-check`, `optimize-assets`, `version-bump` |
 | `standards/` | Loads and enforces the coding-standards chain; audits a whole project against the script-checkable rules; sets comment volume | `coding-standards`, `code-audit`, `security-audit`, `ui-design`, `ux-theory`, `comment-style` (none / terse / descriptive — token-saving, asked at install) |
@@ -316,9 +316,9 @@ Every skill in the kit, by category, with what it is for. Click a category to op
 
 | Skill | Purpose |
 |---|---|
-| [fable-5-1](skills/models/claude/fable-5-1.md) | Fable 5.1 protocol — when its price pays off, preserved-thinking rules, progress updates, autonomy/scope prompts |
-| [opus-5-5](skills/models/claude/opus-5-5.md) | Opus 5.5 — current flagship; always-on thinking, `medium` default effort, forced-tool-use ban |
-| [sonnet-5-5](skills/models/claude/sonnet-5-5.md) | Sonnet 5.5 — recalibrated effort, `between_tools` thinking-off, low-effort verification prompt |
+| [fable-5-2](skills/models/claude/fable-5-2.md) | Fable 5.2 protocol — when its price pays off, preserved-thinking rules, progress updates, autonomy/scope prompts |
+| [opus-5-6](skills/models/claude/opus-5-6.md) | Opus 5.6 — current flagship; always-on thinking, `medium` default effort, forced-tool-use ban |
+| [sonnet-5-6](skills/models/claude/sonnet-5-6.md) | Sonnet 5.6 — recalibrated effort, thinking always on, `medium` default effort, schema failure stop reason |
 | [haiku-5-5](skills/models/claude/haiku-5-5.md) | Haiku 5.5 — first Haiku with adaptive thinking and effort, 1M context, fan-out/routing, breaking changes vs 4.5 |
 | [claude-all-models](skills/models/claude/claude-all-models.md) | Fleet routing — right model per task, escalation rules, cost discipline |
 | [hooks-enforcement](skills/models/claude/hooks-enforcement.md) | Optional Claude Code hooks assisting AI-01–AI-03 mechanically — Claude Code only |
@@ -534,7 +534,7 @@ Slash commands are shortcuts **you** type; the agent never runs them on its own.
 | Setup and authoring | `/install-kit`, `/mod-setup`, `/mod-writer`, `/command-writer`, `/cli-writer`, `/skill-scope`, `/skill-writer` | installing the kit or mods, writing a skill or mod |
 | Add-ons | `/project-context`, `/narrate`, `/personality`, `/diagram`, `/figma`, `/audit modern`, `/kaggle` | setting up that add-on |
 | Stack and tools | `/shopify-toolkit-install`, `/mcp-manager`, `/system1-prefilter`, `/strata-css`, `/triforge` | working in that stack or setting up that tool |
-| Claude models | `/claude-all-models`, `/fable-5-1`, `/opus-5-5`, `/sonnet-5-5`, `/haiku-5-5`, `/hooks-enforcement` | choosing or prompting a Claude model |
+| Claude models | `/claude-all-models`, `/fable-5-2`, `/opus-5-6`, `/sonnet-5-6`, `/haiku-5-5`, `/hooks-enforcement` | choosing or prompting a Claude model |
 | OpenCode models | `/opencode-all-models` (holds all the per-model protocols) | choosing or prompting an open-weight model |
 
 **Claude Code built-ins** (not part of the kit): `/help`, `/clear`, `/compact`, `/context`, `/model`, `/mcp`, `/plugin`, `/resume`, `/config`, and bundled skills such as `/code-review`, `/simplify`, `/security-review`, `/init`, `/loop` and `/schedule`. `/help` lists what your version has.

@@ -46,9 +46,9 @@ Each fires on a task-agnostic event or is the mechanism doing the classifying it
 | `triforge` | `@triforge/*` dependency |
 | `shopify-toolkit-install` + its pulled-in Shopify skills | Shopify theme structure (`shopify.theme.toml`, `sections/`, `snippets/`), `.shopifycli` |
 | `memory-bank` | existing `memory-bank/` folder, or explicit user choice at install |
-| `fable-5-1` / `opus-5-5` / `sonnet-5-5` / `haiku-5-5` / `claude-all-models` | which model(s) the project states it's driven by (session-protocol file, or asked at install if not file-observable) |
+| `fable-5-2` / `opus-5-6` / `sonnet-5-6` / `haiku-5-5` / `claude-all-models` | which model(s) the project states it's driven by (session-protocol file, or asked at install if not file-observable) |
 | `models/opencode/*` (all) | presence of OpenCode config/usage, or asked at install |
-| *Exclusivity rule* | A project detected as **OpenCode-only** (`.opencode/`/`opencode.json` present, no `.claude/` or `CLAUDE.md`, user confirms) is a negative signal for the Claude model lineup — do not pin `fable-5-1`/`opus-5-5`/`sonnet-5-5`/`haiku-5-5`/`claude-all-models`/`hooks-enforcement`/`mod-writer`/`mod-setup` unless the user explicitly asks. Mirror: a Claude Code-only project does not pin `models/opencode/*`. A project using both pins both lineups. |
+| *Exclusivity rule* | A project detected as **OpenCode-only** (`.opencode/`/`opencode.json` present, no `.claude/` or `CLAUDE.md`, user confirms) is a negative signal for the Claude model lineup — do not pin `fable-5-2`/`opus-5-6`/`sonnet-5-6`/`haiku-5-5`/`claude-all-models`/`hooks-enforcement`/`mod-writer`/`mod-setup` unless the user explicitly asks. Mirror: a Claude Code-only project does not pin `models/opencode/*`. A project using both pins both lineups. |
 | `hooks-enforcement` | `.claude/settings.json` hooks already present, or asked at install |
 
 Re-scan trigger: only if the project's actual stack changes — never per-task or per-session.

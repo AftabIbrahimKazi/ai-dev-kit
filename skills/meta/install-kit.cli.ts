@@ -2201,7 +2201,7 @@ const OPT_GROUPS: OptGroup[] = [
   { key: 'addons', title: 'Add-ons', hint: 'blender, diagram, figma, narrate, personality, web search ...', items: plainItems(['blender', 'diagram', 'figma-code', 'invariants', 'narrate', 'personality', 'project-context', 'system1-prefilter', 'web-digest', 'web-search']) },
   { key: 'mcp', title: 'MCP and cloud', hint: 'MCP manager, Kaggle GPU', items: plainItems(['mcp-manager', 'kaggle']) },
   { key: 'models', title: 'Model guidance', hint: 'Claude, OpenCode, Claude Code hooks', items: [
-    { value: 'claude', title: 'Claude -- fleet routing plus Fable 5.1, Opus 5.5, Sonnet 5.5, Haiku 5.5', skills: ['claude-all-models', 'fable-5-1', 'opus-5-5', 'sonnet-5-5', 'haiku-5-5'] },
+    { value: 'claude', title: 'Claude -- fleet routing plus Fable 5.2, Opus 5.6, Sonnet 5.6, Haiku 5.5', skills: ['claude-all-models', 'fable-5-2', 'opus-5-6', 'sonnet-5-6', 'haiku-5-5'] },
     { value: 'opencode', title: 'OpenCode -- open-weight fleet routing', skills: ['opencode-all-models'] },
     { value: 'hooks', title: 'Claude Code hooks -- optional mechanical enforcement', skills: ['hooks-enforcement'] },
   ] },
