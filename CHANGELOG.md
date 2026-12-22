@@ -5,7 +5,7 @@
 - Fixed: `update` with no `--all` or `--skills` refreshes every installed skill, and no longer errors on renamed skills.
 - Changed: RULE 17 adds an XXX-Large zone from 1920px; XXL now ends at 1919.98px.
 - Changed: RULE 17 is strict and checked in style blocks, Liquid, `media=` and `matchMedia()`, not only CSS files.
-- Added: the `log-db` add-on stores long command output in SQLite and captures it automatically.
+- Added: the `log-db` add-on stores long command output in SQLite; a session-start line says which commands to run through it.
 - Added: `antigravity` as an install target (`.agents/skills`, `AGENTS.md`, `.agents/hooks.json`).
 - Added: the kit's commands install for Codex and Antigravity as skills (`$name` in Codex, `/name` in Antigravity).
 - Added: a session-start line naming the configured backends (Claude Code and Antigravity).
