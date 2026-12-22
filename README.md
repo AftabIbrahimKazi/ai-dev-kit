@@ -160,7 +160,7 @@ Run as `node <path-to-ai-dev-kit>/skills/meta/install-kit.cli.js <command> [flag
 | `--keep-active` | Keep every installed skill loaded. By default `install` archives the freshly installed per-session skills, since the first task is not known yet; `/next tsk-start <task>`, `/role` or `/archive restore <name>` brings one back. |
 | `--json` | Prints the result (including the verify check) as JSON instead of plain text. It also turns every question off, so pass `--skills` too; with `--json --yes` and no `--skills` only the shield and the standards are installed. |
 
-**`update`** — re-syncs already-installed skills with whatever the library currently has, and offers any pending skill-rename migrations. It also refreshes **archived** skills in place (they stay archived), refreshes slash commands you have not edited and adds newly eligible ones, and adds any hook block a newer kit ships to `.claude/settings.json` when the project already holds a kit hook (a project that never opted in to kit hooks is left alone).
+**`update`** — re-syncs every installed skill (or only those named with `--skills`) with whatever the library currently has, overwriting edits made inside skill and standards files, and offers any pending skill-rename migrations. It also refreshes **archived** skills in place (they stay archived), refreshes slash commands you have not edited and adds newly eligible ones, and adds any hook block a newer kit ships to `.claude/settings.json` when the project already holds a kit hook (a project that never opted in to kit hooks is left alone).
 
 | Flag | What it does |
 |---|---|
@@ -733,7 +733,7 @@ The latest changes, newest first. Every older change is in [CHANGELOG.md](CHANGE
 
 **How is this different from a prompt library?** Skills load on a trigger instead of sitting in every prompt, they record lessons per project, the standards are testable rules with wrong/right examples, and a script audits a codebase against them.
 
-**How do I update an install?** Clone the kit again (or pull your copy) and run `install-kit.cli.js update --library <path> --root <project>`. It compares each file and never overwrites a command or file you edited.
+**How do I update an install?** Clone the kit again (or pull your copy) and run `install-kit.cli.js update --library <path> --root <project>`. It refreshes every installed skill. Commands you edited are kept; edits inside skill and standards files are overwritten, so back them up first.
 
 **Can Claude read its answers aloud?** Yes, with the opt-in `narrate` add-on: a Stop hook sends each reply through Piper, an offline text-to-speech engine, on your machine. It uses no tokens and no cloud service. See [Voice, narration and personas](#voice-narration-and-personas).
 
