@@ -165,6 +165,7 @@ export const MAP_LINK_TARGETS: Readonly<Record<string, string>> = {
   "skills/meta/mod-writer.md": "skill-mod-writer",
   "skills/meta/skill-scope.api-mode.js": "skill-skill-scope",
   "skills/meta/skill-scope.auto.ts": "skill-skill-scope",
+  "skills/meta/skill-scope.backends-line.ts": "skill-skill-scope",
   "skills/meta/skill-scope.backends.ts": "skill-skill-scope",
   "skills/meta/skill-scope.device.ts": "skill-skill-scope",
   "skills/meta/skill-scope.explain.ts": "skill-skill-scope",
