@@ -49,7 +49,7 @@ Every question in this skill defaults to the `AskUserQuestion` tool, not a typed
 - **Testing and assets**: `e2e-scaffold` (then the browser-driver question), `test-run`, `optimize-assets`.
 - **Git and workflow helpers**: `version-bump`, `untrack`, `resolve-conflicts`, `role-session`.
 - **Memory**: `memory-bank`, `memory-gardener`, `skill-ablation`.
-- **Add-ons**: `diagram`, `figma-code`, `invariants`, `narrate`, `personality`, `project-context`, `system1-prefilter`, `web-digest`, `web-search`, each with its own Setup section.
+- **Add-ons**: `diagram`, `figma-code`, `invariants`, `log-db`, `narrate`, `personality`, `project-context`, `system1-prefilter`, `web-digest`, `web-search`, each with its own Setup section.
 - **MCP and cloud**: `mcp-manager` (then the server pick), `kaggle`.
 - **Tools**: `--tool claude|opencode|codex|antigravity`. Antigravity shares `.agents/skills` and `AGENTS.md` with Codex and also gets `.agents/hooks.json`. Both get the kit's commands as skills (`$name` in Codex, `/name` in Antigravity).
 - **Model guidance**: Claude (`claude-all-models`, `fable-5-2`, `opus-5-6`, `sonnet-5-6`, `haiku-5-5`), OpenCode (`opencode-all-models`), Claude Code hooks (`hooks-enforcement`).
