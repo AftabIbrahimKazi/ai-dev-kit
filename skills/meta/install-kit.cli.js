@@ -610,13 +610,75 @@ function ensureAntigravityHook(root) {
     fs.writeFileSync(p, JSON.stringify(hooks, null, 2) + '\n');
     return ['SessionStart'];
 }
+function writeJsonHook(file, apply) {
+    let json = {};
+    if (fs.existsSync(file)) {
+        try {
+            json = JSON.parse(fs.readFileSync(file, 'utf8'));
+        }
+        catch {
+            return [];
+        }
+    }
+    if (!apply(json))
+        return [];
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, JSON.stringify(json, null, 2) + '\n');
+    return ['PostToolUse'];
+}
+const OPENCODE_LOG_DB_PLUGIN = `import { spawnSync } from 'node:child_process'
+
+export const AiDevKitLogDb = async ({ directory }) => ({
+  'tool.execute.after': async (input, output) => {
+    if (input.tool !== 'bash') return
+    const payload = JSON.stringify({ tool_name: 'bash', tool_input: input.args, tool_response: output.output, cwd: directory })
+    const run = spawnSync('node', ['.opencode/skills/log-db/hook.js', 'opencode'], { cwd: directory, input: payload, encoding: 'utf8' })
+    try { const digest = JSON.parse(run.stdout).output; if (digest) output.output = digest } catch {}
+  },
+})
+`;
+function ensureLogDbHook(root, tool, skills, library) {
+    if (!skills.includes('log-db'))
+        return [];
+    if (tool === 'codex') {
+        return writeJsonHook(path.join(root, '.codex', 'hooks.json'), (json) => {
+            json.hooks = json.hooks || {};
+            json.hooks.PostToolUse = json.hooks.PostToolUse || [];
+            if (JSON.stringify(json.hooks.PostToolUse).includes('log-db/hook.js'))
+                return false;
+            json.hooks.PostToolUse.push({ matcher: 'Bash', hooks: [{ type: 'command', command: 'node .agents/skills/log-db/hook.js codex' }] });
+            return true;
+        });
+    }
+    if (tool === 'antigravity') {
+        return writeJsonHook(path.join(root, '.agents', 'hooks.json'), (json) => {
+            if (json['ai-dev-kit-log-db'])
+                return false;
+            json['ai-dev-kit-log-db'] = { PostToolUse: [{ matcher: 'run_command', hooks: [{ type: 'command', command: 'node .agents/skills/log-db/hook.js antigravity' }] }] };
+            return true;
+        });
+    }
+    if (tool === 'opencode') {
+        const file = path.join(root, '.opencode', 'plugins', 'ai-dev-kit-log-db.js');
+        if (fs.existsSync(file))
+            return [];
+        fs.mkdirSync(path.dirname(file), { recursive: true });
+        fs.writeFileSync(file, OPENCODE_LOG_DB_PLUGIN);
+        return ['tool.execute.after'];
+    }
+    const mod = ensureMod('output-vault', 'project', root, library, () => modScope('output-vault', root) !== undefined);
+    if (mod.warning)
+        console.error(mod.warning);
+    return mod.state === 'installed' ? ['output-vault'] : [];
+}
 function ensureHelpHook(root, tool, skills, library) {
+    const logDb = ensureLogDbHook(root, tool, skills, library);
     if (!skills.includes('skill-scope'))
-        return [];
+        return logDb;
     if (tool === 'antigravity')
-        return ensureAntigravityHook(root);
+        return [...logDb, ...ensureAntigravityHook(root)];
     if (tool !== 'claude')
-        return [];
+        return logDb;
     const cfg = [...helpHookConfigs(library), BACKENDS_HOOK];
     try {
         return mergeHooks(root, cfg).added;
@@ -2577,7 +2639,7 @@ const OPT_GROUPS = [
         ] },
     { key: 'git', title: 'Git and workflow helpers', hint: 'version bump, untrack, conflict resolver, role sessions', items: plainItems(['version-bump', 'untrack', 'resolve-conflicts', 'role-session']) },
     { key: 'memory', title: 'Memory', hint: 'memory bank, gardener, skill ablation', items: plainItems(['memory-bank', 'memory-gardener', 'skill-ablation']) },
-    { key: 'addons', title: 'Add-ons', hint: 'blender, diagram, figma, narrate, personality, web search ...', items: plainItems(['blender', 'diagram', 'figma-code', 'invariants', 'narrate', 'personality', 'project-context', 'system1-prefilter', 'web-digest', 'web-search']) },
+    { key: 'addons', title: 'Add-ons', hint: 'blender, diagram, figma, narrate, personality, web search ...', items: plainItems(['blender', 'diagram', 'figma-code', 'invariants', 'log-db', 'narrate', 'personality', 'project-context', 'system1-prefilter', 'web-digest', 'web-search']) },
     { key: 'mcp', title: 'MCP and cloud', hint: 'MCP manager, Kaggle GPU', items: plainItems(['mcp-manager', 'kaggle']) },
     { key: 'models', title: 'Model guidance', hint: 'Claude, OpenCode, Claude Code hooks', items: [
             { value: 'claude', title: 'Claude -- fleet routing plus Fable 5.2, Opus 5.6, Sonnet 5.6, Haiku 5.5', skills: ['claude-all-models', 'fable-5-2', 'opus-5-6', 'sonnet-5-6', 'haiku-5-5'] },

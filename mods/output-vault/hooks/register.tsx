@@ -33,6 +33,18 @@ async function vaultDir($: any): Promise<string | undefined> {
   return home ? `${String(home).replace(/\\/g, '/')}/.ai-dev-kit/vault` : undefined
 }
 
+async function logDbNote($: any, file: string): Promise<string> {
+  try {
+    const cli = '.claude/skills/log-db/cli.js'
+    if (!(await $.fs.exists(cli))) return ''
+    const r = await $.process.run(['node', cli, 'add', file, '--auto'], { timeoutMs: 15000 })
+    const run = r.exitCode === 0 ? String(r.stdout).trim() : ''
+    return run ? `\n[log-db run ${run}: node ${cli} errors ${run} | search ${run} <words> | lines ${run} <from>-<to>]` : ''
+  } catch {
+    return ''
+  }
+}
+
 export const register: Register = (on) => {
   on('session.start', async ($, e, next) => {
     entries.clear()
@@ -60,7 +72,7 @@ export const register: Register = (on) => {
         if (!v) return ran
         await $.fs.write(full, text)
         remember(e.tool_use_id, { tool: e.tool, path: full, lines: v.lines, chars: v.chars, text, digest: v.digest, served: false })
-        return { ...ran, result: { ...ran.result, stdout: v.digest } }
+        return { ...ran, result: { ...ran.result, stdout: v.digest + (await logDbNote($, full)) } }
       } catch {
         return ran
       }

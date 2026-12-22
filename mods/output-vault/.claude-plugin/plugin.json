@@ -1,6 +1,6 @@
 {
   "name": "output-vault",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Stores long Bash and PowerShell output in ~/.ai-dev-kit/vault (files older than 3 days are removed at session start) and gives the model a short digest plus the file path. When your next prompt names lines of that output, adds just those lines. Reads env: USERPROFILE, HOME. Writes only under that folder.",
   "author": {
     "name": "Aftab Ibrahim Kazi"

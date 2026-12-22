@@ -2,6 +2,7 @@
 
 ## 2026-12-22 (Antigravity and configured backends)
 
+- Added: the `log-db` add-on stores long command output in SQLite and captures it automatically.
 - Added: `antigravity` as an install target (`.agents/skills`, `AGENTS.md`, `.agents/hooks.json`).
 - Added: the kit's commands install for Codex and Antigravity as skills (`$name` in Codex, `/name` in Antigravity).
 - Added: a session-start line naming the configured backends (Claude Code and Antigravity).
