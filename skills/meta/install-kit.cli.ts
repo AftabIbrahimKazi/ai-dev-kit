@@ -1625,10 +1625,15 @@ export function doUpdate(args: CliArgs): DoUpdateResult {
   setStandardsPrefix(manifest.standards ? standardsDirFor(manifest.skillRoot!) : null);
 
   const absArchiveRoot = archiveRootOf(args.root!, manifest);
-  const names = args.all ? [...Object.keys(manifest.skills), ...Object.keys(manifest.archived)] : (args.skills || []);
+  const names = args.all || !args.skills?.length ? [...Object.keys(manifest.skills), ...Object.keys(manifest.archived)] : (args.skills || []);
   const results: InstallOneResult[] = [];
+  const renamed = new Set(parseRenameLedger(args.library!).map((r) => r.oldName));
   for (const token of names) {
     const { name } = parseSkillToken(token);
+    if (!catalog[name] && renamed.has(name)) {
+      if (![absSkillRoot, absArchiveRoot].some((d) => fs.existsSync(path.join(d, name)))) { delete manifest.skills[name]; delete manifest.archived[name]; }
+      continue;
+    }
     const archived = !manifest.skills[name] && !!manifest.archived[name];
     if (!manifest.skills[name] && !archived) { results.push({ name, error: 'not installed by this kit (not in manifest) -- skipped' }); continue; }
     // An archived skill is refreshed where it sits; it stays archived.
