@@ -67,6 +67,10 @@ function engine() {
     }
     return auditEngine ?? null;
 }
+function media(rel, text) {
+    const file = [path.join(__dirname, 'media.js'), path.join(__dirname, 'pre-merge-gate.media.js')].find((p) => fs.existsSync(p));
+    return file ? require(file).mediaChecks(rel, text) : [];
+}
 // ---- standards pack (frozen fallback: the engine's "edit" profile is the maintained copy) ----
 function standards(rel, text) {
     const out = [];
@@ -235,7 +239,7 @@ function checkFile(file, cwd, cfg) {
         // The engine's project config adds the stored signature, the names the dependencies bring, banned imports and strict mode.
         const pc = eng && eng.projectConfig ? eng.projectConfig(cwd, {}) : {};
         const withUi = { ...pc, ...cfg, ui: cfg.ui ?? pc.ui ?? fs.existsSync(path.join(cwd, stdDir(cwd), 'ui-standards.md')) };
-        let found = eng ? eng.checkText(rel, text, withUi, 'edit') : standards(rel, text);
+        let found = eng ? eng.checkText(rel, text, withUi, 'edit') : [...standards(rel, text), ...media(rel, text)];
         if (cfg.scope === 'changed' && eng && eng.changedLines) {
             const lines = eng.changedLines(cwd, rel);
             if (lines)

@@ -5,7 +5,7 @@
 //   node probes.js [--range a-b[,c-d]]... [--min N]... [--max N]... [--width W[,W]]... [--ranges a-b,c-d,e-]
 //                  [--detect] [--built] [--include-vendor] [--max-probes N] [--cwd D] [--json]
 //
-// No check flag: the six RULE 17 zones (css-standards.md). --detect alone prints the breakpoint report only.
+// No check flag: the seven RULE 17 zones (css-standards.md). --detect alone prints the breakpoint report only.
 // --min / --max with no value take their values from the detected queries. Widths are CSS px; a browser
 // viewport is a whole number, so each probe also carries viewport = floor(width) (767.98 is probed at 767).
 // Exit 3 when the plan is over the probe cap and needs the user's confirmation.
@@ -14,12 +14,12 @@ import path = require('node:path');
 
 type Zone = [number, number];
 
-const ZONES: Zone[] = [[0, 575.98], [576, 767.98], [768, 991.98], [992, 1199.98], [1200, 1399.98], [1400, Infinity]];
-const ZONE_NAMES = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
+const ZONES: Zone[] = [[0, 575.98], [576, 767.98], [768, 991.98], [992, 1199.98], [1200, 1399.98], [1400, 1919.98], [1920, Infinity]];
+const ZONE_NAMES = ['XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL'];
 const FLOOR = 320;
-const CEIL = 1920;
+const CEIL = 2560;
 const DEFAULT_CAP = 24;
-const STANDARD_EDGES = new Set([575.98, 576, 767.98, 768, 991.98, 992, 1199.98, 1200, 1399.98, 1400]);
+const STANDARD_EDGES = new Set([575.98, 576, 767.98, 768, 991.98, 992, 1199.98, 1200, 1399.98, 1400, 1919.98, 1920]);
 const r2 = (n: number): number => Math.round(n * 100) / 100;
 const fmt = (n: number): string => (n === Infinity ? '' : String(r2(n)));
 const uniq = <T,>(a: T[]): T[] => [...new Set(a)];
@@ -227,7 +227,7 @@ function printDetect(d: DetectResult): void {
   console.log('  extra      ' + (Object.entries(d.extra).map(([v, n]) => `${v} (x${n})`).join(', ') || 'none'));
   console.log(`Unresolved (SCSS variables, mixins, custom properties): ${d.unresolved.length}`);
   for (const u of d.unresolved.slice(0, 10)) console.log(`  ${u.file}:${u.line}  ${u.text}`);
-  console.log('Suggested: ' + (d.suggest === 'standard' ? 'no queries found; use the six standard zones' : d.suggest === 'range' ? 'range mode on the detected zones' : `${d.suggest}-width mode (non-standard, RULE 17 warns) with the detected values as the ladder`));
+  console.log('Suggested: ' + (d.suggest === 'standard' ? 'no queries found; use the seven standard zones' : d.suggest === 'range' ? 'range mode on the detected zones' : `${d.suggest}-width mode (non-standard, RULE 17 warns) with the detected values as the ladder`));
 }
 
 function main(): void {

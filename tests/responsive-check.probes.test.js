@@ -15,10 +15,10 @@ const proj = (files) => {
   return d;
 };
 
-t('no flags: the six RULE 17 zones, three probes each, first zone starts at 320', () => {
+t('no flags: the seven RULE 17 zones, three probes each, first zone starts at 320', () => {
   const p = planOf();
-  assert.deepStrictEqual(widths(p), [320, 448, 575.98, 576, 672, 767.98, 768, 880, 991.98, 992, 1096, 1199.98, 1200, 1300, 1399.98, 1400, 1660, 1920]);
-  assert.strictEqual(p.checks.length, 6);
+  assert.deepStrictEqual(widths(p), [320, 448, 575.98, 576, 672, 767.98, 768, 880, 991.98, 992, 1096, 1199.98, 1200, 1300, 1399.98, 1400, 1660, 1919.98, 1920, 2240, 2560]);
+  assert.strictEqual(p.checks.length, 7);
   assert.strictEqual(p.needsConfirm, false);
 });
 t('a fractional edge is probed at the whole-pixel viewport below it', () => {
@@ -33,9 +33,9 @@ t('--range uses the bounds as typed and accepts a comma list and repeats', () =>
   assert.deepStrictEqual(widths(a), [600, 750, 900, 1000, 1050, 1100]);
   assert.deepStrictEqual(widths(a), widths(b));
 });
-t('--min probes just below, the value, then each standard lower edge above, then 1920; warns', () => {
+t('--min probes just below, the value, then each standard lower edge above, then 2560; warns', () => {
   const p = planOf('--min', '768');
-  assert.deepStrictEqual(widths(p), [767.98, 768, 992, 1200, 1400, 1920]);
+  assert.deepStrictEqual(widths(p), [767.98, 768, 992, 1200, 1400, 1920, 2560]);
   assert.match(p.warnings[0], /non-standard, RULE 17/);
 });
 t('--max probes the value, just above, then each standard upper edge below, then 320; warns', () => {
@@ -68,7 +68,7 @@ t('over the cap exits 3 and asks to confirm; --max-probes raises it', () => {
 t('--ranges replaces the default zones', () => {
   const p = planOf('--ranges', '0-479,480-1023,1024-');
   assert.strictEqual(p.checks.length, 3);
-  assert.deepStrictEqual(widths(p), [320, 400, 479, 480, 752, 1023, 1024, 1472, 1920]);
+  assert.deepStrictEqual(widths(p), [320, 400, 479, 480, 752, 1023, 1024, 1792, 2560]);
 });
 t('bad input is a clear error', () => {
   const r = run('--range', '900-600');
@@ -104,7 +104,7 @@ t('detect reports zones no query touches and overlapping ranges in one file', ()
 });
 t('--min with no value takes the detected min-width queries', () => {
   const p = planOf('--min', '--cwd', proj(THEME));
-  assert.deepStrictEqual(widths(p), [767.98, 768, 1199.98, 1200, 1400, 1920]);
+  assert.deepStrictEqual(widths(p), [767.98, 768, 1199.98, 1200, 1400, 1920, 2560]);
   assert.strictEqual(p.checks[0], 'min-width detected');
 });
 t('--min with no value and nothing detected is an error, not an empty plan', () => {

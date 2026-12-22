@@ -298,6 +298,15 @@ Content images must always be displayed via an `<img>` tag. CSS `background-imag
 
 Only range-based media queries are used. No mobile-first (`min-width` only) queries. Every breakpoint is an isolated zone — changes in one range do not bleed into another.
 
+**Strict, for every website and theme, unless the user says otherwise for a named case:**
+
+- Use only the seven ranges below, written exactly. No other widths, including a framework's or platform's own (749px, 750px, 990px).
+- One range per query. No merged spans (768px to 1199.98px), no comma groups, no extra conditions.
+- Each query opens once per file. Add rules to the existing block instead of opening it again.
+- No other query types (orientation, hover, print, colour scheme, range syntax). The one exception is `prefers-reduced-motion`, which the design standard requires.
+- Applies everywhere a query is written: stylesheets, `.css.liquid`, `<style>`, `{% style %}` and `{% stylesheet %}` blocks, `media=` attributes and `matchMedia()`.
+- Every file in the change is checked, not a sample. Before saying done, run `node <skill-root>/pre-merge-gate/edit-check.js <changed files>`.
+
 ```css
 /* Wrong — mobile-first, bleeds into larger sizes */
 @media (min-width: 768px) { .ex-card { padding: var(--space-lg); } }
@@ -325,7 +334,10 @@ Standard breakpoints:
 @media (min-width: 1200px) and (max-width: 1399.98px) {}
 
 /* XX-Large — Larger desktops */
-@media (min-width: 1400px) {}
+@media (min-width: 1400px) and (max-width: 1919.98px) {}
+
+/* XXX-Large — Full HD and above */
+@media (min-width: 1920px) {}
 ```
 
 ---

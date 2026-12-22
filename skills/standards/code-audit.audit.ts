@@ -72,7 +72,7 @@ export const RULES: Record<string, RuleDef> = Object.fromEntries([
   R('css-11-component', 'css', 'review', 'shared component name does not start with the project signature (RULE 11); runs only when a signature is set'),
   R('css-14', 'css', 'rule', '!important is banned', true),
   R('css-15', 'css', 'rule', 'colour token duplicates another colour token in the same block, reuse it', true),
-  R('css-17', 'css', 'rule', 'min-width-only media query; use an isolated range (the 1400px top zone is exempt)'),
+  R('css-17', 'css', 'rule', 'media queries are only the seven standard ranges, once each per file', true),
   R('css-style-block', 'css', 'info', '<style> block (allowed unless it holds JS-state CSS or the project forbids it)'),
   R('h-02', 'html', 'rule', 'inline style attribute', true),
   R('h-03', 'html', 'rule', 'id selector in CSS (ids are for behaviour, classes for styling)'),
@@ -223,6 +223,14 @@ function blankJsxText(code: string): string {
 export interface Finding { file: string; line: number; rule: string; msg: string; detail?: string }
 
 // ---- file-level packs ----
+let mediaModule: { mediaChecks(rel: string, text: string): Finding[] } | null | undefined;
+function mediaRule(rel: string, text: string): Finding[] {
+  if (mediaModule === undefined) {
+    const found = [path.join(__dirname, '..', 'pre-merge-gate', 'media.js'), path.join(__dirname, '..', 'workflow', 'pre-merge-gate.media.js')].find((p) => fs.existsSync(p));
+    mediaModule = found ? require(found) : null;
+  }
+  return mediaModule ? mediaModule.mediaChecks(rel, text) : [];
+}
 function cssChecks(rel: string, text: string): Finding[] {
   const out: Finding[] = [];
   const L = lineFn(text);
@@ -258,13 +266,6 @@ function cssChecks(rel: string, text: string): Finding[] {
   for (const m of plain.matchAll(/(?<![\w-])transition(?:-property)?\s*:\s*([^;}]+)/gi)) {
     const v = m[1].trim();
     if (/\ball\b/i.test(v) || /^var\(\s*--transition[\w-]*\s*\)$/i.test(v)) add(L(m.index!), 'css-06', 'transition must name its properties');
-  }
-  for (const m of plain.matchAll(/@media([^{]*)\{/gi)) {
-    for (const part of m[1].split(',')) {
-      const min = /min-width\s*:\s*([\d.]+)px|width\s*>=?\s*([\d.]+)px/i.exec(part);
-      const max = /max-width\s*:|width\s*<=?\s*[\d.]/i.test(part.replace(/min-width/gi, ''));
-      if (min && !max && Number(min[1] || min[2]) !== 1400) add(L(m.index!), 'css-17', 'min-width-only media query; use an isolated range');
-    }
   }
   for (const m of plain.matchAll(/([^{};]+)\{/g)) {
     const pre = m[1];
@@ -840,6 +841,7 @@ export function checkText(rel: string, text: string, cfg: CheckTextConfig = {}, 
     if (PAGE_EXT.test(rel)) f.push(...pageChecks(rel, text));
   }
   if (SCRIPT_EXT.test(rel)) f.push(...scriptChecks(rel, text), ...(cfg.slop ? slopChecks(rel, text) : []));
+  f.push(...mediaRule(rel, text));
   f = applyDeviations(rel, text, f);
   if (profile === 'edit') {
     f = f.filter((x) => (RULES[x.rule] && RULES[x.rule].edit) || (x.rule === 'css-style-block' && cfg.styleBlocks === 'forbid') || ((x.rule === 'css-11' || x.rule === 'css-11-component') && cfg.signatureMode === 'strict'));

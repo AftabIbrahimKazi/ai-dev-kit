@@ -15,12 +15,12 @@ Run `node <skill-root>/responsive-check/probes.js [flags]`. It prints the probe 
 
 | Flag | Query type | Probes |
 |---|---|---|
-| none | The six RULE 17 zones | Lower edge, midpoint, upper edge of each (320 to 1920) |
+| none | The seven RULE 17 zones | Lower edge, midpoint, upper edge of each (320 to 2560) |
 | `--range a-b[,c-d]` (repeatable) | Range-based; bounds used as typed | Lower edge, midpoint, upper edge |
-| `--min N` | `min-width` only, non-standard | N−0.02, N, each standard lower edge above, 1920 |
+| `--min N` | `min-width` only, non-standard | N−0.02, N, each standard lower edge above, 2560 |
 | `--max N` | `max-width` only, non-standard | N, N+0.02, each standard upper edge below, 320 |
 | `--width W[,W]` | One size, no query logic | Only W |
-| `--ranges a-b,…` | Replaces the six default zones | As for the default |
+| `--ranges a-b,…` | Replaces the seven default zones | As for the default |
 | `--detect` | Reports the project's own breakpoints | None unless combined with a check flag |
 
 Rules:
@@ -30,7 +30,7 @@ Rules:
 - `--min` and `--max` are never the default. Run them only when the user names them, and repeat the RULE 17 warning once.
 
 ## Step 2 — Detect (only when asked, or when a project uses its own breakpoints)
-`--detect` alone prints the breakpoints, the query style counts, overlaps, uncovered standard zones, off-standard edges and unresolved queries (SCSS variables, mixins). It measures nothing. Show the report, then ask which ladder to use: the standard six, the detected set, or both. Mostly min-only or max-only projects get a mode suggestion with the RULE 17 warning. `--detect --run` accepts the suggestion without asking. `--built` reads compiled CSS, where variables are already resolved.
+`--detect` alone prints the breakpoints, the query style counts, overlaps, uncovered standard zones, off-standard edges and unresolved queries (SCSS variables, mixins). It measures nothing. Show the report, then ask which ladder to use: the standard seven, the detected set, or both. Mostly min-only or max-only projects get a mode suggestion with the RULE 17 warning. `--detect --run` accepts the suggestion without asking. `--built` reads compiled CSS, where variables are already resolved.
 
 ## Step 3 — Measure
 Run `node <skill-root>/responsive-check/measure.js --url <url> --widths <viewport values from the plan> --out <dir>`. It needs Playwright in the project; if it is missing, offer the `e2e-scaffold` skill and stop. Whole-pixel viewports mean 767.98 is measured at 767. Findings per width: overflow-x, tap targets under 44 px (inline links exempt), clipped text, secrets printed in the page, `NaN`/`undefined`/`null` shown as values, text below WCAG contrast (not judged over images or gradients). Page level: console and page errors, failed requests, 4xx/5xx. With `--out` it prints one `VERDICT pass|escalate|retry` line plus up to 5 reasons and saves the full result and screenshots under `<dir>`. Exit 0, 1, 3.

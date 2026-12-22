@@ -25,17 +25,29 @@ t('css-05 line-height: only var(--leading-*) outside token files', () => {
 t('css-06 transition: no all, no single variable; named properties pass', () => {
   assert.deepStrictEqual(hits('a.css', lines('.a { transition: all 0.3s; }', '.b { transition: var(--transition-color); }', '.c { transition: color var(--duration-fast) ease; }', '.d { transition: none; }', '.e { transition-property: all; }')), ['css-06@1', 'css-06@2', 'css-06@5']);
 });
-t('css-17 media: min-width alone is flagged, ranges, max-only, the 1400px zone and non-width queries are not', () => {
+t('css-17 media: only the seven ranges and reduced motion pass; anything else or a repeat is flagged', () => {
   const css = lines(
     '@media (min-width: 768px) { .a { color: var(--c); } }',
     '@media (min-width: 768px) and (max-width: 991.98px) { .a { color: var(--c); } }',
     '@media (max-width: 575.98px) { .a { color: var(--c); } }',
-    '@media (min-width: 1400px) { .a { color: var(--c); } }',
+    '@media (min-width: 1920px) { .a { color: var(--c); } }',
     '@media (prefers-reduced-motion: reduce) { .a { color: var(--c); } }',
     '@media screen and (min-width: 600px), print { .a { color: var(--c); } }',
     '@media (width >= 900px) { .a { color: var(--c); } }',
   );
   assert.deepStrictEqual(hits('a.css', css), ['css-17@1', 'css-17@6', 'css-17@7']);
+  const bad = lines(
+    '@media (min-width: 768px) and (max-width: 1199.98px) { .a { color: var(--c); } }',
+    '@media (max-width: 767px) { .a { color: var(--c); } }',
+    '@media (min-width: 576px) and (max-width: 767.98px) { .a { color: var(--c); } }',
+    '@media screen and (max-width: 767.98px) and (min-width: 576px) { .b { color: var(--c); } }',
+    '@media (orientation: portrait) { .a { color: var(--c); } }',
+  );
+  assert.deepStrictEqual(hits('a.css', bad), ['css-17@1', 'css-17@2', 'css-17@4', 'css-17@5']);
+  const liquid = lines('<div></div>', '{% stylesheet %}', '@media (max-width: 749px) { .a { color: var(--c); } }', '{% endstylesheet %}', '<source media="(min-width: 750px)">');
+  assert.deepStrictEqual(hits('a.liquid', liquid).filter((h) => h.startsWith('css-17')), ['css-17@3', 'css-17@5']);
+  assert.deepStrictEqual(hits('theme.css.liquid', '@media (min-width: 750px) { .a { color: var(--c); } }\n').filter((h) => h.startsWith('css-17')), ['css-17@1']);
+  assert.deepStrictEqual(hits('a.js', "const q = matchMedia('(max-width: 749px)');\n").filter((h) => h.startsWith('css-17')), ['css-17@1']);
 });
 t('h-03 id selectors: flagged in selectors, not in hex colours, strings, urls, at-rules or comments', () => {
   const css = lines('#hero { margin: 0; }', '.a #b > .c { margin: 0; }', '.d { background: url(#frag); color: var(--c); }', '/* #old { } */', '.e::after { content: "#x"; }', '@import url("a.css#x");', '.f:is(#g, .h) { margin: 0; }', '.g { margin: 0; }');
