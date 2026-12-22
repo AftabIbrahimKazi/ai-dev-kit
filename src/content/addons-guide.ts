@@ -159,13 +159,13 @@ export const ADDONS_GUIDE: ModuleGuide = {
       hl: "name:log-db",
       line: "Long command output goes to a local database; the model reads a digest and queries the rest.",
       rows: [
-        { label: "Does", text: "Stores long command output in SQLite and returns the exit code, counts, first errors and last lines. Claude Code captures it through the output-vault mod, Codex and Antigravity through a hook, OpenCode through a plugin. Each capture is logged, so the kit status extension can tell you it ran." },
+        { label: "Does", text: "Stores long command output in SQLite and returns the exit code, counts, first errors and last lines. A session-start line tells the model to run tests, builds, installs and log reads through it, and lists commands that were long before. Codex, Antigravity and OpenCode also capture long output afterwards. Each use is logged, so the kit status extension can tell you it ran." },
         { label: "You", text: "Tick Log database in the installer's add-on list. Needs Node 22.13 or later. In Codex, trust the hook with /hooks." },
-        { label: "AI", text: "Searches the stored run instead of running the command again. Measured on Sonnet 5.6, 3 log tasks: about 35% fewer tokens and 50% lower cost than reading plain output, all 12 answers correct." },
+        { label: "AI", text: "Searches the stored run instead of running the command again. Measured on Sonnet 5.6 in Claude Code as a normal install, 3 log-reading tasks, 3 runs each, against the same setup without log-db: about 20% lower cost and 11% fewer tokens, all 9 answers correct. Results vary by task; the failed-build task used more tokens." },
       ],
       moreLabel: "Limits",
       more: [
-        "Output is stored unmasked for 24 hours under ~/.ai-dev-kit/logdb/. Errors are found by keyword, so some can be missed. Capture was checked live in Claude Code; the Codex, Antigravity and OpenCode paths were tested with simulated input only.",
+        "Output is stored unmasked for 24 hours under ~/.ai-dev-kit/logdb/. Errors are found by keyword, so some can be missed. A permanent permission for the run command also covers whatever it wraps. Checked live in Claude Code; the Codex, Antigravity and OpenCode paths were tested with simulated input only.",
       ],
     },
     {
