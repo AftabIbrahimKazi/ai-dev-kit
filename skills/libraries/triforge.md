@@ -1,6 +1,6 @@
 ---
 name: triforge
-description: Triforge (user's @triforge Three.js node suite): package choice, APIs, debugging, fixing at source. Trigger on any @triforge package or Blender-style node work in Three.js.
+description: "Triforge (user's @triforge Three.js node suite): package choice, APIs, debugging, fixing at source. Trigger on any @triforge package or Blender-style node work in Three.js."
 ---
 
 # Triforge — Author's-Own-Suite Protocol

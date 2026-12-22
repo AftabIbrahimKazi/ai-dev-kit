@@ -2,7 +2,7 @@
 
 # AI Dev Kit: Agent Skills, Coding Standards and Claude Code Mods
 
-**Agent skills, optional MCP tools, and layered coding standards for AI-assisted development — Claude Code, OpenCode, Codex, and any coding agent that reads markdown.**
+**Agent skills, optional MCP tools, and layered coding standards for AI-assisted development — Claude Code, OpenCode, Codex, Antigravity, and any coding agent that reads markdown.**
 
 **AI Dev Kit** is a free, MIT-licensed toolkit that makes AI coding agents behave the same way every session and spend fewer tokens. It has 65 portable skill files (the OpenCode router carries 10 more per-model files), layered coding standards for CSS, HTML, JavaScript, TypeScript, accessibility, SEO, performance, Git and QA, 25 opt-in slash commands, 20 Claude Code mods that enforce the rules in code, and opt-in local MCP servers, text-to-speech and reply personas. Install it by cloning it into your project and saying one sentence; the clone can be deleted afterwards. Measured always-on context for a Claude Code install with the standards: about 2,200 tokens for the 13 pinned skills, about 2,800 for the default install and about 4,400 with every skill kept active (one install of each profile on one Windows machine, chars/4 x 1.5, see [what an install costs](#what-an-install-costs)).
 
@@ -48,7 +48,7 @@ Listed under AI Hub → Skills on Three.js Resources — a curated directory for
 
 ## Install into a project
 
-**Fastest path, if you're already working inside an AI coding chat** (Claude Code, OpenCode, Codex, or any agent that reads markdown). Clone the kit **into your project**, then ask the agent to install it:
+**Fastest path, if you're already working inside an AI coding chat** (Claude Code, OpenCode, Codex, Antigravity, or any agent that reads markdown). Clone the kit **into your project**, then ask the agent to install it:
 
 ```bash
 cd your-project
@@ -135,7 +135,7 @@ Run as `node <path-to-ai-dev-kit>/skills/meta/install-kit.cli.js <command> [flag
 |---|---|
 | `--library <path>` | Required. Where the skills are copied *from*. |
 | `--root <path>` | Required. The target project to install *into*. |
-| `--tool claude\|opencode\|codex` | Required. Which tool's skill root and session file to route to (`.claude/skills/`+`CLAUDE.md`, `.opencode/skills/`+`AGENTS.md`, or `.agents/skills/`+`AGENTS.md`). |
+| `--tool claude\|opencode\|codex\|antigravity` | Required. Which tool's skill root and session file to route to (`.claude/skills/`+`CLAUDE.md`, `.opencode/skills/`+`AGENTS.md`, or `.agents/skills/`+`AGENTS.md` for Codex and Antigravity; Antigravity also gets `.agents/hooks.json`). |
 | `--skills a,b,c` | The skill names to install, comma-separated. Append `:companion1+companion2` to a name to install only specific companions of it (e.g. `mcp-manager:stitch`) instead of all of them. |
 | `--standards` | Also installs the coding standards into the `coding-standards` skill folder (`.claude/skills/coding-standards/`) and generates the project's `CLAUDE.md`/`AGENTS.md` (an existing one is handled by `--existing-protocol`). Rows of the generated file that were left as template placeholders are not written. |
 | `--comment-style-level none\|terse\|descriptive` | Sets how much the AI comments its own code. Only meaningful when `comment-style` is in `--skills`; carries forward automatically on a later `install`/`update` if you don't repeat it. |
@@ -156,7 +156,7 @@ Run as `node <path-to-ai-dev-kit>/skills/meta/install-kit.cli.js <command> [flag
 | `--e2e-driver obscura\|chrome\|both\|none` | Which browsers the Playwright suite may run on (needs the `e2e-scaffold` skill). Both are opt-in. Stored in `.claude/e2e-drivers.json`; `obscura` is fetched machine-wide only if missing. One chosen: straight through. Both: Obscura first; if it is fully green Chrome double-checks it, and if Obscura has even one failure nothing more is done (`/e2e run --double-check` forces the full comparison). The interactive install asks, default No. |
 | `--external <id>[,<id>]` | Opt in to an external tool the kit links but never bundles (listed in `skills/meta/install-kit.external.json`, today `obscura`, `freellmapi` (the free router) and `kitten-tts-2`, an optional voice engine whose weights come from the official Hugging Face repository). These tools are machine-wide, not per project: the installer first checks whether the tool is already there (fetched earlier, or on your PATH) and only when it is missing downloads it once, hash-checked, into `~/.ai-dev-kit/external/<id>/` and prints the credit line. Nothing is recorded in the project, `uninstall` leaves the tool alone, and `update` only re-pins a tool that is already present but behind the pinned version. Prerequisites are checked first and named with an install hint if absent (`git` for clones, a Python 3.10 to 3.12 for model tools, which get a private environment); `node skills/meta/install-kit.external.js check` reports what a fresh machine lacks. A failed fetch exits non-zero, and re-running resumes a partial download. The interactive install asks about each optional tool, default No. `node skills/meta/install-kit.external.js status` lists what is present. |
 | `--force` | Overwrites the installed standards wholesale instead of only merging the files that changed, and overwrites a slash command the kit wrote but you edited. |
-| `--no-commands` | Skip copying slash commands. By default `install` copies the command templates whose skill is installed (Claude Code and OpenCode; Codex has no command folder) and records each file with a hash. A file the kit did not write is never overwritten. Commands for the opt-in add-ons (`ctx`, `figma`, `diagram`, `kaggle`) are copied only when that add-on is installed. |
+| `--no-commands` | Skip copying slash commands. By default `install` copies the command templates whose skill is installed (a command folder for Claude Code and OpenCode; skills for Codex, run as `$name`, and Antigravity, run as `/name`) and records each file with a hash. A file the kit did not write is never overwritten. Commands for the opt-in add-ons (`ctx`, `figma`, `diagram`, `kaggle`) are copied only when that add-on is installed. |
 | `--keep-active` | Keep every installed skill loaded. By default `install` archives the freshly installed per-session skills, since the first task is not known yet; `/next tsk-start <task>`, `/role` or `/archive restore <name>` brings one back. |
 | `--json` | Prints the result (including the verify check) as JSON instead of plain text. It also turns every question off, so pass `--skills` too; with `--json --yes` and no `--skills` only the shield and the standards are installed. |
 
@@ -724,7 +724,7 @@ The latest changes, newest first. Every older change is in [CHANGELOG.md](CHANGE
 
 **What is an agent skill (`SKILL.md`)?** A markdown file with a short description of when it applies and the steps to follow. The agent reads the description, and loads the file only when a task matches. Every skill here is one such file.
 
-**Which AI coding tools does it work with?** Claude Code natively, plus OpenCode, Codex and any agent that reads markdown instructions. The installer detects the tool and puts the skills and the session file where that tool actually reads them (`CLAUDE.md` or `AGENTS.md`).
+**Which AI coding tools does it work with?** Claude Code natively, plus OpenCode, Codex, Antigravity and any agent that reads markdown instructions. The installer detects the tool and puts the skills and the session file where that tool actually reads them (`CLAUDE.md` or `AGENTS.md`).
 
 **Does it install packages or touch my code?** The core installer copies markdown files only and never edits your code. The audit script, the Claude Code mods and the add-ons are optional and run only when you choose them. The `narrate` add-on is the one place that installs software (Piper through pip, two voice files of about 63 MB each), and only after it tells you the download size and you agree.
 

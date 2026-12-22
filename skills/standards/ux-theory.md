@@ -1,6 +1,6 @@
 ---
 name: ux-theory
-description: Use whenever creating a theme or design system, extending one with a new element (button, card, variant), or reviewing visual design: palette, type, spacing, hierarchy, motion. Load this BEFORE choosing any visual value.
+description: "Use whenever creating a theme or design system, extending one with a new element (button, card, variant), or reviewing visual design: palette, type, spacing, hierarchy, motion. Load this BEFORE choosing any visual value."
 ---
 
 # UX Theory — The Designer's Vocabulary

@@ -1,6 +1,6 @@
 ---
 name: system1-prefilter
-description: Opt-in add-on: rank candidates or answer binary/MCQ questions with a typed-decision model. Trigger only when configured per "Setup"; never install by default.
+description: "Opt-in add-on: rank candidates or answer binary/MCQ questions with a typed-decision model. Trigger only when configured per \"Setup\"; never install by default."
 ---
 
 # System-1 Prefilter — Typed-Decision Add-On

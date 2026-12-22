@@ -25,6 +25,7 @@ exports.ROOTS = {
     claude: { skills: '.claude/skills', protocol: 'CLAUDE.md' },
     opencode: { skills: '.opencode/skills', protocol: 'AGENTS.md' },
     codex: { skills: '.agents/skills', protocol: 'AGENTS.md' },
+    antigravity: { skills: '.agents/skills', protocol: 'AGENTS.md' },
 };
 function parseArgs(argv) {
     const a = { root: '.', tool: 'claude' };

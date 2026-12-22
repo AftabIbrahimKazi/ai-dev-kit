@@ -3,6 +3,7 @@
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.__testApi = exports.AI_BACKENDS = exports.STANDARD_ROW_LABELS = exports.ARCHIVABLE_SKILLS = exports.doUnarchive = exports.doArchive = exports.writeManifest = exports.readManifest = void 0;
 exports.listCommands = listCommands;
+exports.commandAsSkill = commandAsSkill;
 exports.tailorCommand = tailorCommand;
 exports.syncCommands = syncCommands;
 exports.pruneCommands = pruneCommands;
@@ -65,7 +66,7 @@ exports.setMenuIO = setMenuIO;
 // session. See skills/meta/install-kit.md (install/update/uninstall) and the `handover` skill (archive).
 //
 //   node install-kit.cli.js list      --library <path> [--json]
-//   node install-kit.cli.js install   --library <path> --root <target> --tool claude|opencode|codex [--no-commands] [--keep-active]
+//   node install-kit.cli.js install   --library <path> --root <target> --tool claude|opencode|codex|antigravity [--no-commands] [--keep-active]
 //                                      --skills a,b,c[:companion+companion] [--standards]
 //                                      [--script-standard js|ts|js-and-ts] [--active-standards a,b|all|none]
 //                                      [--comment-style-level none|terse|descriptive] [--context-code X7|none]
@@ -154,9 +155,36 @@ function listCommands(libraryRoot) {
     });
 }
 function commandsDirOf(manifest) {
-    if (manifest.tool === 'codex' || !manifest.skillRoot)
-        return null; // Codex has no command folder
-    return path.join(path.dirname(manifest.skillRoot), 'commands');
+    if (!manifest.skillRoot)
+        return null;
+    return commandsAreSkills(manifest) ? manifest.skillRoot : path.join(path.dirname(manifest.skillRoot), 'commands');
+}
+function commandsAreSkills(manifest) {
+    return manifest.tool === 'codex' || manifest.tool === 'antigravity';
+}
+function commandAsSkill(name, rendered) {
+    const text = rendered.replace(/\r\n/g, '\n');
+    const front = /^---\n([\s\S]*?)\n---\n/.exec(text);
+    const description = (front && /^description:[ \t]*(.+)$/m.exec(front[1])?.[1]) || `Kit command ${name}`;
+    const body = (front ? text.slice(front[0].length) : text)
+        .replace(/!`([^`]*)`/g, (_m, cmd) => `Run this in the terminal and use its output:\n\n\`\`\`bash\n${cmd}\n\`\`\`\n`);
+    return `---\nname: ${name}\ndescription: ${description}\n---\n\nRun only when the user invokes \`${name}\` by name. \`$ARGUMENTS\` means the text typed after that name; put it in place of \`$ARGUMENTS\` before running a command.\n\n${body}`;
+}
+function writeImplicitOff(skillDir) {
+    const file = path.join(skillDir, 'agents', 'openai.yaml');
+    if (fs.existsSync(file))
+        return;
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, 'policy:\n  allow_implicit_invocation: false\n');
+}
+function removeCommandFile(abs, manifest) {
+    fs.rmSync(abs);
+    if (!commandsAreSkills(manifest))
+        return;
+    const dir = path.dirname(abs);
+    fs.rmSync(path.join(dir, 'agents'), { recursive: true, force: true });
+    if (!fs.readdirSync(dir).length)
+        fs.rmdirSync(dir);
 }
 // A `!` line runs in the shell's current folder, so a relative skill path breaks after a `cd` into a subfolder.
 // The git root is no anchor: a project nested inside a larger repo has its install below that root, not at it.
@@ -232,7 +260,7 @@ function syncCommands(root, manifest, library, opts) {
             const gone = path.join(root, rec.file);
             if (!fs.existsSync(gone)) { /* already removed by hand */ }
             else if (sha(fs.readFileSync(gone, 'utf8')) === rec.sha) {
-                fs.rmSync(gone);
+                removeCommandFile(gone, manifest);
                 result.removed.push(rec.file);
             }
             else
@@ -243,9 +271,16 @@ function syncCommands(root, manifest, library, opts) {
     for (const c of libraryCommands) {
         if (!eligibleCommand(c, manifest, catalog))
             continue;
-        const rel = path.join(dirRel, c.name + '.md');
+        const asSkill = commandsAreSkills(manifest);
+        if (asSkill && (manifest.skills[c.name] || manifest.archived[c.name])) {
+            delete manifest.commands[c.name];
+            continue;
+        }
+        const rel = asSkill ? path.join(dirRel, c.name, 'SKILL.md') : path.join(dirRel, c.name + '.md');
         const abs = path.join(root, rel);
-        const text = renderCommand(c.body, manifest);
+        const text = asSkill ? commandAsSkill(c.name, renderCommand(c.body, manifest)) : renderCommand(c.body, manifest);
+        if (asSkill)
+            writeImplicitOff(path.dirname(abs));
         const tracked = manifest.commands[c.name];
         const exists = fs.existsSync(abs);
         if (!exists) {
@@ -313,7 +348,7 @@ function pruneCommands(root, manifest, all, library) {
             continue;
         }
         if (sha(fs.readFileSync(abs, 'utf8')) === rec.sha) {
-            fs.rmSync(abs);
+            removeCommandFile(abs, manifest);
             removed.push(rec.file);
         }
         else
@@ -321,7 +356,7 @@ function pruneCommands(root, manifest, all, library) {
         delete manifest.commands[name];
     }
     const dir = commandsDirOf(manifest);
-    if (dir && fs.existsSync(path.join(root, dir)) && fs.readdirSync(path.join(root, dir)).length === 0)
+    if (dir && !commandsAreSkills(manifest) && fs.existsSync(path.join(root, dir)) && fs.readdirSync(path.join(root, dir)).length === 0)
         fs.rmdirSync(path.join(root, dir));
     return { removed, kept };
 }
@@ -555,12 +590,34 @@ const HELP_HOOK_MARK = 'skill-scope/hook.js';
 function helpHookConfigs(library) {
     return (coreHooksOrNull(library) ?? []).filter((c) => JSON.stringify(c).includes(HELP_HOOK_MARK));
 }
+const BACKENDS_HOOK = { hooks: { SessionStart: [{ hooks: [{ type: 'command', command: 'test -f .claude/skills/skill-scope/backends-line.js && node .claude/skills/skill-scope/backends-line.js || true' }] }] } };
+const ANTIGRAVITY_HOOK_NAME = 'ai-dev-kit-backends';
+function ensureAntigravityHook(root) {
+    const p = path.join(root, '.agents', 'hooks.json');
+    let hooks = {};
+    if (fs.existsSync(p)) {
+        try {
+            hooks = JSON.parse(fs.readFileSync(p, 'utf8'));
+        }
+        catch {
+            return [];
+        }
+    }
+    if (hooks[ANTIGRAVITY_HOOK_NAME])
+        return [];
+    hooks[ANTIGRAVITY_HOOK_NAME] = { SessionStart: [{ type: 'command', command: 'node .agents/skills/skill-scope/backends-line.js --antigravity' }] };
+    fs.mkdirSync(path.dirname(p), { recursive: true });
+    fs.writeFileSync(p, JSON.stringify(hooks, null, 2) + '\n');
+    return ['SessionStart'];
+}
 function ensureHelpHook(root, tool, skills, library) {
-    if (tool !== 'claude' || !skills.includes('skill-scope'))
+    if (!skills.includes('skill-scope'))
         return [];
-    const cfg = helpHookConfigs(library);
-    if (!cfg.length)
+    if (tool === 'antigravity')
+        return ensureAntigravityHook(root);
+    if (tool !== 'claude')
         return [];
+    const cfg = [...helpHookConfigs(library), BACKENDS_HOOK];
     try {
         return mergeHooks(root, cfg).added;
     }
@@ -1912,7 +1969,7 @@ function doUninstall(args) {
     kept.push(...cmd.kept);
     const core = coreHooksOrNull(args.library);
     if (args.removeHooks && core) {
-        const n = removeKitHooks(args.root, core);
+        const n = removeKitHooks(args.root, [...core, BACKENDS_HOOK]);
         if (n)
             removed.push(`.claude/settings.json (${n} kit hook${n === 1 ? '' : 's'})`);
     }
@@ -1976,7 +2033,10 @@ function detectToolEvidence(root) {
         out.opencode = '.opencode/ or opencode.json found';
     if (hasClaude)
         out.claude = '.claude/ or CLAUDE.md found';
-    if (hasAgentsDir || (hasAgentsFile && !hasOpencode))
+    const hasAntigravity = ['.agents/hooks.json', '.agents/rules', '.agent', 'GEMINI.md'].some((f) => fs.existsSync(path.join(root, f)));
+    if (hasAntigravity)
+        out.antigravity = 'GEMINI.md, .agent/ or Antigravity files in .agents/ found';
+    else if (hasAgentsDir || (hasAgentsFile && !hasOpencode))
         out.codex = '.agents/ or a bare AGENTS.md found';
     return out;
 }

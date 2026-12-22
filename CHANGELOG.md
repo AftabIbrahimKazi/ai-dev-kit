@@ -1,5 +1,12 @@
 # Changelog
 
+## 2026-12-22 (Antigravity and configured backends)
+
+- Added: `antigravity` as an install target (`.agents/skills`, `AGENTS.md`, `.agents/hooks.json`).
+- Added: the kit's commands install for Codex and Antigravity as skills (`$name` in Codex, `/name` in Antigravity).
+- Added: a session-start line naming the configured backends (Claude Code and Antigravity).
+- Fixed: seven skill descriptions that a strict YAML reader rejected.
+
 ## 2026-12-22 (model guides for 5.6 and Fable 5.2)
 
 - Added: `opus-5-6`, `sonnet-5-6` and `fable-5-2` model guides.

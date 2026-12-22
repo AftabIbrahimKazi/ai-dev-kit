@@ -1,6 +1,6 @@
 ---
 name: web-digest
-description: Opt-in. Use for a quick question about one public URL: Obscura fetches the page as text and the free router answers briefly, instead of Claude reading the whole page. Load BEFORE fetching a page that way.
+description: "Opt-in. Use for a quick question about one public URL: Obscura fetches the page as text and the free router answers briefly, instead of Claude reading the whole page. Load BEFORE fetching a page that way."
 ---
 
 # Web digest: one page, one question, a short answer

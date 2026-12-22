@@ -17,12 +17,13 @@
 import fs = require('node:fs');
 import path = require('node:path');
 
-export type Tool = 'claude' | 'opencode' | 'codex';
+export type Tool = 'claude' | 'opencode' | 'codex' | 'antigravity';
 export interface ToolRoot { skills: string; protocol: string }
 export const ROOTS: Record<Tool, ToolRoot> = {
   claude: { skills: '.claude/skills', protocol: 'CLAUDE.md' },
   opencode: { skills: '.opencode/skills', protocol: 'AGENTS.md' },
   codex: { skills: '.agents/skills', protocol: 'AGENTS.md' },
+  antigravity: { skills: '.agents/skills', protocol: 'AGENTS.md' },
 };
 
 export interface VerifyArgs { root: string; tool: string; json?: boolean; finish?: boolean }
