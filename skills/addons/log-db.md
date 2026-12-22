@@ -14,7 +14,7 @@ node <skill-root>/log-db/cli.js lines <run> <from>-<to>
 node <skill-root>/log-db/cli.js sql "select sev, count(*) from lines where run = 1 group by sev"
 ```
 
-- Long output is captured automatically after a command (Claude Code through the `output-vault` mod; Codex, Antigravity and OpenCode through a hook or plugin). When a reply starts `[log-db`, query that run; do not rerun the command.
+- A session-start line names what to run through `log-db`, including commands that printed long output before in this project. Codex, Antigravity and OpenCode also capture long output after a command; when a reply starts `[log-db`, query that run; do not rerun the command.
 - `run` prints short output whole. Long output prints a digest: exit code, counts, first errors, last lines. The exit code of the command is kept.
 - Answer follow-up questions from the stored run. Do not run the command again to see more.
 - Query results stop at 100 rows or 4,000 characters. Narrow the query when told.

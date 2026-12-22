@@ -38,6 +38,9 @@ exports.severityOf = severityOf;
 exports.dbFile = dbFile;
 exports.splitLines = splitLines;
 exports.digest = digest;
+exports.noisy = noisy;
+exports.remember = remember;
+exports.sessionLine = sessionLine;
 exports.capture = capture;
 exports.main = main;
 const crypto = __importStar(require("node:crypto"));
@@ -131,7 +134,7 @@ function digest(run, exit, lines) {
     parts.push(`more: errors ${run} | search ${run} <words> | lines ${run} <from>-<to> | sql "<select>"`);
     return parts.join('\n');
 }
-function announce() {
+function announce(detail = 'auto') {
     try {
         const home = path.join(process.env.AI_DEV_KIT_HOME || os.homedir(), '.ai-dev-kit', 'usage');
         let config = {};
@@ -146,17 +149,44 @@ function announce() {
         const t = new Date().toISOString();
         const project = process.cwd().replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(-60) || 'project';
         fs.mkdirSync(path.join(home, 'log'), { recursive: true });
-        fs.appendFileSync(path.join(home, 'log', `${t.slice(0, 10)}-logdb.jsonl`), JSON.stringify({ v: 1, t, sid: 'logdb', project, kind: 'script', name: 'log-db', detail: 'auto' }) + '\n');
+        fs.appendFileSync(path.join(home, 'log', `${t.slice(0, 10)}-logdb.jsonl`), JSON.stringify({ v: 1, t, sid: 'logdb', project, kind: 'script', name: 'log-db', detail }) + '\n');
     }
     catch {
         return;
     }
 }
+const noisyFile = () => dbFile(process.cwd()).replace(/\.db$/, '.noisy.json');
+const relCli = () => path.relative(process.cwd(), __filename).split(path.sep).join('/');
+function noisy() {
+    try {
+        return JSON.parse(fs.readFileSync(noisyFile(), 'utf8'));
+    }
+    catch {
+        return [];
+    }
+}
+function remember(command) {
+    const key = command.replace(/[\s`]+/g, ' ').trim();
+    if (!key || key.length > 120 || /log-db|key|token|secret|password/i.test(key))
+        return;
+    try {
+        fs.mkdirSync(path.dirname(noisyFile()), { recursive: true });
+        fs.writeFileSync(noisyFile(), JSON.stringify([key, ...noisy().filter((k) => k !== key)].slice(0, 10)));
+    }
+    catch {
+        return;
+    }
+}
+function sessionLine() {
+    const known = noisy();
+    return `[log-db] Run test suites, builds, dependency installs and log reads as: node ${relCli()} run "<command>". It prints short output whole and a queryable digest of long output.${known.length ? ` Long before in this project: ${known.map((k) => `\`${k}\``).join(', ')}.` : ''}`;
+}
 function capture(command, text) {
     const lines = splitLines(text);
     const run = store(command, 0, lines);
     announce();
-    const cli = path.relative(process.cwd(), __filename).split(path.sep).join('/');
+    remember(command);
+    const cli = relCli();
     return `[log-db captured this output automatically; query it with: node ${cli} <command> ...]\n${digest(run, 0, lines).replace(`: exit 0,`, ':')}`;
 }
 function runCommand(cmd) {
@@ -165,6 +195,9 @@ function runCommand(cmd) {
     const lines = splitLines((r.stdout || '') + (r.stderr || '') + (r.error ? `${r.error.message}\n` : ''));
     const exit = r.status ?? 1;
     console.log(digest(store(cmd, exit, lines), exit, lines));
+    if (lines.length > SHORT_LINES || lines.join('\n').length > SHORT_CHARS)
+        remember(cmd);
+    announce('run');
     return exit;
 }
 function show(rows) {
@@ -177,10 +210,14 @@ function main(argv) {
         if (words.length)
             return runCommand(words.join(' '));
     }
-    if (command === 'add' && rest[0] && rest[1] === '--auto') {
-        const run = store(`auto ${rest[0]}`, 0, splitLines(fs.readFileSync(rest[0], 'utf8')));
-        announce();
-        console.log(run);
+    if (command === 'note' && rest[0]) {
+        remember(rest.join(' '));
+        announce('noted');
+        return 0;
+    }
+    if (command === 'line') {
+        const line = sessionLine();
+        console.log(rest[0] === '--antigravity' ? JSON.stringify({ injectSteps: [{ systemMessage: { systemMessage: line } }] }) : line);
         return 0;
     }
     if (command === 'add' && rest[0]) {

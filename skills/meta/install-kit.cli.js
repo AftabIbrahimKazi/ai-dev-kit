@@ -629,6 +629,10 @@ function writeJsonHook(file, apply) {
 const OPENCODE_LOG_DB_PLUGIN = `import { spawnSync } from 'node:child_process'
 
 export const AiDevKitLogDb = async ({ directory }) => ({
+  'experimental.chat.system.transform': async (input, output) => {
+    const run = spawnSync('node', ['.opencode/skills/log-db/cli.js', 'line'], { cwd: directory, encoding: 'utf8' })
+    if (run.stdout) output.system.push(run.stdout.trim())
+  },
   'tool.execute.after': async (input, output) => {
     if (input.tool !== 'bash') return
     const payload = JSON.stringify({ tool_name: 'bash', tool_input: input.args, tool_response: output.output, cwd: directory })
@@ -643,28 +647,37 @@ function ensureLogDbHook(root, tool, skills, library) {
     if (tool === 'codex') {
         return writeJsonHook(path.join(root, '.codex', 'hooks.json'), (json) => {
             json.hooks = json.hooks || {};
+            const start = !JSON.stringify(json.hooks.SessionStart || []).includes('log-db/cli.js');
+            if (start)
+                json.hooks.SessionStart = [...(json.hooks.SessionStart || []), { hooks: [{ type: 'command', command: 'node .agents/skills/log-db/cli.js line' }] }];
             json.hooks.PostToolUse = json.hooks.PostToolUse || [];
             if (JSON.stringify(json.hooks.PostToolUse).includes('log-db/hook.js'))
-                return false;
+                return start;
             json.hooks.PostToolUse.push({ matcher: 'Bash', hooks: [{ type: 'command', command: 'node .agents/skills/log-db/hook.js codex' }] });
             return true;
         });
     }
     if (tool === 'antigravity') {
         return writeJsonHook(path.join(root, '.agents', 'hooks.json'), (json) => {
-            if (json['ai-dev-kit-log-db'])
+            if (json['ai-dev-kit-log-db']?.SessionStart)
                 return false;
-            json['ai-dev-kit-log-db'] = { PostToolUse: [{ matcher: 'run_command', hooks: [{ type: 'command', command: 'node .agents/skills/log-db/hook.js antigravity' }] }] };
+            json['ai-dev-kit-log-db'] = { SessionStart: [{ type: 'command', command: 'node .agents/skills/log-db/cli.js line --antigravity' }], PostToolUse: [{ matcher: 'run_command', hooks: [{ type: 'command', command: 'node .agents/skills/log-db/hook.js antigravity' }] }] };
             return true;
         });
     }
     if (tool === 'opencode') {
         const file = path.join(root, '.opencode', 'plugins', 'ai-dev-kit-log-db.js');
-        if (fs.existsSync(file))
+        if (fs.existsSync(file) && fs.readFileSync(file, 'utf8') === OPENCODE_LOG_DB_PLUGIN)
             return [];
         fs.mkdirSync(path.dirname(file), { recursive: true });
         fs.writeFileSync(file, OPENCODE_LOG_DB_PLUGIN);
         return ['tool.execute.after'];
+    }
+    try {
+        mergeHooks(root, [{ hooks: { SessionStart: [{ hooks: [{ type: 'command', command: 'test -f .claude/skills/log-db/cli.js && node .claude/skills/log-db/cli.js line || true' }] }] } }]);
+    }
+    catch {
+        return [];
     }
     const mod = ensureMod('output-vault', 'project', root, library, () => modScope('output-vault', root) !== undefined);
     if (mod.warning)

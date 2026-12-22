@@ -40,14 +40,17 @@ for (const [tool, skills] of Object.entries(ROOTS)) {
   const payload = tool === 'antigravity'
     ? { toolCall: { name: 'run_command', args: { CommandLine: 'npm test' } }, result: long, cwd: root }
     : { tool_name: 'Bash', tool_input: { command: 'npm test' }, tool_response: long, cwd: root };
+  node([cli, 'note', 'npm test']);
+  assert.ok(node([cli, 'line']).stdout.includes('`npm test`'));
   if (tool === 'claude') {
+    assert.ok(fs.readFileSync(path.join(root, '.claude', 'settings.json'), 'utf8').includes('log-db/cli.js line'));
     assert.deepStrictEqual(JSON.parse(fs.readFileSync(path.join(root, 'claude-args.json'), 'utf8')), ['plugin', 'install', 'output-vault@ai-dev-kit-mods', '--scope', 'project']);
   } else {
     const out = fire(payload);
     const digest = out.overwriteResult ?? out.reason ?? out.output;
     assert.ok(digest.startsWith('[log-db') && digest.includes('100: ERROR disk full'), JSON.stringify(out));
     const rows = fs.readdirSync(path.join(home, '.ai-dev-kit', 'usage', 'log'));
-    assert.strictEqual(rows.length, 1);
+    assert.ok(rows.length >= 1);
     const wired = { codex: '.codex/hooks.json', antigravity: '.agents/hooks.json', opencode: '.opencode/plugins/ai-dev-kit-log-db.js' }[tool];
     assert.ok(fs.readFileSync(path.join(root, wired), 'utf8').includes(tool === 'opencode' ? 'tool.execute.after' : 'log-db/hook.js'));
   }

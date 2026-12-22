@@ -33,16 +33,11 @@ async function vaultDir($: any): Promise<string | undefined> {
   return home ? `${String(home).replace(/\\/g, '/')}/.ai-dev-kit/vault` : undefined
 }
 
-async function logDbNote($: any, file: string): Promise<string> {
+async function noteNoisy($: any, command: string): Promise<void> {
   try {
     const cli = '.claude/skills/log-db/cli.js'
-    if (!(await $.fs.exists(cli))) return ''
-    const r = await $.process.run(['node', cli, 'add', file, '--auto'], { timeoutMs: 15000 })
-    const run = r.exitCode === 0 ? String(r.stdout).trim() : ''
-    return run ? `\n[log-db run ${run}: node ${cli} errors ${run} | search ${run} <words> | lines ${run} <from>-<to>]` : ''
-  } catch {
-    return ''
-  }
+    if (await $.fs.exists(cli)) await $.process.run(['node', cli, 'note', command], { timeoutMs: 15000 })
+  } catch {}
 }
 
 export const register: Register = (on) => {
@@ -72,7 +67,8 @@ export const register: Register = (on) => {
         if (!v) return ran
         await $.fs.write(full, text)
         remember(e.tool_use_id, { tool: e.tool, path: full, lines: v.lines, chars: v.chars, text, digest: v.digest, served: false })
-        return { ...ran, result: { ...ran.result, stdout: v.digest + (await logDbNote($, full)) } }
+        await noteNoisy($, String(e.command ?? ''))
+        return { ...ran, result: { ...ran.result, stdout: v.digest } }
       } catch {
         return ran
       }
