@@ -154,6 +154,21 @@ export const ADDONS_GUIDE: ModuleGuide = {
       ],
     },
     {
+      id: "log-db",
+      name: "Log database",
+      hl: "name:log-db",
+      line: "Long command output goes to a local database; the model reads a digest and queries the rest.",
+      rows: [
+        { label: "Does", text: "Stores long command output in SQLite and returns the exit code, counts, first errors and last lines. Claude Code captures it through the output-vault mod, Codex and Antigravity through a hook, OpenCode through a plugin. Each capture is logged, so the kit status extension can tell you it ran." },
+        { label: "You", text: "Tick Log database in the installer's add-on list. Needs Node 22.13 or later. In Codex, trust the hook with /hooks." },
+        { label: "AI", text: "Searches the stored run instead of running the command again. Measured on Sonnet 5.6, 3 log tasks: about 35% fewer tokens and 50% lower cost than reading plain output, all 12 answers correct." },
+      ],
+      moreLabel: "Limits",
+      more: [
+        "Output is stored unmasked for 24 hours under ~/.ai-dev-kit/logdb/. Errors are found by keyword, so some can be missed. Capture was checked live in Claude Code; the Codex, Antigravity and OpenCode paths were tested with simulated input only.",
+      ],
+    },
+    {
       id: "invariants",
       name: "Invariants",
       hl: "name:invariants",

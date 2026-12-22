@@ -70,7 +70,7 @@ export const KIT_MODULES: readonly KitModule[] = [
     summary: "Opt-in extras: reply personas, read-aloud, project docs, the prefilter, diagrams, a legacy-web scan, a Kaggle GPU executor, a media job planner, 3D simulators and rules proven able to fail.",
     metaDescription: "Opt-in AI Dev Kit extras: reply personas, read-aloud, project docs, the prefilter, diagrams and web lookups. Install only the ones you need.",
     source: "kit repository skills/addons/ and extensions/ folders",
-    parts: ["personality", "narrate", "blender", "project-context", "system1-prefilter", "diagram", "figma-code", "modern-web", "kaggle", "invariants", "web-digest", "web-search", "narrate-buttons"],
+    parts: ["personality", "narrate", "blender", "project-context", "system1-prefilter", "diagram", "figma-code", "modern-web", "kaggle", "invariants", "log-db", "web-digest", "web-search", "narrate-buttons"],
   },
   {
     slug: "libraries",
