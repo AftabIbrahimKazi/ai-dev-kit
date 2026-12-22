@@ -545,7 +545,7 @@ export const GUIDE_TYPES: readonly GuideType[] = [
     purpose: "Driving each model at full capacity: routing, effort, thinking and cost rules per model.",
     source: "skills/README.md, models section",
     members: [
-      "fable-5-1", "opus-5-5", "sonnet-5-5", "haiku-5-5",
+      "fable-5-2", "opus-5-6", "sonnet-5-6", "haiku-5-5",
       "big-pickle", "glm-5-2", "deepseek-v4", "kimi-k2-6", "qwen3-coder", "minimax-m3", "devstral-2", "mimo-v2-5", "gpt-oss", "local-small-models",
     ],
     skills: [
