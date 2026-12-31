@@ -3,12 +3,41 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+process.env.KIT_LAYA_AUTOSTART = '0';
+process.env.LAYA_PORT = '1';
 const hook = require('../skills/meta/skill-scope.hook.js');
 
 const t = (name, fn) => { try { fn(); console.log('ok   ' + name); } catch (e) { console.log('FAIL ' + name + ': ' + e.message); process.exitCode = 1; } };
 const CLI = path.join(__dirname, '..', 'skills', 'meta', 'skill-scope.hook.js');
 const tmp = () => fs.mkdtempSync(path.join(os.tmpdir(), 'kit-hook-'));
 const fire = (cwd, prompt) => spawnSync(process.execPath, [CLI], { input: JSON.stringify({ prompt, cwd }), encoding: 'utf8' });
+
+t('a matching archived skill is named once per session and nothing moves', () => {
+  const cwd = tmp();
+  try {
+    const dir = path.join(cwd, '.claude', 'archived-skills', 'optimize-assets');
+    fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(path.join(dir, 'SKILL.md'), 'x');
+    const say = (prompt) => spawnSync(process.execPath, [CLI], { input: JSON.stringify({ prompt, cwd, session_id: 's1' }), encoding: 'utf8' }).stdout;
+    assert.strictEqual(say('fix the typo in the image caption'), '');
+    const j = JSON.parse(say('compress these images'));
+    assert.match(j.hookSpecificOutput.additionalContext, /\.claude\/archived-skills\/optimize-assets\/SKILL\.md/);
+    assert.strictEqual(say('compress these images'), '');
+    assert.ok(fs.existsSync(path.join(dir, 'SKILL.md')));
+    assert.ok(!fs.existsSync(path.join(cwd, '.claude', 'skills')));
+    assert.ok(!fs.existsSync(path.join(cwd, '.ai-dev-kit.json')));
+  } finally { fs.rmSync(cwd, { recursive: true, force: true }); }
+});
+
+t('the pick is checked: top 3 of the script, sure only when both agree', () => {
+  const { choose } = require('../skills/meta/skill-scope.suggest.js');
+  const hits = ['a', 'b', 'c', 'd'].map((name, i) => ({ name, plain: name, score: 20 - i }));
+  assert.deepStrictEqual([choose(hits, { a: 0.9 }).hit.name, choose(hits, { a: 0.9 }).sure], ['a', true]);
+  assert.deepStrictEqual([choose(hits, { c: 0.9 }).hit.name, choose(hits, { c: 0.9 }).sure], ['c', false]);
+  assert.strictEqual(choose(hits, { d: 0.9 }), null);
+  assert.strictEqual(choose(hits, { a: 0.1 }), null);
+  assert.strictEqual(choose(hits, null).sure, false);
+});
 
 t('read-only help forms are routed', () => {
   const cases = [['/kit', 'kit.js'], ['/kit the site is slow', 'kit.js'], ['/kit --text', 'kit.js'], ['/role', 'role.js'], ['/archive list', 'auto.js'], ['/archive active', 'auto.js'], ['/archive archived', 'auto.js'], ['/untrack list', 'hide.js'], ['/githooks', 'install-hook.js'], ['/api-mode', 'api-mode.js'], ['/api-mode --doctor', 'api-mode.js'], ['/perf --dist build', 'auto.js'], ['  /KIT  ', 'kit.js'], ['/ctx status', 'layout.js'], ['/ctx detect', 'layout.js'], ['/diagram detect', 'cli.js'], ['/diagram check s.json', 'cli.js'], ['/e2e', 'auto.js'], ['/e2e status', 'auto.js'], ['/e2e drivers', 'auto.js'], ['/optimize-assets tools', 'auto.js'], ['/optimize-assets refs a', 'auto.js'], ['/responsive-check --detect http://x', 'auto.js'], ['/kaggle status', 'cli.js'], ['/kaggle usage', 'cli.js'], ['/commit-check', 'check.js'], ['/test', 'cli.js'], ['/test login', 'cli.js']];

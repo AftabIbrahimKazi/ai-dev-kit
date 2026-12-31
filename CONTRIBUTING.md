@@ -7,6 +7,12 @@ Thanks for helping. This repository is the canonical home of the skills and stan
 - **Open an issue first** for anything larger than a typo or a small fix, so the direction is agreed before you spend time on it.
 - **A bug report needs:** the tool and version you use (Claude Code, OpenCode, Codex), the skill or file involved, what you expected and what happened.
 
+## Design rule: on demand, and free when unused
+
+- A feature works automatically when a request needs it. A command is an extra way in, never the only one.
+- A feature that is not needed adds nothing to the context: decide in code (a hook, mod or script), not by loading text for the model to read.
+- A new feature has a line in `skills/meta/skill-scope.catalog.json`, so it can be found without knowing its name.
+
 ## Adding or changing a skill
 
 - Follow the quality bar in [skills/meta/skill-writer.md](skills/meta/skill-writer.md): a situation-first `description` ("Use whenever … Load this BEFORE …"), checkable rules, a short body.

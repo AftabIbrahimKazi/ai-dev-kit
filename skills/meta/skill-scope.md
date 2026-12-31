@@ -18,6 +18,8 @@ Every skill in the library falls into exactly one of two mechanisms. The mechani
 
 **The override rule applies to both mechanisms identically: the AI never unpins a permanent skill or force-includes an archivable one on its own inference. It only acts on what the user has clearly said in the session.**
 
+One exception, on Claude Code: when `hook.js` says an archived skill matches the request, read that skill's `SKILL.md` from the archive folder for this task and tell the user. Do not move or restore it. Its patterns are `onDemand` in `skill-scope.triggers.json`.
+
 ## Classification rule (apply to any new skill, not just the list below)
 
 1. Does the skill's trigger condition depend on the project's stack/tooling/model, or on the specific task at hand, or neither?
@@ -54,7 +56,7 @@ Each fires on a task-agnostic event or is the mechanism doing the classifying it
 Re-scan trigger: only if the project's actual stack changes — never per-task or per-session.
 
 ### Per-session archivable (user-triggered only: `/next`, `/archive`)
-The set and each skill's trigger words live in `skill-scope.triggers.json` (single source). `skill-scope.auto.js` archives them all at session start, restores one when a message contains its trigger word, and `/next <task>` does both by hand. The user's explicit word still wins: `--keep a,b` forces skills on. `/next` writes files, so run it outside plan mode: in plan mode its shell step failed once with "classifier gave no verdict" and nothing was queued (cause unconfirmed, plan mode was the only difference seen).
+The set and each skill's trigger words live in `skill-scope.triggers.json` (single source). `/next <task>` (`skill-scope.auto.js`) archives the ones the task does not name and restores the ones it does; nothing is restored from a plain message. The user's explicit word still wins: `--keep a,b` forces skills on. `/next` writes files, so run it outside plan mode: in plan mode its shell step failed once with "classifier gave no verdict" and nothing was queued (cause unconfirmed, plan mode was the only difference seen).
 
 The full set is the keys of `skill-scope.triggers.json`; list it with `node <skill-root>/skill-scope/auto.js status` (no copy is kept here, so it cannot drift).
 

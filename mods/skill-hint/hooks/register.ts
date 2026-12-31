@@ -1,5 +1,5 @@
 import type { Register } from 'claude-code'
-import { DEFAULT_RULES, SEMANTIC_SKILLS, hintFor, hintForNames, mergeRules, parseSemantic, scriptFor, semanticCandidates, type Manifest, type Rules } from './match'
+import { DEFAULT_RULES, SEMANTIC_SKILLS, coveredByHook, hintFor, hintForNames, mergeRules, parseSemantic, scriptFor, semanticCandidates, type Manifest, type Rules } from './match'
 
 // Hint only. On each typed prompt, matches keywords (code, no model call) and attaches one line naming skills that may apply.
 // It never loads, archives or restores anything, and says nothing for slash commands or for a skill already hinted this session.
@@ -74,6 +74,16 @@ async function readManifest($: any): Promise<Manifest | null> {
   try { return (await $.fs.exists('.ai-dev-kit.json')) ? (JSON.parse(await $.fs.read('.ai-dev-kit.json')) as Manifest) : null } catch { return null }
 }
 
+// Where skill-scope/hook.js is wired in, it already tells the model about these archived skills: one message, not two.
+async function skipCovered($: any, text: string, m: Manifest | null): Promise<void> {
+  try {
+    const file = `${m?.skillRoot ?? '.claude/skills'}/skill-scope/triggers.json`
+    if (!(await $.fs.exists(file)) || !(await $.fs.exists('.claude/settings.json'))) return
+    if (!String(await $.fs.read('.claude/settings.json')).includes('skill-scope/hook.js')) return
+    for (const n of coveredByHook(text, JSON.parse(await $.fs.read(file)), m)) seen.add(n)
+  } catch { /* fail open: the hint may repeat what the hook says */ }
+}
+
 export const register: Register = (on) => {
   on('session.start', async ($, e, next) => {
     seen = new Set()
@@ -90,6 +100,7 @@ export const register: Register = (on) => {
         const r = await loadRules($)
         const m = await readManifest($)
         const add: string[] = []
+        await skipCovered($, e.text, m)
         const line = hintFor(e.text, r, m, seen)
         if (line) add.push(line)
         try { const sl = await semanticLine($, e.text, r, m); if (sl) add.push(sl) } catch { /* fail open */ }

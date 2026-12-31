@@ -71,7 +71,7 @@ Costs roughly 25 input tokens per user message, mostly served from cache after t
 }
 ```
 
-Archiving and restoring skills is deliberately not a hook: a session-start archive plus a per-prompt restore cost more in surprises and re-reads than they save. It happens only when the user runs `/archive` or `/next`.
+Archiving and restoring skills is deliberately not a hook: a session-start archive plus a per-prompt restore cost more in surprises and re-reads than they save. It happens only when the user runs `/archive` or `/next`. The help-command hook also names a matching archived skill for the model to read in place (once per skill per session, nothing moved). When no archived skill matches, it may add one line naming the kit feature that fits the request (`suggest.js`: script shortlist, local Laya pick if set up, checked by the script).
 
 `SessionStart` hook — warns when `handover.md` is over 120 lines, has more than one session section, or a `learnings.md` is over 30 bullets; when the `memory-bank` skill is installed and the project has a `memory-bank/` folder, it also reports unindexed or over-long entries there. Prints nothing when all are within limits, so it costs no tokens until a limit is crossed, and fails open:
 <!-- hook:core -->

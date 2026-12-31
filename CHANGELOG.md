@@ -1,5 +1,15 @@
 # Changelog
 
+## 2026-12-31 (feature suggestions)
+
+- Claude Code: a plain request now gets a one-line note when a kit feature fits it. A script shortlists from the new feature catalog, the local Laya model picks, and the script checks the pick. Laya is started in the background where it is already set up; without it the script alone suggests.
+
+## 2026-12-31 (archived skills on demand)
+
+- Claude Code: a plain message that clearly matches an archived skill ("compress these images") now makes the model read that skill from the archive for the task and say so. Nothing is restored or moved, and each skill is named once per session.
+- `skill-hint` no longer adds a restore hint where that happens.
+- Fixed: docs still said a plain message restores an archived skill.
+
 ## 2026-12-22 (Antigravity and configured backends)
 
 - Fixed: `update` with no `--all` or `--skills` refreshes every installed skill, and no longer errors on renamed skills.

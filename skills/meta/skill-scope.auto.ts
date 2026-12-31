@@ -1,17 +1,17 @@
 // Automatic half of skill-scope: archives every per-session-archivable skill, then restores the ones the
-// stated task names. Run by the /next command and by the session hooks, so nobody has to remember it.
+// stated task names. Run by the /next and /archive commands, never by a hook.
 //
 //   node skill-scope.auto.js apply  [--root <target>] [--keep a,b] [--add-only] [--quiet] [--dry-run] [--json] [task words...]
 //   node skill-scope.auto.js status [--root <target>] [--json]
 //   node skill-scope.auto.js run <skill> <script> [args...]
 //
 // run: restores <skill> if it is archived, then runs <skill>/<script> with the remaining arguments and its exit code.
-// Slash commands for archivable skills call this, so they work whether or not a hook has restored the skill yet.
+// Slash commands for archivable skills call this, so they work whether or not the skill has been restored yet.
 // It finds the project from its own location (<project>/<tool-dir>/skills/skill-scope/), not from the current folder.
 //
-// apply: with no --task, every archivable skill is archived (the session-start default). With a task, a
+// apply: with no --task, every archivable skill is archived (the default). With a task, a
 // skill whose trigger words appear in it is restored; the rest are archived. --keep forces skills on.
-// --add-only restores matches and archives nothing (the per-prompt hook, so a later vague message never
+// --add-only restores matches and archives nothing (a later vague message never
 // archives what an earlier one loaded). --quiet prints only when a skill was restored (hook output enters
 // the model's context, so silence is the default cost). The archivable set and the trigger words live in skill-scope.triggers.json, the single source.
 // Moves skills only through install-kit.cli's archive/unarchive, so it never touches a folder the kit did

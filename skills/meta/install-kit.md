@@ -107,4 +107,4 @@ The `install` and `update` subcommands both run the verify check internally and 
 
 ## Steps 5 and 6, and keeping installs current
 
-Archive, unarchive, uninstall and update commands: `install-kit.extras.md`. Archiving is automatic through the `skill-scope` session-start hook.
+Archive, unarchive, uninstall and update commands: `install-kit.extras.md`. Archiving is user-triggered (`/next`, `/archive`).

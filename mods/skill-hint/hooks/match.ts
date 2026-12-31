@@ -73,6 +73,14 @@ export function mergeRules(base: Rules, scope: unknown): Rules {
   return out
 }
 
+// Archived skills that skill-scope/hook.js will load for this prompt (triggers.json "onDemand"): no restore hint for those.
+export function coveredByHook(text: string, scope: unknown, manifest: Manifest | null): string[] {
+  const list = (scope as { onDemand?: Record<string, unknown> } | null)?.onDemand ?? {}
+  return Object.entries(list)
+    .filter(([name, p]) => manifest?.archived && name in manifest.archived && Array.isArray(p) && p.some((x) => new RegExp(String(x), 'i').test(text)))
+    .map(([name]) => name)
+}
+
 export function matchSkills(text: string, rules: Rules): string[] {
   return Object.keys(rules).filter((n) => rules[n].some((t) => rx(t).test(text)))
 }

@@ -185,7 +185,7 @@ Run as `node <path-to-ai-dev-kit>/skills/meta/install-kit.cli.js <command> [flag
 | `--remove-standards` | Also deletes the kit's standards files inside `.claude/skills/coding-standards/` (never its `company/` folder, which holds your own docs; `--purge-company` removes those). The session-protocol file (`CLAUDE.md`/`AGENTS.md`) is **never** deleted by any flag — it may carry your own edits; remove it yourself if you want it gone too. |
 | `--json` | Prints the result as JSON. |
 
-**`archive`** / **`unarchive`** — move a skill between the active skill root and `<tool-dir>/archived-skills/` (still on disk, just invisible to the tool) and back. You rarely run it by hand: `skill-scope` archives the per-session set at session start, restores a skill when a message names its trigger word, and `/next <task>` does both on demand.
+**`archive`** / **`unarchive`** — move a skill between the active skill root and `<tool-dir>/archived-skills/` (still on disk, just invisible to the tool) and back. You rarely run it by hand: `/next <task>` archives the per-session skills the task does not name and restores the ones it does. On Claude Code, a plain message that clearly matches an archived skill makes the model read it for that task, without restoring it.
 
 | Flag | What it does |
 |---|---|

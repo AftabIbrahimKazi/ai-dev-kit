@@ -36,5 +36,31 @@
     "strata-css": ["strata*"],
     "shopify-toolkit-install": ["shopify"],
     "opencode-all-models": ["opencode", "open-weight"]
+  },
+  "onDemand": {
+    "_note": "Tight patterns (regular expressions, case-insensitive). When a plain message matches one and the skill is archived, hook.js tells the model to read it for this task. Nothing is moved. Keep them narrow: a single common word matches too often.",
+    "perf-audit": ["\\b(perf|performance) audit\\b", "\\blighthouse\\b", "\\bweb vitals\\b", "\\b(site|page|app) (is|feels|loads) (too )?slow"],
+    "code-audit": ["\\bcode audit\\b", "\\baudit (the|this|my) (code|codebase|project)\\b"],
+    "security-audit": ["\\bsecurity (audit|review)\\b", "\\bowasp\\b", "\\bpentest"],
+    "ui-design": ["\\bredesign\\b", "\\bdesign (a|an|the|this|my) [\\w -]{0,30}?(page|screen|ui|interface|dashboard)\\b"],
+    "resolve-conflicts": ["\\bmerge conflicts?\\b", "\\brebase conflicts?\\b", "\\bresolve [\\w ]{0,20}?conflicts?\\b"],
+    "responsive-check": ["\\bresponsive(ness)? (check|test|issue|bug)", "\\b(check|test) [\\w ]{0,30}?responsive", "\\bnot responsive on\\b"],
+    "optimize-assets": ["\\b(compress|optimi[sz]e|shrink) [\\w ]{0,30}?(images?|photos?|videos?|fonts?|assets?)\\b", "\\bconvert [\\w ]{0,30}?to (webp|avif)\\b"],
+    "version-bump": ["\\bbump (the )?version\\b", "\\bversion bump\\b", "\\b(cut|prepare|tag) (a |the )?release\\b"],
+    "e2e-scaffold": ["\\bplaywright\\b", "\\be2e tests?\\b", "\\bend-to-end tests?\\b"],
+    "memory-gardener": ["\\b(prune|clean up) [\\w ]{0,20}?memory\\b", "\\bstale (memory|notes)\\b"],
+    "readme-writer": ["\\b(write|update|rewrite|improve) [\\w ]{0,20}?readme\\b"],
+    "implicit-state-audit": ["\\bimplicit state\\b", "\\bstate audit\\b"],
+    "ux-theory": ["\\b(colou?r palette|type scale|typography|visual hierarchy|easing curve)\\b"],
+    "role-session": ["\\bmulti-?role\\b", "\\bparallel (claude )?sessions?\\b", "\\bclaim (a |the )?(role|lane)\\b"],
+    "fable-5-2": ["\\bfable\\b", "\\bmythos\\b"],
+    "haiku-5-5": ["\\bhaiku (\\d|model)", "\\b(use|using|with|to|on) haiku\\b"],
+    "opus-5-6": ["\\bopus\\b"],
+    "sonnet-5-6": ["\\bsonnet (\\d|model)", "\\b(use|using|with|to|on) sonnet\\b"],
+    "claude-all-models": ["\\bwhich (claude )?model\\b", "\\bmodel (choice|selection)\\b", "\\bprompt cach(e|ing)\\b"],
+    "triforge": ["\\btriforge\\b"],
+    "strata-css": ["\\bstrata[ -]?css\\b", "\\bstrata (class|layer|token|component|util)"],
+    "shopify-toolkit-install": ["\\bshopify\\b"],
+    "opencode-all-models": ["\\bopen-?weights? models?\\b", "\\bopencode models?\\b"]
   }
 }

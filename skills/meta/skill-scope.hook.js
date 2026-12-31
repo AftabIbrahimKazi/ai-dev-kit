@@ -9,6 +9,8 @@
 // Fails open: an unknown command, a state-changing form, a missing script, a non-zero exit or any error prints nothing, and the
 // prompt goes on to the normal slash command (which still works in front ends without hooks). Plain Node, no network.
 //
+// A plain message that matches an archived skill adds context instead (see onDemand below).
+//
 //   settings.json: { "hooks": { "UserPromptSubmit": [ { "hooks": [ { "type": "command", "command": "node .claude/skills/skill-scope/hook.js" } ] } ] } }
 //   stdin: the hook JSON ({ prompt, cwd, ... }). stdout: {"decision":"block","reason":...} or nothing. Exit code is always 0.
 var __createBinding = (this && this.__createBinding) || (Object.create ? (function(o, m, k, k2) {
@@ -46,6 +48,7 @@ var __importStar = (this && this.__importStar) || (function () {
 })();
 Object.defineProperty(exports, "__esModule", { value: true });
 exports.route = route;
+exports.onDemand = onDemand;
 exports.handle = handle;
 const fs = __importStar(require("node:fs"));
 const path = __importStar(require("node:path"));
@@ -97,6 +100,65 @@ function find(here, skill, file) {
     catch { /* none */ }
     return null;
 }
+// Archived skills on demand: a plain message that matches an archived skill's tight patterns (triggers.json "onDemand")
+// tells the model to read that skill where it is. Nothing is moved or installed, and each skill is named once per session.
+function archivedRoot(cwd) {
+    return ['archived-skills', 'skills-archive'].map((d) => path.join(cwd, '.claude', d)).find((p) => fs.existsSync(p)) ?? null;
+}
+function patterns(here) {
+    for (const n of ['triggers.json', 'skill-scope.triggers.json']) {
+        try {
+            return JSON.parse(fs.readFileSync(path.join(here, n), 'utf8')).onDemand ?? {};
+        }
+        catch { /* next */ }
+    }
+    return {};
+}
+function onDemand(prompt, cwd, session, here = __dirname) {
+    const text = prompt.trim();
+    if (!text || text.startsWith('/') || text.startsWith('<'))
+        return null;
+    const root = archivedRoot(cwd);
+    if (!root)
+        return null;
+    const state = path.join(cwd, '.ai-dev-kit', 'on-demand.json');
+    let seen = {};
+    try {
+        seen = JSON.parse(fs.readFileSync(state, 'utf8'));
+    }
+    catch { /* first time */ }
+    const done = seen[session] ?? [];
+    const names = Object.entries(patterns(here))
+        .filter(([name, list]) => Array.isArray(list) && !done.includes(name)
+        && fs.existsSync(path.join(root, name, 'SKILL.md')) && !fs.existsSync(path.join(cwd, '.claude', 'skills', name, 'SKILL.md'))
+        && list.some((p) => new RegExp(String(p), 'i').test(text)))
+        .map(([name]) => name)
+        .slice(0, 2);
+    if (!names.length)
+        return null;
+    // Kit scripts are CommonJS: without this they fail in a "type": "module" project when run from the archive folder.
+    const shield = path.join(root, 'package.json');
+    if (!fs.existsSync(shield))
+        fs.writeFileSync(shield, '{ "type": "commonjs" }\n');
+    fs.mkdirSync(path.dirname(state), { recursive: true });
+    fs.writeFileSync(state, JSON.stringify({ ...seen, [session]: [...done, ...names] }));
+    exclude(cwd);
+    const dir = `.claude/${path.basename(root)}`;
+    return names.map((n) => `The archived skill "${n}" matches this request. Read ${dir}/${n}/SKILL.md and follow it for this task, and tell the user you used it. Where it points to .claude/skills/${n}/ (or <skill-root>/${n}/), use ${dir}/${n}/ instead.`).join('\n')
+        + '\nAsk before it changes any file the request did not ask you to change. Do not restore or move the skill.';
+}
+// Keeps the hook's own folder out of git status without touching the project's .gitignore.
+function exclude(cwd) {
+    const ex = path.join(cwd, '.git', 'info', 'exclude');
+    try {
+        if (!fs.existsSync(path.dirname(ex)))
+            return;
+        const cur = fs.existsSync(ex) ? fs.readFileSync(ex, 'utf8') : '';
+        if (!cur.split(/\r?\n/).includes('.ai-dev-kit/'))
+            fs.appendFileSync(ex, (cur && !cur.endsWith('\n') ? '\n' : '') + '.ai-dev-kit/\n');
+    }
+    catch { /* only the git exclude failed */ }
+}
 const INLINE_MAX = 1500; // the message is shown to the user and never enters the context, so only the very long outputs go to the file
 /** Runs the matched script and files its output. Null means "let the prompt through". */
 function handle(prompt, cwd, here = __dirname) {
@@ -117,19 +179,21 @@ function handle(prompt, cwd, here = __dirname) {
     const name = `${new Date().toISOString().replace(/[:.]/g, '-')}-${prompt.trim().split(/\s+/)[0].slice(1)}.json`;
     const file = path.join(dir, name);
     fs.writeFileSync(file, JSON.stringify({ ts: new Date().toISOString(), command: prompt.trim(), output: out }, null, 1));
-    const ex = path.join(cwd, '.git', 'info', 'exclude');
-    try {
-        if (fs.existsSync(path.dirname(ex))) {
-            const cur = fs.existsSync(ex) ? fs.readFileSync(ex, 'utf8') : '';
-            if (!cur.split(/\r?\n/).includes('.ai-dev-kit/'))
-                fs.appendFileSync(ex, (cur && !cur.endsWith('\n') ? '\n' : '') + '.ai-dev-kit/\n');
-        }
-    }
-    catch { /* the output is filed; only the git exclude failed */ }
+    exclude(cwd);
     const reason = out.length <= INLINE_MAX ? out : `${out.split('\n')[0].slice(0, 160)}\n(${out.length} chars; full output: ${file})`;
     return { reason, file };
 }
-function main() {
+// The feature suggestion (suggest.js), only when no archived skill was named. A missing or broken module stays silent.
+async function suggestion(prompt, cwd, session) {
+    const short = path.join(__dirname, 'suggest.js');
+    try {
+        return await require(fs.existsSync(short) ? short : path.join(__dirname, 'skill-scope.suggest.js')).suggest(prompt, cwd, session);
+    }
+    catch {
+        return null;
+    }
+}
+async function main() {
     let raw = '';
     try {
         raw = fs.readFileSync(0, 'utf8');
@@ -139,11 +203,18 @@ function main() {
     }
     try {
         const j = JSON.parse(raw);
-        const res = handle(j.prompt ?? '', j.cwd || process.cwd());
-        if (res)
+        const cwd = j.cwd || process.cwd();
+        const res = handle(j.prompt ?? '', cwd);
+        if (res) {
             process.stdout.write(JSON.stringify({ decision: 'block', reason: res.reason }));
+            return;
+        }
+        const note = onDemand(j.prompt ?? '', cwd, j.session_id || 'none')
+            || await suggestion(j.prompt ?? '', cwd, j.session_id || 'none');
+        if (note)
+            process.stdout.write(JSON.stringify({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: note } }));
     }
     catch { /* fail open */ }
 }
 if (require.main === module)
-    main();
+    void main();

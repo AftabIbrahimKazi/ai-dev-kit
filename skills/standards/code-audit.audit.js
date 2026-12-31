@@ -274,7 +274,7 @@ function blankJsxText(code) {
 let mediaModule;
 function mediaRule(rel, text) {
     if (mediaModule === undefined) {
-        const found = [path.join(__dirname, '..', 'pre-merge-gate', 'media.js'), path.join(__dirname, '..', 'workflow', 'pre-merge-gate.media.js')].find((p) => fs.existsSync(p));
+        const found = [path.join(__dirname, '..', 'pre-merge-gate', 'media.js'), path.join(__dirname, '..', '..', 'skills', 'pre-merge-gate', 'media.js'), path.join(__dirname, '..', 'workflow', 'pre-merge-gate.media.js')].find((p) => fs.existsSync(p));
         mediaModule = found ? require(found) : null;
     }
     return mediaModule ? mediaModule.mediaChecks(rel, text) : [];

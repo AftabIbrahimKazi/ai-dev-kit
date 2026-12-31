@@ -26,7 +26,7 @@ Ask once, after the standards question, via `AskUserQuestion` (yes/no, header "C
 Later: `company sync` after the folder changes, `company status`, `company remove` (restores removed defaults, keeps the user's docs; `--purge` deletes them). The `standards-chain` mod requires `INDEX.md` to be read before code or UI edits, and does not demand a default file the company replaced.
 
 ## Step 5 — Archive / unarchive (mount / unmount) a skill
-Archiving is automatic: the `skill-scope` session-start hook archives the per-session-archivable set, the prompt hook restores a skill when the message names its trigger, and `/next <task>` does both on demand (all through `skill-scope/auto.js`, which calls the commands below). Never hand-move those folders. To move one named skill yourself, run:
+Archiving and restoring are user-triggered: `/next <task>` and `/archive` (both through `skill-scope/auto.js`, which calls the commands below). Nothing is restored from a plain message. On Claude Code, `skill-scope/hook.js` can tell the model to read a matching archived skill for the current task, without moving it. Never hand-move those folders. To move one named skill yourself, run:
 ```
 node <library>/skills/meta/install-kit.cli.js archive   --root <target> --skills name1,name2   # or --all
 node <library>/skills/meta/install-kit.cli.js unarchive --root <target> --skills name1,name2   # or --all

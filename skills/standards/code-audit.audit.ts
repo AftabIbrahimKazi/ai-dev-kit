@@ -226,7 +226,7 @@ export interface Finding { file: string; line: number; rule: string; msg: string
 let mediaModule: { mediaChecks(rel: string, text: string): Finding[] } | null | undefined;
 function mediaRule(rel: string, text: string): Finding[] {
   if (mediaModule === undefined) {
-    const found = [path.join(__dirname, '..', 'pre-merge-gate', 'media.js'), path.join(__dirname, '..', 'workflow', 'pre-merge-gate.media.js')].find((p) => fs.existsSync(p));
+    const found = [path.join(__dirname, '..', 'pre-merge-gate', 'media.js'), path.join(__dirname, '..', '..', 'skills', 'pre-merge-gate', 'media.js'), path.join(__dirname, '..', 'workflow', 'pre-merge-gate.media.js')].find((p) => fs.existsSync(p));
     mediaModule = found ? require(found) : null;
   }
   return mediaModule ? mediaModule.mediaChecks(rel, text) : [];
